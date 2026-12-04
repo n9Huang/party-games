@@ -1,0 +1,59 @@
+{
+  "說明": "飛行物（彗星），往右飛。第一列 loopFrames 格是循環（焰尾全長 tail px）；第二列 startupFrames 格是出手：焰尾長度 = tail × (第幾格+1)/(startupFrames+1)，依「已飛行距離」選最接近、不超過的那格，飛超過 tail 後改播第一列。origin 是球心，碰撞判定用球心與 radius。",
+  "radius": 28,
+  "loopFrames": 8,
+  "startupFrames": 6,
+  "tail": 191,
+  "frameWidth": 245,
+  "frameHeight": 104,
+  "columns": 8,
+  "frames": 14,
+  "fps": 15,
+  "origin": [
+    195,
+    52
+  ],
+  "style": {
+    "fire": "bright",
+    "ice": "bright",
+    "ghost": "dark",
+    "elec": "bright"
+  },
+  "gray": [
+    51,
+    102,
+    153,
+    204,
+    255
+  ],
+  "ramps": {
+    "fire": [
+      "#7a1a12",
+      "#d9361e",
+      "#ff8a1f",
+      "#ffe08a",
+      "#fffbe8"
+    ],
+    "ice": [
+      "#1f4f8f",
+      "#4a9be0",
+      "#8fd8ff",
+      "#d8f6ff",
+      "#ffffff"
+    ],
+    "ghost": [
+      "#1c0b33",
+      "#4b1f8f",
+      "#8a4fe0",
+      "#c9a2ff",
+      "#f3e8ff"
+    ],
+    "elec": [
+      "#6b5200",
+      "#d9a400",
+      "#ffd21f",
+      "#fff27a",
+      "#ffffff"
+    ]
+  }
+}

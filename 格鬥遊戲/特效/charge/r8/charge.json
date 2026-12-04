@@ -1,0 +1,70 @@
+{
+  "說明": "集氣球。每一列是一個大小（radii，最後一列＝radius），每列 8 格能量紋轉一圈（循環）。集氣時依進度選列、依時間選格。origin 是球心。",
+  "radius": 8,
+  "frameWidth": 30,
+  "frameHeight": 30,
+  "columns": 8,
+  "frames": 96,
+  "fps": 12,
+  "origin": [
+    15,
+    15
+  ],
+  "radii": [
+    2,
+    3,
+    3,
+    4,
+    4,
+    5,
+    5,
+    6,
+    6,
+    7,
+    7,
+    8
+  ],
+  "style": {
+    "fire": "bright",
+    "ice": "bright",
+    "ghost": "dark",
+    "elec": "bright"
+  },
+  "gray": [
+    51,
+    102,
+    153,
+    204,
+    255
+  ],
+  "ramps": {
+    "fire": [
+      "#7a1a12",
+      "#d9361e",
+      "#ff8a1f",
+      "#ffe08a",
+      "#fffbe8"
+    ],
+    "ice": [
+      "#1f4f8f",
+      "#4a9be0",
+      "#8fd8ff",
+      "#d8f6ff",
+      "#ffffff"
+    ],
+    "ghost": [
+      "#1c0b33",
+      "#4b1f8f",
+      "#8a4fe0",
+      "#c9a2ff",
+      "#f3e8ff"
+    ],
+    "elec": [
+      "#6b5200",
+      "#d9a400",
+      "#ffd21f",
+      "#fff27a",
+      "#ffffff"
+    ]
+  }
+}

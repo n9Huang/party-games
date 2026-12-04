@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>能量球粒子預覽</title>
+<style>
+  body { margin: 0; background: #1d1b26; color: #ddd; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; }
+  h2 { margin: 0; font-size: 18px; }
+  canvas { image-rendering: pixelated; border-radius: 6px; max-width: 100%; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 14px; }
+  button { background: #3a3650; color: #eee; border: 1px solid #5c5678; border-radius: 6px; padding: 5px 12px; cursor: pointer; font-size: 14px; }
+  button.on { background: #7a5cc4; border-color: #a98ef0; }
+  #stat { opacity: .7; font-size: 12px; }
+</style>
+</head>
+<body>
+<h2>能量球粒子預覽（暫時的球 + 四種屬性）</h2>
+<div class="row" id="modes">
+  <button data-mode="charge" class="on">蓄力（原地）</button>
+  <button data-mode="fly">飛行＋命中</button>
+  <button id="hit">命中爆炸</button>
+</div>
+<canvas id="c"></canvas>
+<div class="row">
+  <label>放大 <select id="zoom"><option>2</option><option selected>3</option><option>4</option></select>×</label>
+  <label><input type="checkbox" id="glow" checked> 疊加發光</label>
+  <span id="stat"></span>
+</div>
+<script>
+// ---- 設定 ---------------------------------------------------------------
+// 原尺寸畫面：每個屬性一條跑道。之後接進 Phaser 時，下面 ELEMENTS 的參數就是粒子設定。
+const LANE_W = 240, LANE_H = 56, LANES = 4, LABEL_W = 0;
+const W = LANE_W, H = LANE_H * LANES;
+const ORB_R = 10;                       // 球半徑（原尺寸像素），直徑約 20px
+const START_X = 56, END_X = LANE_W - 24, FLY_SPEED = 1.6;
+
+const ELEMENTS = [
+  { key: 'fire',  name: '火',  ramp: ['#7a1a12', '#d9361e', '#ff8a1f', '#ffe08a', '#fffbe8'] },
+  { key: 'ice',   name: '冰',  ramp: ['#1f4f8f', '#4a9be0', '#8fd8ff', '#d8f6ff', '#ffffff'] },
+  { key: 'ghost', name: '幽靈', ramp: ['#1c0b33', '#4b1f8f', '#8a4fe0', '#c9a2ff', '#f3e8ff'] },
+  { key: 'elec',  name: '電',  ramp: ['#6b5200', '#d9a400', '#ffd21f', '#fff27a', '#ffffff'] },
+];
+
+// ---- 暫時的球：灰階像素圓，4 格脈動，再依屬性染色 ----------------------
+// 你畫好的球（白色／灰階）會取代這一段，染色方式相同：灰階亮度對應到屬性的 ramp。
+function makeOrbFrames(ramp) {
+  const frames = [];
+  const S = ORB_R * 2 + 3;
+  for (let f = 0; f < 4; f++) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d');
+    const c = S / 2 - 0.5, hiA = f * Math.PI / 2;           // 亮點每格轉 90 度
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const dx = x - c, dy = y - c, d = Math.hypot(dx, dy);
+      const r = ORB_R + (f % 2 ? 0.4 : 0);                    // 輕微脈動
+      if (d > r) continue;
+      let lv = d > r - 1.2 ? 0 : d > r * 0.72 ? 1 : d > r * 0.45 ? 2 : 3;   // 外框→核心
+      const hx = c + Math.cos(hiA) * r * 0.35, hy = c + Math.sin(hiA) * r * 0.35;
+      if (lv >= 2 && Math.hypot(x - hx, y - hy) < 2.2) lv = 4;             // 流動的亮點
+      g.fillStyle = ramp[lv]; g.fillRect(x, y, 1, 1);
+    }
+    frames.push(cv);
+  }
+  return frames;
+}
+
+// ---- 粒子 ------------------------------------------------------------
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+let particles = [];
+function add(p) { if (particles.length < 2000) particles.push(p); }
+
+// 每個屬性三件事：球周圍持續產生（aura）、飛行拖尾（trail）、命中爆炸（burst）
+const FX = {
+  fire: {
+    aura(o) {
+      if (Math.random() < 1.1) { const a = rnd(0, Math.PI * 2); add({ x: o.x + Math.cos(a) * ORB_R * 0.8, y: o.y + Math.sin(a) * ORB_R * 0.6, vx: rnd(-0.2, 0.2), vy: rnd(-0.9, -0.35), life: rnd(18, 34), age: 0, kind: 'ember', el: 'fire', size: Math.random() < 0.3 ? 2 : 1 }); }
+    },
+    trail(o) { for (let i = 0; i < 2; i++) add({ x: o.x - ORB_R + rnd(-2, 2), y: o.y + rnd(-5, 5), vx: rnd(-1.2, -0.4), vy: rnd(-0.6, -0.1), life: rnd(14, 26), age: 0, kind: 'ember', el: 'fire', size: Math.random() < 0.4 ? 2 : 1 }); },
+    burst(o) { for (let i = 0; i < 46; i++) { const a = rnd(0, Math.PI * 2), s = rnd(0.6, 2.6); add({ x: o.x, y: o.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.4, life: rnd(16, 34), age: 0, kind: 'ember', el: 'fire', drag: 0.93, size: Math.random() < 0.4 ? 2 : 1 }); } add({ x: o.x, y: o.y, life: 12, age: 0, kind: 'ring', el: 'fire', r0: 4, r1: 22 }); },
+  },
+  ice: {
+    aura(o) {
+      if (Math.random() < 0.18) add({ cx: o, ang: rnd(0, Math.PI * 2), rad: rnd(13, 17), spin: rnd(0.02, 0.04) * (Math.random() < 0.5 ? -1 : 1), life: rnd(60, 110), age: 0, kind: 'orbit', el: 'ice' });
+      if (Math.random() < 0.12) add({ x: o.x + rnd(-ORB_R, ORB_R), y: o.y + rnd(2, ORB_R), vx: rnd(-0.1, 0.1), vy: rnd(0.15, 0.4), g: 0.02, life: rnd(30, 50), age: 0, kind: 'shard', el: 'ice' });
+    },
+    trail(o) { if (Math.random() < 0.7) add({ x: o.x - ORB_R + rnd(-1, 1), y: o.y + rnd(-6, 6), vx: rnd(-0.5, -0.1), vy: rnd(-0.05, 0.1), g: 0.015, life: rnd(30, 55), age: 0, kind: 'shard', el: 'ice' }); },
+    burst(o) { for (let i = 0; i < 30; i++) { const a = rnd(0, Math.PI * 2), s = rnd(0.8, 2.2); add({ x: o.x, y: o.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.6, g: 0.07, drag: 0.97, life: rnd(26, 46), age: 0, kind: 'shard', el: 'ice', size: Math.random() < 0.35 ? 2 : 1 }); } for (let i = 0; i < 5; i++) add({ x: o.x + rnd(-10, 10), y: o.y + rnd(-10, 10), vx: 0, vy: 0, life: rnd(10, 20), age: -rnd(0, 8), kind: 'sparkle', el: 'ice' }); add({ x: o.x, y: o.y, life: 10, age: 0, kind: 'ring', el: 'ice', r0: 6, r1: 18 }); },
+  },
+  ghost: {
+    aura(o) {
+      if (Math.random() < 0.45) { const a = rnd(0, Math.PI * 2); add({ x: o.x + Math.cos(a) * ORB_R * 0.9, y: o.y + Math.sin(a) * ORB_R * 0.9, vx: Math.cos(a) * rnd(0.1, 0.3), vy: Math.sin(a) * rnd(0.1, 0.3) - 0.05, wob: rnd(0, 6), life: rnd(40, 70), age: 0, kind: 'smoke', el: 'ghost' }); }
+    },
+    trail(o) { for (let i = 0; i < 2; i++) add({ x: o.x - ORB_R + rnd(-2, 2), y: o.y + rnd(-6, 6), vx: rnd(-0.6, -0.2), vy: rnd(-0.15, 0.15), wob: rnd(0, 6), life: rnd(36, 60), age: 0, kind: 'smoke', el: 'ghost' }); },
+    burst(o) { for (let i = 0; i < 34; i++) { const a = rnd(0, Math.PI * 2), s = rnd(0.3, 1.3); add({ x: o.x, y: o.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, drag: 0.95, wob: rnd(0, 6), life: rnd(40, 70), age: 0, kind: 'smoke', el: 'ghost' }); } add({ x: o.x, y: o.y, life: 16, age: 0, kind: 'ring', el: 'ghost', r0: 3, r1: 20 }); },
+  },
+  elec: {
+    aura(o) {
+      if (Math.random() < 0.5) { const a = rnd(0, Math.PI * 2); add({ x: o.x + Math.cos(a) * (ORB_R - 1), y: o.y + Math.sin(a) * (ORB_R - 1), ang: a + rnd(-0.6, 0.6), len: (rnd(4, 8)) | 0, life: (rnd(3, 6)) | 0, age: 0, kind: 'bolt', el: 'elec' }); }
+    },
+    trail(o) { if (Math.random() < 0.8) add({ x: o.x - ORB_R, y: o.y + rnd(-5, 5), ang: Math.PI + rnd(-0.5, 0.5), len: (rnd(5, 10)) | 0, life: (rnd(3, 6)) | 0, age: 0, kind: 'bolt', el: 'elec' }); },
+    burst(o) { for (let i = 0; i < 14; i++) add({ x: o.x, y: o.y, ang: rnd(0, Math.PI * 2), len: (rnd(8, 18)) | 0, life: (rnd(4, 9)) | 0, age: -((rnd(0, 6)) | 0), kind: 'bolt', el: 'elec' }); for (let i = 0; i < 20; i++) { const a = rnd(0, Math.PI * 2), s = rnd(1, 3); add({ x: o.x, y: o.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, drag: 0.88, life: rnd(8, 16), age: 0, kind: 'spark', el: 'elec' }); } add({ x: o.x, y: o.y, life: 8, age: 0, kind: 'ring', el: 'elec', r0: 6, r1: 20 }); },
+  },
+};
+const EL = Object.fromEntries(ELEMENTS.map((e) => [e.key, e]));
+
+function step(p) {
+  p.age++;
+  if (p.age < 0) return;
+  if (p.kind === 'orbit') { p.ang += p.spin; p.x = p.cx.x + Math.cos(p.ang) * p.rad; p.y = p.cx.y + Math.sin(p.ang) * p.rad * 0.55; return; }
+  if (p.kind === 'ring' || p.kind === 'bolt' || p.kind === 'sparkle') return;
+  if (p.drag) { p.vx *= p.drag; p.vy *= p.drag; }
+  if (p.g) p.vy += p.g;
+  if (p.kind === 'smoke') p.x += Math.sin((p.age + p.wob * 10) * 0.15) * 0.15;
+  p.x += p.vx; p.y += p.vy;
+}
+
+function draw(g, p) {
+  if (p.age < 0) return;
+  const t = p.age / p.life, ramp = EL[p.el].ramp;
+  const px = (x, y, s, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), s, s); };
+  switch (p.kind) {
+    case 'ember': { if (Math.random() < 0.15) return; const col = ramp[Math.max(0, 4 - ((t * 5) | 0))]; px(p.x, p.y, t > 0.6 ? 1 : p.size, col); break; }
+    case 'orbit': { const front = Math.sin(p.ang) > 0; const col = front ? ramp[4] : ramp[2]; px(p.x, p.y, 1, col); if (Math.random() < 0.03) { px(p.x - 1, p.y, 1, ramp[3]); px(p.x + 1, p.y, 1, ramp[3]); px(p.x, p.y - 1, 1, ramp[3]); px(p.x, p.y + 1, 1, ramp[3]); } break; }
+    case 'shard': px(p.x, p.y, p.size || 1, ramp[t < 0.5 ? 4 : t < 0.8 ? 3 : 2]); break;
+    case 'sparkle': { const s = t < 0.5 ? 2 : 1, col = ramp[4]; px(p.x, p.y, 1, col); for (let k = 1; k <= s; k++) { px(p.x - k, p.y, 1, ramp[3]); px(p.x + k, p.y, 1, ramp[3]); px(p.x, p.y - k, 1, ramp[3]); px(p.x, p.y + k, 1, ramp[3]); } break; }
+    case 'smoke': { const s = 1 + ((t * 3) | 0); const col = ramp[t < 0.3 ? 3 : t < 0.6 ? 2 : t < 0.85 ? 1 : 0]; px(p.x - (s >> 1), p.y - (s >> 1), s, col); break; }
+    case 'spark': px(p.x, p.y, 1, ramp[t < 0.5 ? 4 : 3]); break;
+    case 'bolt': { // 鋸齒短線
+      let x = p.x, y = p.y; const col = p.age < 2 ? ramp[4] : ramp[3];
+      for (let i = 0; i < p.len; i++) { px(x, y, 1, col); x += Math.cos(p.ang); y += Math.sin(p.ang); if (Math.random() < 0.35) { const n = Math.random() < 0.5 ? -1 : 1; x += Math.cos(p.ang + Math.PI / 2) * n; y += Math.sin(p.ang + Math.PI / 2) * n; } }
+      break; }
+    case 'ring': { const r = p.r0 + (p.r1 - p.r0) * t, col = ramp[t < 0.5 ? 4 : 2], n = Math.max(12, (r * 5) | 0); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; if ((i + p.age) % 3 === 0 && t > 0.4) continue; px(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * 0.8, 1, col); } break; }
+  }
+}
+
+// ---- 場景 ------------------------------------------------------------
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+cv.width = W; cv.height = H;
+const orbs = ELEMENTS.map((e, i) => ({ el: e.key, frames: makeOrbFrames(e.ramp), x: START_X, y: i * LANE_H + LANE_H / 2 + 2, alive: true, wait: 0 }));
+let mode = 'charge', tick = 0;
+
+document.querySelectorAll('#modes [data-mode]').forEach((b) => b.onclick = () => {
+  mode = b.dataset.mode; particles = [];
+  document.querySelectorAll('#modes [data-mode]').forEach((x) => x.classList.toggle('on', x === b));
+  orbs.forEach((o) => { o.x = START_X; o.alive = true; o.wait = 0; });
+});
+document.getElementById('hit').onclick = () => orbs.forEach((o) => { FX[o.el].burst(o); if (mode === 'fly') { o.alive = false; o.wait = 40; } });
+const zoom = () => { const z = +document.getElementById('zoom').value; cv.style.width = W * z + 'px'; cv.style.height = H * z + 'px'; };
+document.getElementById('zoom').onchange = zoom; zoom();
+
+function update() {
+  tick++;
+  for (const o of orbs) {
+    if (!o.alive) { if (--o.wait <= 0) { o.alive = true; o.x = START_X; } continue; }
+    const fx = FX[o.el];
+    fx.aura(o);
+    if (mode === 'fly') {
+      o.x += FLY_SPEED; fx.trail(o);
+      if (o.x >= END_X) { fx.burst(o); o.alive = false; o.wait = 45; }
+    }
+    o.jx = o.el === 'elec' && Math.random() < 0.25 ? ((Math.random() * 3) | 0) - 1 : 0;   // 電球微微抖動
+  }
+  particles.forEach(step);
+  particles = particles.filter((p) => p.age < p.life);
+}
+
+function render() {
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#14121b'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < LANES; i++) {                         // 跑道與地面線
+    g.fillStyle = i % 2 ? '#17151f' : '#1a1823'; g.fillRect(0, i * LANE_H, W, LANE_H);
+    g.fillStyle = '#2a2738'; g.fillRect(0, i * LANE_H + LANE_H - 6, W, 1);
+    if (mode === 'fly') { g.fillStyle = '#3a2f4a'; g.fillRect(END_X + 6, i * LANE_H + 10, 3, LANE_H - 16); }  // 木樁
+  }
+  const glow = document.getElementById('glow').checked;
+  // 幽靈煙霧用一般混色（暗色才看得到），其他屬性可疊加發光
+  for (const p of particles) { g.globalCompositeOperation = glow && p.el !== 'ghost' ? 'lighter' : 'source-over'; draw(g, p); }
+  g.globalCompositeOperation = 'source-over';
+  for (const o of orbs) if (o.alive) { const f = o.frames[((tick / 6) | 0) % 4]; g.drawImage(f, Math.round(o.x - f.width / 2) + (o.jx || 0), Math.round(o.y - f.height / 2)); }
+  g.font = '8px sans-serif'; g.fillStyle = '#8a86a0';
+  ELEMENTS.forEach((e, i) => g.fillText(e.name, 4, i * LANE_H + 11));
+  document.getElementById('stat').textContent = `粒子數量：${particles.length}`;
+}
+
+let last = performance.now(), acc = 0;
+function loop(now) { acc += Math.min(100, now - last); last = now; while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; } render(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

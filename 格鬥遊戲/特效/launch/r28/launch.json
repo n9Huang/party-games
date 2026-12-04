@@ -1,0 +1,50 @@
+{
+  "說明": "發射瞬間的衝擊環，放在球後面（球心往左 radius+4），播一次。",
+  "radius": 28,
+  "frameWidth": 76,
+  "frameHeight": 144,
+  "columns": 6,
+  "frames": 6,
+  "fps": 20,
+  "origin": [
+    38,
+    72
+  ],
+  "gray": [
+    51,
+    102,
+    153,
+    204,
+    255
+  ],
+  "ramps": {
+    "fire": [
+      "#7a1a12",
+      "#d9361e",
+      "#ff8a1f",
+      "#ffe08a",
+      "#fffbe8"
+    ],
+    "ice": [
+      "#1f4f8f",
+      "#4a9be0",
+      "#8fd8ff",
+      "#d8f6ff",
+      "#ffffff"
+    ],
+    "ghost": [
+      "#1c0b33",
+      "#4b1f8f",
+      "#8a4fe0",
+      "#c9a2ff",
+      "#f3e8ff"
+    ],
+    "elec": [
+      "#6b5200",
+      "#d9a400",
+      "#ffd21f",
+      "#fff27a",
+      "#ffffff"
+    ]
+  }
+}

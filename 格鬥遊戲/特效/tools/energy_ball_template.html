@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>能量球預覽（集氣 → 發射 → 命中）</title>
+<style>
+  body { margin: 0; background: #1d1b26; color: #ddd; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; }
+  h2 { margin: 0; font-size: 18px; }
+  h3 { margin: 10px 0 0; font-size: 14px; opacity: .8; font-weight: normal; }
+  canvas { image-rendering: pixelated; border-radius: 6px; max-width: 100%; height: auto; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 14px; }
+  button { background: #3a3650; color: #eee; border: 1px solid #5c5678; border-radius: 6px; padding: 5px 14px; cursor: pointer; font-size: 14px; }
+  button.on { background: #7a5cc4; border-color: #a98ef0; }
+</style>
+</head>
+<body>
+<!-- 這頁由 tools/gen_energy_ball.js 產生，不要直接改；要改請改 tools/energy_ball_template.html 再重跑 -->
+<h2>能量球預覽（集氣 → 發射 → 命中）</h2>
+<div class="row" id="els">
+  <button data-el="fire" class="on">火</button>
+  <button data-el="ice">冰</button>
+  <button data-el="ghost">幽靈</button>
+  <button data-el="elec">電</button>
+  <button data-el="gray">灰階原圖</button>
+</div>
+<canvas id="stage"></canvas>
+<div class="row">
+  <button id="replay" class="on">再播一次</button>
+  <label>速度 <select id="speed"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select></label>
+  <label>招式 <select id="move"><option value="small">小招（集氣 0.5 秒）</option><option value="big15">大招（集氣 1.5 秒）</option><option value="big20" selected>大招（集氣 2 秒）</option></select></label>
+  <label>球大小 <select id="size"><option value="auto" selected>照招式（小招 11、大招 16）</option><option>8</option><option>11</option><option>16</option><option>22</option><option>28</option></select></label>
+  <label>光暈 <select id="glowStyle"><option value="soft" selected>柔和</option><option value="step">階梯（像素感）</option></select></label>
+  <span id="stat" style="opacity:.6;font-size:12px"></span>
+</div>
+<div class="row">
+  <label><input type="checkbox" id="lighting" checked> 光影（角色受光、地面反光、背景變暗）</label>
+  <label><input type="checkbox" id="rays" checked> 光柱（大招）</label>
+  <label><input type="checkbox" id="aura" checked> 集氣光環（角色背後）</label>
+</div>
+<div class="row">
+  <label><input type="checkbox" id="pCharge" checked> 集氣粒子</label>
+  <label><input type="checkbox" id="pFly" checked> 飛行粒子</label>
+  <label><input type="checkbox" id="pHit" checked> 命中粒子</label>
+  <label><input type="checkbox" id="smokeOn" checked> 煙</label>
+  <label><input type="checkbox" id="hitstop" checked> 停頓</label>
+  <label><input type="checkbox" id="shake" checked> 震動</label>
+  <label><input type="checkbox" id="flash" checked> 受擊閃白＋擊退</label>
+</div>
+<h3>精靈圖：集氣球（每列一個大小，每列 8 格循環）</h3><canvas id="sCharge"></canvas>
+<h3>精靈圖：飛行物（彗星；第一列循環、第二列出手時焰尾由短變長）</h3><canvas id="sBall"></canvas>
+<h3>精靈圖：發射衝擊環</h3><canvas id="sLaunch"></canvas>
+<h3>精靈圖：命中</h3><canvas id="sHit"></canvas>
+<script>
+const D = /*DATA*/null;
+const W = 320, H = 160, Z = 3, GROUND = 150;
+const CASTER_X = 56, TARGET_X = 262;                        // 兩隻耿鬼的錨點（腳底中央）
+const SPAWN = { x: CASTER_X + 58, y: GROUND - 70 };          // 集氣與發射的位置（施放者前方、嘴巴高度）；x 會依球的大小往前移
+// 招式：集氣長度（tick，60＝1 秒）、預設球大小、有沒有光柱、整體強度
+const MOVES = { small: { len: 30, R: 11, rays: false, power: 0.45 }, big15: { len: 90, R: 16, rays: true, power: 1 }, big20: { len: 120, R: 16, rays: true, power: 1 } };
+const HIT_X = TARGET_X - 18;
+const T_CHARGE = 15, ANIM_CHARGE = 33;                      // 動畫事件：charge_start 0.25 秒，原本 0.55 秒後 release
+const BALL_SPEED = 4, STOP = 5, ANIM_TICKS = 5;
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), g = stage.getContext('2d');
+stage.width = W; stage.height = H; stage.style.width = W * Z + 'px';
+const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const load = (b64) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = 'data:image/png;base64,' + b64; });
+const rnd = (a, b) => a + Math.random() * (b - a);
+const backX = (o, a, b) => Math.max(SPAWN.x - 4, o.x - rnd(a, b));   // 飛行粒子產生在球後面，但不會跑到出手點後面
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+// 灰階 → 屬性顏色（遊戲裡也這樣做：載入時每個屬性各染一份）
+function recolor(img, levels, colors) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  if (!colors) return c;
+  const id = x.getImageData(0, 0, c.width, c.height), d = id.data, cols = colors.map(hexRGB);
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const k = levels.indexOf(d[i]); if (k >= 0) [d[i], d[i + 1], d[i + 2]] = cols[k]; }
+  x.putImageData(id, 0, 0); return c;
+}
+function whiten(img) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); return c;
+}
+
+// ---- 光 --------------------------------------------------------------------
+// 光暈：階梯版是幾圈半透明的圓（保留像素感），柔和版是放射漸層
+function glow(x, y, r, color, alpha) {
+  if (alpha <= 0) return;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  if ($('glowStyle').value === 'soft') {
+    const gr = g.createRadialGradient(x, y, 0, x, y, r * 3.4), [cr, cg, cb] = hexRGB(color);
+    gr.addColorStop(0, `rgba(${cr},${cg},${cb},${0.55 * alpha})`); gr.addColorStop(0.35, `rgba(${cr},${cg},${cb},${0.22 * alpha})`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+    g.fillStyle = gr; g.fillRect(x - r * 3.4, y - r * 3.4, r * 6.8, r * 6.8);
+  } else {
+    g.fillStyle = color;
+    for (const [m, a] of [[3.4, 0.09], [2.5, 0.12], [1.75, 0.18]]) { g.globalAlpha = a * alpha; g.beginPath(); g.arc(Math.round(x), Math.round(y), Math.round(r * m), 0, Math.PI * 2); g.fill(); }
+  }
+  g.restore();
+}
+// 地面反光：光源正下方一個扁橢圓，光源越高越淡
+function floorLight(x, y, r, color, alpha) {
+  const k = alpha * clamp01(1 - (GROUND - y) / 140); if (k <= 0) return;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = color;
+  for (const [m, a] of [[6, 0.08], [4, 0.1], [2.4, 0.14]]) { g.globalAlpha = a * k; g.beginPath(); g.ellipse(Math.round(x), GROUND + 4, r * m, r * m * 0.22, 0, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+}
+// 角色受光：把光圈畫在角色形狀裡（只亮面向光源的那一側），再疊加上去
+const lc = document.createElement('canvas'); lc.width = lc.height = 128; const lx = lc.getContext('2d');
+function litOverlay(fr, drawX, flip, light, color) {
+  if (!light || light.alpha <= 0) return;
+  let px = light.x - drawX, py = light.y - (GROUND - 128); if (flip) px = 128 - px;
+  lx.globalCompositeOperation = 'source-over'; lx.globalAlpha = 1; lx.clearRect(0, 0, 128, 128); lx.fillStyle = color;
+  const soft = $('glowStyle').value === 'soft';
+  for (const [m, a] of soft ? [[7, 0.07], [5, 0.08], [3.5, 0.1], [2.2, 0.12]] : [[6, 0.09], [4, 0.12], [2.4, 0.17]]) { lx.globalAlpha = a; lx.beginPath(); lx.arc(px, py, light.r * m, 0, Math.PI * 2); lx.fill(); }
+  lx.globalAlpha = 1; lx.globalCompositeOperation = 'destination-in'; lx.drawImage(gengar, fr.x, fr.y, fr.w, fr.h, 0, 0, 128, 128);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = light.alpha;
+  g.translate(Math.round(drawX) + (flip ? 128 : 0), GROUND - 128); if (flip) g.scale(-1, 1);
+  g.drawImage(lc, 0, 0); g.restore();
+}
+// 光柱：集滿時從球放射出去的寬光束
+let RAYS = [];
+function drawRays(x, y, color, k) {
+  if (k <= 0 || !$('rays').checked || !MOVE.rays) return;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = color;
+  for (const r of RAYS) {
+    const a = r.a + t * r.spin;
+    const len = r.len * BR_NOW, ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
+    if ($('glowStyle').value === 'soft') {                 // 柔和：沿著光柱漸漸淡出
+      const gr = g.createLinearGradient(x, y, ex, ey), [cr, cg, cb] = hexRGB(color);
+      gr.addColorStop(0, `rgba(${cr},${cg},${cb},${0.3 * k})`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`); g.fillStyle = gr;
+    }
+    // 階梯：整條淡、前半段再疊一層，形成兩段亮度
+    for (const [wm, lm, al] of [[1, 1, 0.1], [0.5, 0.55, 0.13]]) {
+      g.globalAlpha = $('glowStyle').value === 'soft' ? 1 : al * k; g.beginPath(); g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a - r.w * wm) * len * lm, y + Math.sin(a - r.w * wm) * len * lm);
+      g.lineTo(x + Math.cos(a + r.w * wm) * len * lm, y + Math.sin(a + r.w * wm) * len * lm); g.fill();
+    }
+  }
+  g.restore();
+}
+
+// ---- 粒子 ------------------------------------------------------------------
+let particles = [];
+const add = (p) => { if (particles.length < 2500) particles.push(p); };
+// 共用：往外噴的細長火花（影片二）、被吸進來的光線、小光點、穿過球的細光針
+function outStreak(o, n, spd, dirBias) {
+  for (let i = 0; i < n; i++) {
+    const a = dirBias != null ? dirBias + rnd(-1.1, 1.1) : rnd(0, Math.PI * 2), s = rnd(spd * 0.5, spd);
+    add({ kind: 'streak', x: o.x + Math.cos(a) * o.r, y: o.y + Math.sin(a) * o.r, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.2, drag: 0.92, g: 0.03, life: rnd(10, 26), age: 0 });
+  }
+}
+function inStreak(o) { const a = rnd(0, Math.PI * 2), d = rnd(28, 52); add({ kind: 'inward', x: o.x + Math.cos(a) * d, y: o.y + Math.sin(a) * d, sp: rnd(0.5, 1), life: 60, age: 0, o }); }
+function dots(o, n) { for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), d = o.r + rnd(2, 30); add({ kind: 'dot', x: o.x + Math.cos(a) * d, y: o.y + Math.sin(a) * d, vx: Math.cos(a) * rnd(0.1, 0.5), vy: Math.sin(a) * rnd(0.1, 0.5) - 0.15, life: rnd(15, 35), age: 0 }); } }
+function needle(o) { add({ kind: 'needle', o, a: rnd(0, Math.PI), len: rnd(14, 34), life: rnd(2, 4) | 0, age: 0 }); }
+function arc(o, reach) { add({ kind: 'arc', o, a0: rnd(0, Math.PI * 2), span: rnd(1, 2.2), reach: reach || 0, life: rnd(3, 7) | 0, age: 0 }); }
+function wisp(o, back) { const a = back ? Math.PI + rnd(-0.8, 0.8) : rnd(0, Math.PI * 2); add({ kind: 'wisp', x: o.x + Math.cos(a) * o.r, y: o.y + Math.sin(a) * o.r, a, sp: rnd(0.4, 0.9), turn: rnd(0.06, 0.14) * (Math.random() < 0.5 ? -1 : 1), hist: [], life: rnd(28, 45), age: 0 }); }
+// 各屬性自己的粒子（集氣、飛行、命中）
+const EXTRA = {
+  fire: { charge(o) { if (Math.random() < 0.6) { const a = rnd(0, Math.PI * 2); add({ kind: 'ember', x: o.x + Math.cos(a) * o.r, y: o.y + Math.sin(a) * o.r * 0.7, vx: rnd(-0.2, 0.2), vy: rnd(-0.9, -0.35), life: rnd(16, 30), age: 0, size: Math.random() < 0.3 ? 2 : 1 }); } },
+          fly(o) { for (let i = 0; i < 2; i++) add({ kind: 'ember', x: backX(o, 10, 60), y: o.y + rnd(-8, 8), vx: rnd(-1, -0.2), vy: rnd(-0.6, -0.1), drag: 0.97, life: rnd(12, 28), age: 0, size: Math.random() < 0.3 ? 2 : 1 }); },
+          hit(o) { for (let i = 0; i < 40; i++) { const a = rnd(0, Math.PI * 2), s = rnd(0.6, 2.6); add({ kind: 'ember', x: o.x, y: o.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.4, drag: 0.93, life: rnd(16, 34), age: 0, size: Math.random() < 0.4 ? 2 : 1 }); } } },
+  ice: { charge(o) { if (Math.random() < 0.15) add({ kind: 'orbit', o, ang: rnd(0, Math.PI * 2), rad: o.r + rnd(4, 9), spin: rnd(0.02, 0.05) * (Math.random() < 0.5 ? -1 : 1), life: rnd(40, 70), age: 0 }); if (Math.random() < 0.08) add({ kind: 'sparkle', x: o.x + rnd(-24, 24), y: o.y + rnd(-24, 24), life: rnd(10, 18), age: 0 }); },
+         fly(o) { if (Math.random() < 0.8) add({ kind: 'shard', x: backX(o, 10, 60), y: o.y + rnd(-8, 8), vx: rnd(-0.5, -0.1), vy: rnd(-0.05, 0.1), g: 0.015, life: rnd(30, 55), age: 0 }); },
+         hit(o) { for (let i = 0; i < 30; i++) { const a = rnd(0, Math.PI * 2), s = rnd(0.8, 2.2); add({ kind: 'shard', x: o.x, y: o.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.6, g: 0.07, drag: 0.97, life: rnd(26, 46), age: 0, size: Math.random() < 0.35 ? 2 : 1 }); } for (let i = 0; i < 6; i++) add({ kind: 'sparkle', x: o.x + rnd(-18, 18), y: o.y + rnd(-18, 18), life: rnd(10, 20), age: -rnd(0, 10) }); } },
+  ghost: { charge(o, p) { if (Math.random() < 0.35 * p) arc(o, Math.random() < 0.3 ? rnd(6, 14) : 0); if (Math.random() < 0.25 * p) wisp(o); },
+           fly(o) { if (Math.random() < 0.35) arc(o, rnd(0, 10)); if (Math.random() < 0.4) wisp(o, true); },
+           hit(o) { for (let i = 0; i < 10; i++) wisp({ x: o.x, y: o.y, r: 4 }); for (let i = 0; i < 6; i++) arc({ x: o.x, y: o.y, r: 10 }, rnd(8, 18)); } },
+  elec: { charge(o, p) { if (Math.random() < 0.6 * p + 0.1) arc(o, Math.random() < 0.4 ? rnd(6, 16) : 0); },
+          fly(o) { if (Math.random() < 0.7) arc(o, rnd(4, 14)); },
+          hit(o) { for (let i = 0; i < 12; i++) arc({ x: o.x, y: o.y, r: 8 }, rnd(10, 26)); } },
+};
+// 集氣光環：角色輪廓上冒出往上竄的火舌（各屬性顏色），幽靈加黑煙絲、電加身上的小閃電、冰比較慢
+function auraParticle(x, y) {
+  const e = pEl();
+  if (e === 'ghost' && Math.random() < 0.25) { add({ kind: 'wisp', back: true, x, y, a: -Math.PI / 2 + rnd(-0.7, 0.7), sp: rnd(0.4, 0.8), turn: rnd(0.05, 0.12) * (Math.random() < 0.5 ? -1 : 1), hist: [], life: rnd(20, 34), age: 0 }); return; }
+  if (e === 'elec' && Math.random() < 0.2) { add({ kind: 'bodybolt', x, y, ang: -Math.PI / 2 + rnd(-1.4, 1.4), len: rnd(4, 10) | 0, life: rnd(2, 4) | 0, age: 0 }); return; }
+  add({ kind: 'flame', back: true, x, y, vy: -rnd(0.5, 1.3) * (e === 'ice' ? 0.6 : 1), ph: rnd(0, 10), size: Math.random() < 0.3 ? 3 : 2, life: rnd(12, 24), age: 0 });
+}
+const DARK_KINDS = { wisp: 1 };                              // 這些用一般混色（暗色），其他疊加發光
+function stepP(p) {
+  p.age++;
+  if (p.age < 0) return;
+  switch (p.kind) {
+    case 'inward': { const dx = p.o.x - p.x, dy = p.o.y - p.y, d = Math.hypot(dx, dy); p.sp *= 1.09; p.vx = dx / d * p.sp; p.vy = dy / d * p.sp; p.x += p.vx; p.y += p.vy; if (d < p.o.r + p.sp) p.age = p.life; return; }
+    case 'orbit': p.ang += p.spin; p.x = p.o.x + Math.cos(p.ang) * p.rad; p.y = p.o.y + Math.sin(p.ang) * p.rad * 0.55; return;
+    case 'wisp': p.a += p.turn; p.x += Math.cos(p.a) * p.sp; p.y += Math.sin(p.a) * p.sp - 0.1; p.hist.push([p.x, p.y]); if (p.hist.length > 10) p.hist.shift(); return;
+    case 'arc': case 'needle': case 'sparkle': case 'gring': case 'bodybolt': return;
+    case 'flame': p.x += Math.sin((p.age + p.ph) * 0.3) * 0.25; p.y += p.vy; p.vy *= 0.98; return;
+  }
+  if (p.drag) { p.vx *= p.drag; p.vy *= p.drag; }
+  if (p.g) p.vy += p.g;
+  p.x += p.vx; p.y += p.vy;
+}
+function drawP(p, ramp) {
+  if (p.age < 0) return;
+  const t = p.age / p.life, px = (x, y, col, s = 1) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), s, s); };
+  const line = (x, y, vx, vy, len, cols) => { const sp = Math.hypot(vx, vy) || 1, n = Math.max(1, Math.round(len)); for (let i = 0; i < n; i++) px(x - vx / sp * i, y - vy / sp * i, cols[Math.min(cols.length - 1, (i / n * cols.length) | 0)]); };
+  switch (p.kind) {
+    case 'streak': line(p.x, p.y, p.vx, p.vy, Math.min(8, Math.hypot(p.vx, p.vy) * 2.2 + 1), t < 0.5 ? [ramp[4], ramp[3], ramp[2]] : [ramp[3], ramp[2]]); break;
+    case 'inward': line(p.x, p.y, p.vx, p.vy, Math.min(9, p.sp * 2 + 2), [ramp[4], ramp[3], ramp[2]]); break;
+    case 'dot': if (Math.random() < 0.85) px(p.x, p.y, t < 0.5 ? ramp[4] : ramp[3]); break;
+    case 'needle': { const c = ramp[4], dx = Math.cos(p.a), dy = Math.sin(p.a); for (let s = -p.len; s <= p.len; s++) if (Math.abs(s) > p.o.r * 0.3) px(p.o.x + dx * s, p.o.y + dy * s, Math.abs(s) > p.len * 0.6 ? ramp[3] : c); break; }
+    case 'arc': {                                           // 球表面的閃電，偶爾往外伸
+      const n = 10, pts = [];
+      for (let i = 0; i <= n; i++) { const a = p.a0 + p.span * i / n, rr = p.o.r + 1 + rnd(-1, 2) + (p.reach && i === n ? p.reach : 0); pts.push([p.o.x + Math.cos(a) * rr, p.o.y + Math.sin(a) * rr]); }
+      g.strokeStyle = p.age < 2 ? ramp[4] : ramp[3]; g.lineWidth = 1; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts) g.lineTo(q[0] + rnd(-0.6, 0.6), q[1] + rnd(-0.6, 0.6)); g.stroke(); break; }
+    case 'wisp': {                                          // 黑色煙絲（影片一）
+      const hst = p.hist; g.strokeStyle = ramp[0]; for (let i = 1; i < hst.length; i++) { g.lineWidth = i > hst.length / 2 && t < 0.6 ? 2 : 1; g.beginPath(); g.moveTo(hst[i - 1][0], hst[i - 1][1]); g.lineTo(hst[i][0], hst[i][1]); g.stroke(); } break; }
+    case 'flame': { const cols = t < 0.3 ? [ramp[4], ramp[3]] : t < 0.6 ? [ramp[3], ramp[2]] : [ramp[2], ramp[1]], n = p.size + (t < 0.5 ? 1 : 0); for (let i = 0; i < n; i++) px(p.x, p.y + i, cols[i < n / 2 ? 0 : 1]); break; }
+    case 'mote': px(p.x, p.y, t < 0.6 ? ramp[4] : ramp[3]); break;
+    case 'gring': { const r = 6 + (p.R - 6) * t; g.save(); g.globalAlpha = (1 - t) * 0.8; g.strokeStyle = ramp[3]; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(p.x), Math.round(p.y), r, Math.max(1, r * 0.2), 0, 0, Math.PI * 2); g.stroke(); g.restore(); break; }
+    case 'bodybolt': { let x = p.x, y = p.y; for (let i = 0; i < p.len; i++) { px(x, y, p.age < 2 ? ramp[4] : ramp[3]); x += Math.cos(p.ang); y += Math.sin(p.ang); if (Math.random() < 0.4) { const n = Math.random() < 0.5 ? -1 : 1; x += Math.cos(p.ang + Math.PI / 2) * n; y += Math.sin(p.ang + Math.PI / 2) * n; } } break; }
+    case 'ember': if (Math.random() < 0.15) return; px(p.x, p.y, ramp[Math.max(0, 4 - ((t * 5) | 0))], t > 0.6 ? 1 : p.size); break;
+    case 'orbit': px(p.x, p.y, Math.sin(p.ang) > 0 ? ramp[4] : ramp[2]); break;
+    case 'shard': px(p.x, p.y, ramp[t < 0.5 ? 4 : t < 0.8 ? 3 : 2], p.size || 1); break;
+    case 'sparkle': { const s = t < 0.5 ? 2 : 1; px(p.x, p.y, ramp[4]); for (let k = 1; k <= s; k++) { px(p.x - k, p.y, ramp[3]); px(p.x + k, p.y, ramp[3]); px(p.x, p.y - k, ramp[3]); px(p.x, p.y + k, ramp[3]); } break; }
+  }
+}
+
+// ---- 圖 --------------------------------------------------------------------
+const GRAY_RAMP = D.GRAY.map((v) => '#' + v.toString(16).padStart(2, '0').repeat(3));
+let el = 'fire', IMG = {}, RAW = {}, gengar, gengarWhite;
+const pEl = () => (el === 'gray' ? 'fire' : el);
+const rampOf = () => (el === 'gray' ? GRAY_RAMP : D.RAMPS[el]);
+const lightColor = () => rampOf()[pEl() === 'ghost' ? 2 : 3];
+const bodyLightColor = () => rampOf()[2];                     // 照在角色身上的光用比較飽和的顏色，不會洗白
+function buildImages() {                                    // 每個大小都染一份
+  const ramp = el === 'gray' ? null : D.RAMPS[el], smoke = el === 'gray' ? null : D.SMOKES[el], st = D.STYLE[pEl()];
+  IMG = { charge: {}, ball: {}, launch: {}, hit: recolor(RAW.hit, D.GRAY, ramp), smoke: recolor(RAW.smoke, D.SMOKE_GRAY, smoke) };
+  for (const R of D.SIZES) { IMG.charge[R] = recolor(RAW.charge[R][st], D.GRAY, ramp); IMG.ball[R] = recolor(RAW.ball[R][st], D.GRAY, ramp); IMG.launch[R] = recolor(RAW.launch[R], D.GRAY, ramp); }
+  showSheets();
+}
+function showSheets() {
+  showSheet('sCharge', [IMG.charge[BR_NOW]], 2); showSheet('sBall', [IMG.ball[BR_NOW]], 1); showSheet('sLaunch', [IMG.launch[BR_NOW]], 2); showSheet('sHit', $('smokeOn').checked ? [IMG.smoke, IMG.hit] : [IMG.hit], 1);
+}
+function showSheet(id, imgs, z) {
+  const c = $(id), x = c.getContext('2d'); c.width = imgs[0].width; c.height = imgs[0].height; c.style.width = c.width * z + 'px';
+  x.fillStyle = '#14121b'; x.fillRect(0, 0, c.width, c.height); for (const im of imgs) x.drawImage(im, 0, 0);
+}
+
+// ---- 流程 ------------------------------------------------------------------
+let t, ball, releaseAt, hitAt, shakeT, flashT, kx, CL, hitLight, screenFlash, MOVE = MOVES.big20, BR_NOW = 16, EDGES = [];
+const ballR = () => ($('size').value === 'auto' ? MOVE.R : +$('size').value);
+const orb = { x: SPAWN.x, y: SPAWN.y, r: 2 };              // 集氣與飛行共用的位置，粒子跟著它
+function reset() {
+  t = 0; ball = false; releaseAt = -1; hitAt = -1; shakeT = 0; flashT = 0; kx = 0; hitLight = 0; screenFlash = 0; particles = [];
+  MOVE = MOVES[$('move').value]; CL = MOVE.len; BR_NOW = ballR();
+  SPAWN.x = CASTER_X + 50 + Math.round(BR_NOW * 0.6);        // 球越大離身體越遠，不會蓋住角色
+  orb.x = SPAWN.x; orb.r = 2;
+  RAYS = [...Array(9)].map((_, i) => ({ a: i / 9 * Math.PI * 2 + rnd(-0.25, 0.25), w: rnd(0.04, 0.09), len: rnd(6, 9), spin: rnd(-0.004, 0.004) }));   // 長度＝球半徑的 6~9 倍
+  if (IMG.charge) showSheets();
+}
+const stopTicks = () => ($('hitstop').checked ? STOP : 0);
+const progress = () => clamp01((t - T_CHARGE) / CL);        // 集氣進度 0~1
+const fxFrame = () => (hitAt < 0 ? -1 : Math.max(0, Math.floor((t - hitAt - stopTicks()) * D.hit.FPS / 60)));
+function animTick() {                                       // 集氣比原本動畫長時，把起手到發射之間的動畫放慢
+  if (t < T_CHARGE) return t;
+  if (releaseAt < 0) return T_CHARGE + (t - T_CHARGE) * ANIM_CHARGE / CL;
+  return T_CHARGE + ANIM_CHARGE + (t - releaseAt);
+}
+const dimLevel = () => (!$('lighting').checked ? 0 : 0.55 * MOVE.power * (releaseAt < 0 ? clamp01(progress() * 1.4) : clamp01(1 - (t - releaseAt) / 30)));
+const auraLevel = () => (!$('aura').checked || t < T_CHARGE ? 0 : MOVE.power * (releaseAt < 0 ? 0.3 + 0.7 * progress() : clamp01(1 - (t - releaseAt) / 15)) * (0.85 + 0.15 * Math.sin(t * 0.4)));
+const rayLevel = () => (releaseAt < 0 ? clamp01((progress() - 0.72) / 0.28) : clamp01(1 - (t - releaseAt) / 10));
+
+function update() {
+  t++;
+  const ex = EXTRA[pEl()];
+  if (t >= T_CHARGE && releaseAt < 0) {                     // 集氣
+    const p = progress();
+    orb.r = 2 + (BR_NOW - 2) * (1 - Math.pow(1 - p, 2));
+    const pw = 0.5 + 0.5 * MOVE.power, rs = BR_NOW / 12;      // 小招粒子少一點；球大粒子跑得遠一點
+    if ($('pCharge').checked) {
+      if (p < 0.75 && Math.random() < (0.5 + p) * pw) inStreak(orb);             // 前段：光線被吸進來
+      if (Math.random() < p * 1.6 * pw) outStreak(orb, p > 0.7 ? 2 : 1, (1.5 + p * 2.5) * Math.sqrt(rs));   // 後段：細長火花往外噴
+      if (Math.random() < (0.3 + p) * pw) dots(orb, 1);
+      if (p > 0.45 && Math.random() < p * 0.35 * pw) needle(orb);
+      ex.charge(orb, p);
+    }
+    if ($('aura').checked && EDGES.length) {                 // 集氣光環：角色輪廓冒火舌、腳下光圈、地面往上飄的光點
+      const pts = EDGES[Math.min(EDGES.length - 1, Math.floor(animTick() / ANIM_TICKS))];
+      for (let n = MOVE.power * (0.5 + 2.5 * p); n > 0; n--) { if (n < 1 && Math.random() > n) break; const q = pts[(Math.random() * pts.length) | 0]; auraParticle(CASTER_X - 64 + q[0], GROUND - 128 + q[1]); }
+      if (MOVE.rays && (t - T_CHARGE) % Math.max(8, Math.round(26 - 16 * p)) === 0) add({ kind: 'gring', back: true, x: CASTER_X, y: GROUND + 1, R: 30 + 20 * p, life: 26, age: 0 });
+      if (Math.random() < MOVE.power * (0.2 + 0.8 * p)) add({ kind: 'mote', back: Math.random() < 0.5, x: CASTER_X + rnd(-40, 40), y: GROUND - rnd(0, 3), vx: rnd(-0.1, 0.1), vy: -rnd(0.4, 1.3), life: rnd(30, 60), age: 0 });
+    }
+    if (p > 0.85 && MOVE.rays && $('shake').checked) shakeT = Math.max(shakeT, 2);   // 大招集滿前畫面微震
+    if (t - T_CHARGE >= CL) {                               // 發射
+      releaseAt = t; ball = true; orb.r = BR_NOW;
+      if ($('pFly').checked) outStreak(orb, 24, 4, Math.PI);
+      if ($('shake').checked) shakeT = 6;
+      screenFlash = 3;
+    }
+  } else if (ball && hitAt < 0) {                            // 飛行
+    orb.x += BALL_SPEED;
+    if ($('pFly').checked) {
+      if (Math.random() < 0.9) outStreak({ x: orb.x - 6, y: orb.y, r: orb.r * 0.8 }, 1, 2, Math.PI);
+      if (Math.random() < 0.6) dots({ x: Math.max(SPAWN.x + 14, orb.x - 20), y: orb.y, r: 6 }, 1);
+      ex.fly(orb);
+    }
+    if (orb.x + BR_NOW * 0.4 >= HIT_X) {                     // 命中（球的前緣碰到）
+      ball = false; hitAt = t; hitLight = 1; screenFlash = 3;
+      if ($('shake').checked) shakeT = 12;
+      if ($('flash').checked) flashT = 6;
+      if ($('pHit').checked) { const o = { x: HIT_X, y: SPAWN.y, r: 6 }; outStreak(o, 40, 4.5); ex.hit(o);
+        for (let i = 0; i < 36; i++) add({ kind: 'mote', x: HIT_X + rnd(-34, 34), y: SPAWN.y + rnd(-30, 30), vx: rnd(-0.3, 0.3), vy: -rnd(0.1, 0.6), life: rnd(40, 90), age: -rnd(0, 20) });   // 煙雲周圍飄的小火星
+      }
+    }
+  }
+  const frozen = hitAt >= 0 && t - hitAt < stopTicks();     // 停頓中：粒子和擊退都暫停
+  if (!frozen) {
+    particles.forEach(stepP);
+    particles = particles.filter((p) => p.age < p.life);
+    if (hitAt >= 0 && $('flash').checked) kx = Math.min(12, kx + Math.max(0, 8 - (t - hitAt - stopTicks())) * 0.35);
+    if (flashT > 0) flashT--;
+    if (hitLight > 0) hitLight = Math.max(0, hitLight - 0.04);
+  }
+  if (shakeT > 0) shakeT--;
+  if (screenFlash > 0) screenFlash--;
+  if (hitAt >= 0 && fxFrame() >= D.hit.N + 30) reset();
+}
+
+const sil = document.createElement('canvas'); sil.width = sil.height = 128; const sx = sil.getContext('2d');
+function drawGengar(frames, idx, ax, flip, white, light, color, aura) {
+  if (!gengar) return;
+  const f = frames[Math.max(0, idx) % frames.length], dx = Math.round(ax) - 64;
+  if (aura > 0) {                                           // 集氣光環：角色剪影染色、往八個方向錯開疊在背後，變成發光的外框
+    sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, 128, 128); sx.drawImage(gengar, f.x, f.y, f.w, f.h, 0, 0, 128, 128);
+    sx.globalCompositeOperation = 'source-in'; sx.fillStyle = color; sx.fillRect(0, 0, 128, 128);
+    g.save(); g.globalCompositeOperation = 'lighter'; g.translate(dx + (flip ? 128 : 0), GROUND - 128); if (flip) g.scale(-1, 1);
+    for (const [d, a] of [[3, 0.12], [2, 0.2], [1, 0.32]]) { g.globalAlpha = a * aura; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) g.drawImage(sil, ox * d, oy * d); }
+    g.restore();
+  }
+  g.save(); g.translate(dx + (flip ? 128 : 0), GROUND - 128); if (flip) g.scale(-1, 1);
+  g.drawImage(white ? gengarWhite : gengar, f.x, f.y, f.w, f.h, 0, 0, 128, 128); g.restore();
+  if ($('lighting').checked && !white) litOverlay(f, dx, flip, light, color);
+}
+
+function render() {
+  const amp = shakeT > 6 ? 0.3 : 0.5;
+  const sh = shakeT > 0 ? Math.round((Math.random() * 2 - 1) * Math.max(1, shakeT * amp)) : 0, sv = shakeT > 0 ? Math.round((Math.random() * 2 - 1) * Math.max(0.6, shakeT * amp * 0.6)) : 0;
+  const ramp = rampOf(), lc = lightColor(), blc = bodyLightColor(), p = progress();
+  const charging = t >= T_CHARGE && releaseAt < 0;
+  const ballAlpha = charging ? 0.35 + 0.65 * p : ball ? 1 : 0;      // 球的亮度
+  g.fillStyle = '#14121b'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(sh, sv);
+  // 背景與地板
+  g.fillStyle = '#1f1c2a'; g.fillRect(-4, GROUND, W + 8, H - GROUND);
+  g.fillStyle = '#2a2738'; g.fillRect(-4, GROUND, W + 8, 1);
+  g.fillStyle = '#25222f'; for (let x = -4; x < W + 8; x += 24) g.fillRect(x + ((x / 24) % 2 ? 12 : 0), GROUND + 4, 1, 6);   // 地磚縫
+  const dim = dimLevel(); if (dim > 0) { g.fillStyle = `rgba(0,0,0,${dim})`; g.fillRect(-4, -4, W + 8, H + 8); }
+  // 地面反光
+  if ($('lighting').checked) {
+    if (ballAlpha > 0) floorLight(orb.x, orb.y, orb.r, lc, ballAlpha);
+    if (hitLight > 0) floorLight(HIT_X, SPAWN.y, 14, lc, hitLight);
+  }
+  // 角色背後的粒子（集氣光環）
+  for (const q of particles) if (q.back) { g.globalCompositeOperation = DARK_KINDS[q.kind] ? 'source-over' : 'lighter'; drawP(q, ramp); }
+  g.globalCompositeOperation = 'source-over';
+  // 光柱在角色後面
+  drawRays(orb.x, orb.y, lc, charging || (releaseAt >= 0 && t - releaseAt < 10) ? rayLevel() : 0);
+  // 角色（受光）
+  const af = Math.floor(animTick() / ANIM_TICKS), sb = gengar ? D.gengar.shadow_ball : [];
+  const casterLight = ballAlpha > 0 ? { x: orb.x, y: orb.y, r: orb.r, alpha: ballAlpha * clamp01(1 - (orb.x - SPAWN.x) / 140) } : null;
+  const targetLight = hitLight > 0 ? { x: HIT_X, y: SPAWN.y, r: 14, alpha: hitLight } : ball ? { x: orb.x, y: orb.y, r: orb.r, alpha: clamp01(1 - (HIT_X - orb.x) / 110) } : null;
+  if (gengar) {
+    const al = auraLevel();
+    if (af < sb.length) drawGengar(sb, af, CASTER_X, false, false, casterLight, blc, al); else drawGengar(D.gengar.idle, af - sb.length, CASTER_X, false, false, casterLight, blc, al);
+    drawGengar(D.gengar.idle, Math.floor(t / ANIM_TICKS), TARGET_X + kx, true, flashT > 2, targetLight, blc);
+  }
+  // 光暈 → 球
+  if (ballAlpha > 0) glow(orb.x, orb.y, orb.r, lc, ballAlpha);
+  const C = D.charge[BR_NOW], B = D.ball[BR_NOW], L = D.launch[BR_NOW], Hh = D.hit;
+  if (charging) {
+    let row = 0; C.radii.forEach((r, i) => { if (Math.abs(r - orb.r) < Math.abs(C.radii[row] - orb.r)) row = i; });
+    const col = Math.floor(t * C.FPS / 60) % C.COLS;
+    g.drawImage(IMG.charge[BR_NOW], col * C.W, row * C.H, C.W, C.H, Math.round(orb.x - C.X), Math.round(orb.y - C.Y), C.W, C.H);
+  }
+  if (ball) {
+    // 依已飛行距離選格：還沒飛滿焰尾長度時播第二列（出手，焰尾較短），之後播第一列循環
+    const dist = orb.x - SPAWN.x, sIdx = Math.max(0, Math.floor(dist / B.tail * (B.startupFrames + 1)) - 1);
+    const startup = dist < B.tail * B.startupFrames / (B.startupFrames + 1);
+    const f = startup ? sIdx : Math.floor(t * B.FPS / 60) % B.loopFrames, row = startup ? 1 : 0;
+    const j = el === 'elec' && Math.random() < 0.3 ? (Math.random() * 3 | 0) - 1 : 0;
+    g.drawImage(IMG.ball[BR_NOW], f * B.W, row * B.H, B.W, B.H, Math.round(orb.x - B.X), Math.round(orb.y - B.Y) + j, B.W, B.H);
+  }
+  if (releaseAt >= 0) {                                     // 發射衝擊環（留在發射的位置）
+    const f = Math.floor((t - releaseAt) * L.FPS / 60);
+    if (f < L.N) g.drawImage(IMG.launch[BR_NOW], f * L.W, 0, L.W, L.H, Math.round(SPAWN.x - BR_NOW - 4 - L.X), Math.round(SPAWN.y - L.Y), L.W, L.H);
+  }
+  const f = fxFrame();
+  if (f >= 0 && f < Hh.N) {
+    if ($('lighting').checked) glow(HIT_X, SPAWN.y, 16, lc, hitLight);
+    if ($('smokeOn').checked) g.drawImage(IMG.smoke, f * Hh.W, 0, Hh.W, Hh.H, HIT_X - Hh.X, SPAWN.y - Hh.Y, Hh.W, Hh.H);
+    g.drawImage(IMG.hit, f * Hh.W, 0, Hh.W, Hh.H, HIT_X - Hh.X, SPAWN.y - Hh.Y, Hh.W, Hh.H);
+  }
+  // 粒子
+  for (const q of particles) if (!q.back) { g.globalCompositeOperation = DARK_KINDS[q.kind] ? 'source-over' : 'lighter'; drawP(q, ramp); }
+  g.globalCompositeOperation = 'source-over';
+  g.restore();
+  if (screenFlash > 0 && $('lighting').checked) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = lc; g.globalAlpha = 0.12 * screenFlash; g.fillRect(0, 0, W, H); g.restore(); }
+  g.font = '8px sans-serif'; g.fillStyle = '#8a86a0';
+  g.fillText(t < T_CHARGE ? '起手' : charging ? `集氣 ${Math.round(p * 100)}%` : hitAt < 0 ? '飛行' : f < Hh.N ? `命中 第 ${f} 格` : '收招', 4, 10);
+  $('stat').textContent = `粒子數量：${particles.length}`;
+}
+
+(async () => {
+  RAW = { charge: {}, ball: {}, launch: {}, hit: await load(D.hit.gray), smoke: await load(D.hit.smoke) };
+  for (const R of D.SIZES) {
+    RAW.charge[R] = { bright: await load(D.charge[R].bright), dark: await load(D.charge[R].dark) };
+    RAW.ball[R] = { bright: await load(D.ball[R].bright), dark: await load(D.ball[R].dark) };
+    RAW.launch[R] = await load(D.launch[R].gray);
+  }
+  if (D.gengar) {
+    gengar = await load(D.gengar.png); gengarWhite = whiten(gengar);
+    // 影子球每一格的輪廓點（上、左、右有透明鄰居的像素），集氣光環從這些點冒出來
+    const c = document.createElement('canvas'); c.width = gengar.width; c.height = gengar.height; const x = c.getContext('2d'); x.drawImage(gengar, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data, A = (px, py) => d[(py * c.width + px) * 4 + 3];
+    EDGES = D.gengar.shadow_ball.map((fr) => { const pts = []; for (let y = 1; y < fr.h - 1; y++) for (let x = 1; x < fr.w - 1; x++) { const X = fr.x + x, Y = fr.y + y; if (A(X, Y) && (!A(X, Y - 1) || !A(X - 1, Y) || !A(X + 1, Y))) pts.push([x, y]); } return pts; });
+  }
+  buildImages();
+  document.querySelectorAll('#els [data-el]').forEach((b) => b.onclick = () => {
+    el = b.dataset.el; document.querySelectorAll('#els [data-el]').forEach((x) => x.classList.toggle('on', x === b));
+    buildImages(); reset();
+  });
+  $('smokeOn').onchange = showSheets; $('move').onchange = reset; $('size').onchange = reset;
+  $('replay').onclick = reset; reset();
+  let last = performance.now(), acc = 0;
+  (function loop(now) {
+    acc += Math.min(100, now - last) * +$('speed').value; last = now;
+    while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+    render(); requestAnimationFrame(loop);
+  })(last);
+})();
+</script>
+</body>
+</html>

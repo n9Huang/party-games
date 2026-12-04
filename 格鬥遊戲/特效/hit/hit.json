@@ -1,0 +1,75 @@
+{
+  "說明": "命中。hit_gray 依屬性換色，hit_smoke_gray 換成該屬性的煙色、畫在底下。origin 是命中點。",
+  "fps": 20,
+  "origin": [
+    64,
+    64
+  ],
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "frames": 16,
+  "gray": [
+    51,
+    102,
+    153,
+    204,
+    255
+  ],
+  "ramps": {
+    "fire": [
+      "#7a1a12",
+      "#d9361e",
+      "#ff8a1f",
+      "#ffe08a",
+      "#fffbe8"
+    ],
+    "ice": [
+      "#1f4f8f",
+      "#4a9be0",
+      "#8fd8ff",
+      "#d8f6ff",
+      "#ffffff"
+    ],
+    "ghost": [
+      "#1c0b33",
+      "#4b1f8f",
+      "#8a4fe0",
+      "#c9a2ff",
+      "#f3e8ff"
+    ],
+    "elec": [
+      "#6b5200",
+      "#d9a400",
+      "#ffd21f",
+      "#fff27a",
+      "#ffffff"
+    ]
+  },
+  "smokeGray": [
+    85,
+    170,
+    255
+  ],
+  "smokes": {
+    "fire": [
+      "#2a1412",
+      "#4a221c",
+      "#6e3626"
+    ],
+    "ice": [
+      "#6f8fae",
+      "#a9c9e2",
+      "#e3f2fb"
+    ],
+    "ghost": [
+      "#150a24",
+      "#2c1747",
+      "#46286a"
+    ],
+    "elec": [
+      "#3b3a36",
+      "#5c5a52",
+      "#86826f"
+    ]
+  }
+}

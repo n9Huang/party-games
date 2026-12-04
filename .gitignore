@@ -3,4 +3,4 @@ node_modules/
 *.log
 
 # 參考影片（原始檔在下載資料夾，不放進版本紀錄）
-格鬥遊戲/耿鬼/source/ref_video.mp4
+格鬥遊戲/耿鬼/source/ref_video*.mp4
