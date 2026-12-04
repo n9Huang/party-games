@@ -167,7 +167,7 @@
     const multi = info && !info.publicUrl && info.lanUrls.length > 1 && /^(localhost|127\.)/.test(location.hostname);
     return `
       <section class="lobby">
-        <div class="card join-card">
+        <div class="card join-card stage-card">
           <h2>📱 手機掃描加入</h2>
           <img id="qrImg" alt="QR Code">
           <div class="join-code">房號<span>${esc(state.room.code)}</span></div>
@@ -433,7 +433,7 @@
     hostBar.classList.remove("hidden");
     hostBar.innerHTML = `
       <button class="btn secondary" data-action="${g.paused ? "resume" : "pause"}">${g.paused ? "▶ 繼續" : "⏸ 暫停"}</button>
-      <button class="btn" data-action="next">${nextLabel}</button>
+      <button class="btn go" data-action="next">${nextLabel}</button>
       <button class="btn danger" data-action="end">⏹ 結束</button>`;
   }
 

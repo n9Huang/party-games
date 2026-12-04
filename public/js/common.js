@@ -34,7 +34,19 @@
   socket.on("rtt", (cb) => typeof cb === "function" && cb());
   socket.on("state", (s) => {
     if (s && s.serverNow) offset = s.serverNow - Date.now();
+    if (s && s.theme) applyTheme(s.theme);
   });
+
+  // 主題由伺服器決定（state.theme），斷線重連也會還原；網址列顏色跟著換
+  function applyTheme(theme) {
+    const root = document.documentElement;
+    const dark = theme === "dark";
+    if (dark === (root.dataset.theme === "dark")) return;
+    if (dark) root.dataset.theme = "dark";
+    else delete root.dataset.theme;
+    const meta = document.querySelector("meta[name=theme-color]");
+    if (meta) meta.content = getComputedStyle(root).getPropertyValue("--bg").trim();
+  }
 
   // 送出事件並等回覆（Promise）
   function emit(event, data) {

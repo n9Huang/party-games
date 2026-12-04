@@ -113,7 +113,7 @@
           </div>
         </div>
         <div class="error" id="joinErr"></div>
-        <button class="btn big" type="submit" id="joinBtn">${joined ? "儲存" : "加入 ▶"}</button>
+        <button class="btn big go" type="submit" id="joinBtn">${joined ? "儲存" : "加入 ▶"}</button>
         ${joined ? `<button class="btn secondary" type="button" id="cancelEdit">取消</button>` : ""}
       </form>
       <div class="app-version" id="appVersion" style="text-align:center">${appVersion ? "版本 " + esc(appVersion) : ""}</div>`;
@@ -244,8 +244,8 @@
       const correctText = q.options ? q.options[q.correct] : "";
       const card = r.missed
         ? `<div class="result-card miss pop"><div class="huge">⏰</div><div class="big-text">沒有作答</div></div>`
-        : `<div class="result-card ${r.correct ? "ok" : "bad"} pop">
-            <div class="huge">${r.correct ? "🎉" : "😵"}</div>
+        : `<div class="result-card ${r.correct ? "ok pop" : "bad shake"}">
+            <div class="mark">${r.correct ? "✓" : "✕"}</div>
             <div class="big-text">${r.correct ? "答對了！" : "答錯了"}</div>
             <div class="score">${fmtScore(r.score)}</div>
             <div>反應時間 ${fmtSec(r.reactionMs)}</div></div>`;

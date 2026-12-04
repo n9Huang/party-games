@@ -87,7 +87,7 @@
 ### 伺服器 → 客戶端
 | 事件 | 內容 |
 |---|---|
-| `state` | 大螢幕：`{ role:"screen", serverNow, room:{ code, voice, players[], counts }, game: screenView() }`<br>手機：`{ role:"player", serverNow, room:{ code, counts, screenConnected }, me:{ id, name, avatar, score, rank }, game: playerView(id) }` |
+| `state` | 大螢幕：`{ role:"screen", serverNow, theme, room:{ code, voice, players[], counts }, game: screenView() }`<br>手機：`{ role:"player", serverNow, theme, room:{ code, counts, screenConnected }, me:{ id, name, avatar, score, rank }, game: playerView(id) }`<br>`theme`：`"light"`／`"dark"`，畫面主題。遊戲 `meta.theme` 有宣告就用它（大螢幕＋手機都一樣）；沒有遊戲或沒宣告時，大螢幕 `dark`、手機 `light`。前端 `common.js` 收到就切 `<html data-theme>` |
 | `kicked` | `{ message }` 被移出房間 |
 | `replaced` | `{ message }` 同一個大螢幕／玩家在別的裝置或分頁開啟 |
 

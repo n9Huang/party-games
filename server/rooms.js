@@ -69,6 +69,12 @@ class Room {
       this.sync();
     });
   }
+  // 畫面主題：遊戲 meta 可宣告 theme: "dark"（整局深色，大螢幕＋手機）；沒宣告時大螢幕深色、手機淺色
+  themeFor(role) {
+    const t = this.game && this.game.constructor.meta && this.game.constructor.meta.theme;
+    if (t) return t;
+    return role === "screen" ? "dark" : "light";
+  }
   sync() {
     const serverNow = Date.now();
     const players = [...this.players.values()].sort((a, b) => a.joinedAt - b.joinedAt);
@@ -77,6 +83,7 @@ class Room {
       this.io.to(this.screenSocketId).emit("state", {
         role: "screen",
         serverNow,
+        theme: this.themeFor("screen"),
         room: {
           code: this.code,
           voice: this.voice,
@@ -91,6 +98,7 @@ class Room {
       this.io.to(p.socketId).emit("state", {
         role: "player",
         serverNow,
+        theme: this.themeFor("player"),
         room: { code: this.code, counts, screenConnected: !!this.screenSocketId },
         me: { id: p.id, name: p.name, avatar: p.avatar, score: p.score, rank: this.rankOf(p.id) },
         game: this.game ? this.game.playerView(p.id) : null,
