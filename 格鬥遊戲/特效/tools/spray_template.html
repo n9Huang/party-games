@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>錐形噴射預覽</title>
+<style>
+  body { margin: 0; background: #1d1b26; color: #ddd; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; }
+  h2 { margin: 0; font-size: 18px; }
+  canvas { image-rendering: pixelated; border-radius: 6px; max-width: 100%; height: auto; touch-action: none; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 14px; }
+  button { background: #3a3650; color: #eee; border: 1px solid #5c5678; border-radius: 6px; padding: 5px 14px; cursor: pointer; font-size: 14px; }
+  button.on { background: #7a5cc4; border-color: #a98ef0; }
+  .note { max-width: 1080px; font-size: 13px; line-height: 1.6; opacity: .8; }
+  .note b { color: #fff; }
+</style>
+</head>
+<body>
+<!-- 這頁由 tools/gen_spray.js 產生，不要直接改；要改請改 tools/spray_template.html 再重跑 -->
+<h2>錐形噴射預覽（持續型，按住攻持續噴）</h2>
+<div class="row" id="els">
+  <button data-el="fire" class="on">火</button>
+  <button data-el="ice">冰</button>
+  <button data-el="ghost">幽靈</button>
+  <button data-el="elec">電</button>
+</div>
+<canvas id="stage"></canvas>
+<div class="row">
+  <label>屬性珠數 <select id="orbs"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+  <label>操作 <select id="mode"><option value="auto" selected>自動示範（跟著木樁轉）</option><option value="manual">手動（鍵盤或滑鼠）</option></select></label>
+  <label>速度 <select id="speed"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select></label>
+  <button id="behind">木樁移到背後</button>
+  <button id="reset">重來</button>
+</div>
+<div class="row">
+  <label><input type="checkbox" id="walk" checked> 木樁會走動</label>
+  <label><input type="checkbox" id="boxes" checked> 顯示判定（地上的噴射範圍與受擊區）</label>
+  <label><input type="checkbox" id="lighting" checked> 光影</label>
+  <span id="stat" style="opacity:.6;font-size:12px"></span>
+</div>
+<div class="note">
+  <b>手動操作</b>：按住 空白鍵 或 J ＝按住攻（噴射）；方向鍵 或 WASD ＝搖桿。左右＝轉向（往後拉會慢慢轉身），只按上下＝往深度方向掃（相對面向最多 50 度）。
+  也可以在畫面上按住滑鼠：往滑鼠的位置噴（上下位置＝深度）。轉向有速度上限，不會瞬間甩過去。<br>
+  <b>數值（已確認，實玩再調）</b>：射程 70＋24×珠數 px；噴射寬度出口 8 → 最遠端 18＋4×珠數；每秒耗 MP 8＋4×珠數（MP 100，3 顆約 5 秒）；
+  轉向每秒 160 度；起手 10 格、收招 20 格；每 6 格判定一次（每秒 10 段），每段讓木樁硬直 12 格、往後推 1.2 px，不累積倒地值。MP 用完會停，預覽中 1.2 秒後自動補滿。畫面上的粒子比判定大（放大 1.4 倍），判定範圍看地上的綠色虛線。
+</div>
+<script>
+const D = /*DATA*/null;
+const W = 360, H = 200, Z = 3;
+const FT = 108, ZMAX = 78;                       // 地板最上緣（z=0）在畫面 y=108，z 往下（靠近鏡頭）越大
+const sy = (z, h) => FT + z - h;                 // 世界座標（x, z 深度, h 高度）→ 畫面 y
+const DEG = Math.PI / 180, TURN = 160 * DEG / 60, STARTUP = 10, END = 20, TICK = 6, STUN = 12, PUSH = 1.2;
+const HB = { w: 44, z: 10 };                     // M 體型受擊區（寬、z 厚度）
+const MOUTH = D.gengar.mouth;                     // 噴射出口：每隻角色各自設定（離腳底中央往前 dx、往上 h），來自 gen_spray.js
+const VIS = 1.4;                                   // 畫面上的粒子放大倍率（只影響外觀，判定不變）
+const P = () => { const n = +$('orbs').value; return { n, L: 70 + 24 * n, hwEnd: 9 + 2 * n, drain: (8 + 4 * n) / 60, power: 2 + n, rate: 2.4 + n * 1.1 }; };
+const $ = (id) => document.getElementById(id);
+const cv = $('stage'); cv.width = W; cv.height = H; cv.style.width = W * Z + 'px';
+const g = cv.getContext('2d');
+const rnd = Math.random, gauss = () => (rnd() + rnd() + rnd() - 1.5) * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+
+let el = 'fire', ramp, smoke;
+let caster, dummy, mp, state, st, t, hits, dmg, refillAt, emitAcc, parts, bolts, tickT, inAuto;
+const input = { jx: 0, jz: 0, atk: false }, keys = {};
+let pointer = null;
+
+function reset() {
+  caster = { x: 150, z: 38, aim: 0, face: 1 };
+  dummy = { x: 290, z: 38, face: -1, stun: 0, flash: 0, pulse: 0, moving: false, wp: null, wait: 30, anim: 0 };
+  mp = 100; state = 'idle'; st = 0; t = 0; hits = 0; dmg = 0; refillAt = -1; emitAcc = 0; parts = []; bolts = []; tickT = 0;
+}
+
+// ---------- 輸入 ----------
+addEventListener('keydown', (e) => { keys[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+const toWorld = (e) => { const r = cv.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H; return { x, z: clamp(y - FT, 0, ZMAX) }; };
+cv.addEventListener('pointerdown', (e) => { if ($('mode').value !== 'manual') { $('mode').value = 'manual'; } pointer = toWorld(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => { if (pointer) pointer = toWorld(e); });
+cv.addEventListener('pointerup', () => { pointer = null; });
+cv.addEventListener('pointercancel', () => { pointer = null; });
+
+function readInput() {
+  if ($('mode').value === 'auto') {
+    // 自動示範：一直按住攻（MP 用完就停、補滿再噴），搖桿推向木樁
+    input.atk = refillAt < 0 && mp > 0;
+    const dx = dummy.x - caster.x, dz = dummy.z - caster.z, m = Math.hypot(dx, dz) || 1;
+    input.jx = dx / m; input.jz = dz / m; input.direct = true;
+    return;
+  }
+  input.direct = false;
+  if (pointer) {
+    input.atk = true; const dx = pointer.x - caster.x, dz = pointer.z - caster.z, m = Math.hypot(dx, dz) || 1;
+    input.jx = dx / m; input.jz = dz / m; input.direct = true; return;
+  }
+  input.atk = !!(keys.Space || keys.KeyJ);
+  input.jx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+  input.jz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
+}
+// 搖桿 → 想要的噴射角度（x-z 平面，0＝往右，+90 度＝往鏡頭）
+function aimTarget() {
+  const { jx, jz } = input; if (Math.hypot(jx, jz) < 0.3) return null;
+  if (input.direct) return Math.atan2(jz, jx);
+  if (Math.abs(jx) < 0.3) return (caster.face > 0 ? 0 : Math.PI) + Math.sign(jz) * caster.face * 50 * DEG;   // 只按上下：相對面向往深度掃
+  return Math.atan2(jz * 0.8, jx);
+}
+
+// ---------- 噴射 ----------
+const nozzle = () => ({ x: caster.x + caster.face * MOUTH.dx + Math.cos(caster.aim) * 2, z: caster.z + Math.sin(caster.aim) * 4, h: MOUTH.h });
+const halfAt = (d, p) => 4 + (p.hwEnd - 4) * clamp(d / p.L, 0, 1);     // 噴射在距離 d 的半寬（判定用）
+
+function emit() {
+  const p = P(), nz = nozzle(), ca = Math.cos(caster.aim), sa = Math.sin(caster.aim);
+  const spread = Math.atan((p.hwEnd - 2) / p.L);
+  emitAcc += p.rate * 1.4 * (el === 'elec' ? 0.7 : 1);
+  while (emitAcc >= 1) {
+    emitAcc--;
+    const a = caster.aim + gauss() * spread * 1.1, life = 20 + rnd() * 8, v = p.L / (life * 0.75) * (0.85 + rnd() * 0.2);
+    const lat = (rnd() - 0.5) * (8 + 2 * p.n), base = { x: nz.x - sa * lat, z: nz.z + ca * lat, h: nz.h + (rnd() - 0.5) * (6 + 1.5 * p.n), vx: Math.cos(a) * v, vz: Math.sin(a) * v, vh: gauss() * v * 0.11, age: 0, life, s: rnd(), drag: 0.5 };
+    const big = (1 + p.n * 0.15) * VIS, r0 = 3 + 0.4 * p.n;
+    if (el === 'fire') {
+      parts.push({ ...base, k: 'flame', r0, r1: 6 * big, buoy: 0.014 });
+      if (rnd() < 0.18) parts.push({ ...base, k: 'ember', vx: base.vx * 1.15, vz: base.vz * 1.15, vh: base.vh + 0.25, life: life * 1.2, drag: 0.3, buoy: -0.01 });
+    } else if (el === 'ice') {
+      parts.push({ ...base, k: 'frost', r0, r1: 6.5 * big });
+      if (rnd() < 0.3) parts.push({ ...base, k: 'shard', vx: base.vx * 1.2, vz: base.vz * 1.2, life: life * 0.9, drag: 0.25 });
+    } else if (el === 'ghost') {
+      parts.push({ ...base, k: 'wisp', r0, r1: 5.5 * big, vh: base.vh * 0.6 });
+      if (rnd() < 0.2) parts.push({ ...base, k: 'mote', life: life * 1.2 });
+    } else {
+      parts.push({ ...base, k: 'eglow', r0: r0 + 1, r1: 7 * big });
+      if (rnd() < 0.7) parts.push({ ...base, k: 'spark', vx: base.vx * 1.3, vz: base.vz * 1.3, vh: base.vh * 2, life: life * 0.7, drag: 0.2 });
+    }
+  }
+  // 電：每格重畫幾條鋸齒閃電
+  if (el === 'elec') {
+    bolts = [];
+    for (let i = 0; i < 2 + Math.floor(p.n / 2); i++) {
+      const a = caster.aim + gauss() * spread * 0.45, len = p.L * (0.45 + rnd() * 0.55), pts = [];
+      let x = nz.x, z = nz.z, h = nz.h; const c = Math.cos(a), s = Math.sin(a);
+      for (let d = 0; d <= len; d += 6 + rnd() * 5) { const j = (rnd() - 0.5) * (2 + d * 0.08); pts.push({ x: nz.x + c * d - s * j, z: nz.z + s * d + c * j, h: nz.h + (rnd() - 0.5) * (2 + d * 0.06) }); }
+      bolts.push(pts);
+    }
+  }
+}
+
+function sprayHit() {
+  const p = P(), nz = nozzle(), ca = Math.cos(caster.aim), sa = Math.sin(caster.aim);
+  const dx = dummy.x - nz.x, dz = dummy.z - nz.z, along = dx * ca + dz * sa, lat = -dx * sa + dz * ca;
+  const eA = HB.w / 2 * Math.abs(ca) + HB.z / 2 * Math.abs(sa), eL = HB.w / 2 * Math.abs(sa) + HB.z / 2 * Math.abs(ca);
+  if (along + eA < 0 || along - eA > p.L) return null;
+  const d = clamp(along - eA, 0, p.L), half = halfAt(d, p);
+  if (Math.abs(lat) >= half + eL) return null;
+  const lc = clamp(lat, -half, half);
+  return { x: nz.x + ca * (d + 2) - sa * lc, z: nz.z + sa * (d + 2) + ca * lc };
+}
+
+function hitDummy(pt) {
+  const p = P();
+  hits++; dmg += p.power; if (dummy.stun === 0) dummy.flash = 3; dummy.pulse = 3; dummy.stun = STUN;   // 只有第一段閃白，之後每段用屬性色閃一下，避免一直白閃 dummy.moving = false;
+  const dir = Math.sign(dummy.x - caster.x) || 1, nx = dummy.x + dir * PUSH;
+  if (nx < 16 || nx > W - 16) caster.x = clamp(caster.x - dir * PUSH, 16, W - 16);   // 版邊：退不了就推攻擊方
+  dummy.x = clamp(nx, 16, W - 16);
+  for (let i = 0; i < 4; i++) { const a = rnd() * Math.PI * 2, v = 1 + rnd() * 1.5; parts.push({ k: 'hspark', x: pt.x, z: pt.z, h: MOUTH.h + (rnd() - 0.5) * 16, vx: Math.cos(a) * v - dir * 0.6, vz: Math.sin(a) * v * 0.5, vh: rnd() * 1.4, age: 0, life: 8 + rnd() * 5, s: rnd(), drag: 0.6 }); }
+}
+
+// ---------- 木樁 ----------
+function updateDummy() {
+  dummy.face = Math.sign(caster.x - dummy.x) || -1;
+  if (dummy.flash > 0) dummy.flash--; if (dummy.pulse > 0) dummy.pulse--;
+  if (dummy.stun > 0) { dummy.stun--; return; }
+  if (!$('walk').checked) { dummy.moving = false; return; }
+  if (!dummy.wp) { if (--dummy.wait > 0) { dummy.moving = false; return; } dummy.wp = pickWaypoint(); }
+  const dx = dummy.wp.x - dummy.x, dz = dummy.wp.z - dummy.z, m = Math.hypot(dx, dz);
+  if (m < 1) { dummy.wp = null; dummy.wait = 40 + rnd() * 50; dummy.moving = false; return; }
+  dummy.x += dx / m * 0.7; dummy.z += dz / m * 0.7; dummy.moving = true; dummy.anim++;
+}
+function pickWaypoint() {
+  for (;;) { const x = 30 + rnd() * (W - 60), z = 6 + rnd() * (ZMAX - 12); if (Math.abs(x - caster.x) > 50 && Math.abs(x - caster.x) < 200) return { x, z }; }
+}
+
+// ---------- 主迴圈 ----------
+function update() {
+  t++; readInput(); st++;
+  const p = P();
+  if (state === 'idle') {
+    caster.face = Math.sign(dummy.x - caster.x) || 1; caster.aim = caster.face > 0 ? 0 : Math.PI;     // 平常永遠面向對手
+    if (input.atk && mp > 0) { state = 'startup'; st = 0; }
+  } else if (state === 'startup' || state === 'spray') {
+    const tg = aimTarget();
+    if (tg !== null) caster.aim = wrap(caster.aim + clamp(wrap(tg - caster.aim), -TURN, TURN));
+    const c = Math.cos(caster.aim); if (c > 0.05) caster.face = 1; else if (c < -0.05) caster.face = -1;
+    if (state === 'startup' && st >= STARTUP) { state = 'spray'; st = 0; tickT = 0; }
+    if (state === 'spray') {
+      mp = Math.max(0, mp - p.drain); emit();
+      if (++tickT >= TICK) { tickT = 0; const pt = sprayHit(); if (pt) hitDummy(pt); }
+      if (!input.atk || mp <= 0) { state = 'end'; st = 0; bolts = []; }
+    }
+  } else if (state === 'end' && st >= END) { state = 'idle'; st = 0; }
+  if (state === 'idle' && mp < 100 && refillAt < 0) refillAt = t + 72;
+  if (refillAt >= 0 && t >= refillAt) { mp = 100; refillAt = -1; }
+  if (state !== 'idle' && refillAt >= 0 && mp > 0) refillAt = -1;
+  updateDummy();
+  // 粒子
+  const hx = HB.w / 2 + 2, hz = HB.z / 2 + 3;
+  for (const q of parts) {
+    q.age++; const u = q.age / q.life, f = 1 - q.drag * u;
+    if (q.r0 !== undefined && !q.splash) { q.vz += (rnd() - 0.5) * 0.12; q.vh += (rnd() - 0.5) * 0.08; }
+    q.x += q.vx * f; q.z += q.vz * f; q.h += q.vh; q.vh += q.buoy || 0;
+    // 打到木樁：往旁邊和上面濺開
+    if (!q.splash && q.k !== 'hspark' && Math.abs(q.x - dummy.x) < hx && Math.abs(q.z - dummy.z) < hz && q.h < 90) {
+      q.splash = true; const dir = Math.sign(q.vx) || 1;
+      q.vx = -dir * (0.2 + rnd() * 0.5); q.vz = (rnd() - 0.5) * 2.4; q.vh = 0.3 + rnd() * 0.9; q.drag = 0.6; q.life = Math.min(q.life, q.age + 6 + rnd() * 5); if (q.r1) q.r1 *= 0.7;
+    }
+  }
+  parts = parts.filter((q) => q.age < q.life);
+  if (parts.length > 900) parts.splice(0, parts.length - 900);
+}
+
+// ---------- 繪圖 ----------
+let gengar = null, gengarWhite = null;
+const sil = document.createElement('canvas'); sil.width = sil.height = 128; const sx = sil.getContext('2d');
+const glowCache = {};
+function glowSprite(color) {
+  if (glowCache[color]) return glowCache[color];
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, color); gr.addColorStop(0.35, color + 'aa'); gr.addColorStop(1, color + '00');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32); return (glowCache[color] = c);
+}
+const glowAt = (X, Y, r, color, a) => { if (a <= 0) return; g.globalAlpha = Math.min(1, a); g.drawImage(glowSprite(color), X - r, Y - r, r * 2, r * 2); g.globalAlpha = 1; };
+const disc = (X, Y, r, color, a) => { if (a <= 0) return; g.globalAlpha = Math.min(1, a); g.fillStyle = color; g.beginPath(); g.arc(Math.round(X), Math.round(Y), Math.max(0.6, r), 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; };
+const line = (x1, y1, x2, y2, color, a, w = 1) => { g.globalAlpha = Math.min(1, a); g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.globalAlpha = 1; };
+
+function drawParticle(q) {
+  const u = q.age / q.life, X = q.x, Y = sy(q.z, q.h);
+  const r = q.r0 !== undefined ? q.r0 + (q.r1 - q.r0) * Math.sqrt(u) : 1;
+  const sm = (k) => { g.globalCompositeOperation = k; };
+  if (q.k === 'flame') {
+    const i = u < 0.12 ? 4 : u < 0.3 ? 3 : u < 0.52 ? 2 : u < 0.75 ? 1 : -1;
+    if (i >= 0) { sm('lighter'); glowAt(X, Y, r * 2.4, ramp[i], 0.22); disc(X, Y, r, ramp[i], 0.8 - u * 0.4); }
+    else { sm('source-over'); disc(X, Y - 1, r * 1.25, smoke[1], 0.55 * (1 - u) / 0.25); }
+  } else if (q.k === 'ember') {
+    sm('lighter'); disc(X, Y, 0.7, ramp[u < 0.5 ? 4 : 3], 1 - u);
+  } else if (q.k === 'frost') {
+    const i = u < 0.06 ? 4 : u < 0.3 ? 3 : u < 0.7 ? 2 : 1;
+    sm('lighter'); glowAt(X, Y, r * 2.2, ramp[i], 0.09); disc(X, Y, r, ramp[i], 0.26 * (1 - u * u));
+  } else if (q.k === 'shard') {
+    sm('lighter'); const m = Math.hypot(q.vx, q.vz - q.vh) || 1;
+    line(X, Y, X - q.vx / m * 4, Y - (q.vz - q.vh) / m * 4, ramp[4], 1 - u);
+    if (u > 0.8 && Math.floor(q.s * 10) % 3 === 0) { disc(X - 1, Y, 0.5, ramp[4], 1); disc(X + 1, Y, 0.5, ramp[4], 1); disc(X, Y - 1, 0.5, ramp[4], 1); disc(X, Y + 1, 0.5, ramp[4], 1); }
+  } else if (q.k === 'wisp') {
+    const wob = Math.sin(q.s * 20 + q.age * 0.3) * u * 3;
+    const Xw = X + wob * Math.sin(caster.aim), Yw = Y - wob * Math.cos(caster.aim) * 0.5;
+    if (u < 0.12) { sm('lighter'); glowAt(Xw, Yw, r * 2.4, ramp[2], 0.3); sm('source-over'); disc(Xw, Yw, r, ramp[1], 0.85); }
+    else {
+      sm('lighter'); glowAt(Xw, Yw, r * 2.6, ramp[1], 0.25 * (1 - u));
+      sm('source-over'); disc(Xw, Yw, r, ramp[0], 0.85 * (1 - u * u));
+      sm('lighter'); g.globalAlpha = 0.55 * (1 - u); g.strokeStyle = ramp[2]; g.lineWidth = 1; g.beginPath(); g.arc(Math.round(Xw), Math.round(Yw), r, Math.PI * 0.9, Math.PI * 1.9); g.stroke(); g.globalAlpha = 1;
+    }
+  } else if (q.k === 'mote') {
+    sm('lighter'); disc(X, Y, 0.7, ramp[3], 1 - u); glowAt(X, Y, 3, ramp[2], 0.4 * (1 - u));
+  } else if (q.k === 'eglow') {
+    sm('lighter'); glowAt(X, Y, r * 2, ramp[2], 0.2 * (1 - u));
+  } else if (q.k === 'spark') {
+    sm('lighter'); line(X, Y, X - q.vx * 1.5, Y - (q.vz - q.vh) * 1.5, ramp[3], 1 - u); disc(X, Y, 0.6, ramp[4], 1 - u);
+  } else if (q.k === 'hspark') {
+    sm('lighter'); line(X, Y, X - q.vx * 2, Y - (q.vz - q.vh) * 2, ramp[u < 0.4 ? 4 : 3], 1 - u);
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
+function drawChar(c, frames, idx, white, tint, tintA, jit = 0) {
+  const f = frames[((idx % frames.length) + frames.length) % frames.length], flip = c.face < 0;
+  const dx = Math.round(c.x) - 64 + jit, dy = Math.round(sy(c.z, 0)) - 128;
+  g.save(); g.translate(dx + (flip ? 128 : 0), dy); if (flip) g.scale(-1, 1);
+  g.drawImage(white ? gengarWhite : gengar, f.x, f.y, f.w, f.h, 0, 0, 128, 128);
+  if (tint && tintA > 0) {
+    sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, 128, 128); sx.drawImage(gengar, f.x, f.y, f.w, f.h, 0, 0, 128, 128);
+    sx.globalCompositeOperation = 'source-in'; sx.fillStyle = tint; sx.fillRect(0, 0, 128, 128);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = tintA; g.drawImage(sil, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+  g.restore();
+}
+const shadow = (c) => { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(Math.round(c.x), Math.round(sy(c.z, 0)) - 1, 18, 4, 0, 0, Math.PI * 2); g.fill(); };
+
+function casterFrame() {
+  const sb = D.gengar.shadow_ball;
+  if (state === 'startup') return [sb, 5 + Math.min(3, Math.floor(st / STARTUP * 4))];
+  if (state === 'spray') return [sb, 9 + Math.floor(st / 4) % 4];
+  if (state === 'end') return [sb, 13 + Math.min(3, Math.floor(st / END * 4))];
+  return [D.gengar.idle, Math.floor(t / 5)];
+}
+
+function render() {
+  const p = P(), lit = $('lighting').checked, spraying = state === 'spray';
+  // 背景：牆＋地板（z 方向的格線讓深度看得出來）
+  g.fillStyle = '#14121b'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#1f1c2a'; g.fillRect(0, FT, W, ZMAX + 4);
+  g.fillStyle = '#2a2738'; g.fillRect(0, FT, W, 1); g.fillRect(0, FT + ZMAX + 4, W, 1);
+  g.fillStyle = '#25222f'; for (let z = 12; z < ZMAX; z += 12) g.fillRect(0, FT + z, W, 1);
+  for (let x = 0; x < W; x += 30) g.fillRect(x, FT, 1, ZMAX + 4);
+  if (spraying && lit) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, W, H); }
+  const nz = nozzle(), ca = Math.cos(caster.aim), sa = Math.sin(caster.aim);
+  // 地面反光
+  if (spraying && lit) {
+    g.globalCompositeOperation = 'lighter';
+    for (const k of [0.15, 0.4, 0.65, 0.9]) {
+      const d = p.L * k, X = nz.x + ca * d, Y = FT + nz.z + sa * d, r = (halfAt(d, p) + 8) * 1.3;
+      g.save(); g.translate(X, Y); g.scale(1, 0.35); glowAt(0, 0, r, ramp[2], 0.22 * (1 - k * 0.5) * (0.85 + rnd() * 0.15)); g.restore();
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  // 判定（地上）
+  if ($('boxes').checked) {
+    const on = dummy.pulse > 0;
+    g.strokeStyle = on ? '#ff6b6b' : 'rgba(255,255,255,.35)'; g.lineWidth = 1;
+    g.strokeRect(Math.round(dummy.x - HB.w / 2) + 0.5, Math.round(FT + dummy.z - HB.z / 2) + 0.5, HB.w, HB.z);
+    if (state === 'spray' || state === 'startup') {
+      const pts = [[0, -4], [p.L, -p.hwEnd], [p.L, p.hwEnd], [0, 4]].map(([d, l]) => [nz.x + ca * d - sa * l, FT + nz.z + sa * d + ca * l]);
+      g.strokeStyle = state === 'spray' ? 'rgba(120,255,160,.6)' : 'rgba(120,255,160,.25)'; g.setLineDash([2, 2]);
+      g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.stroke(); g.setLineDash([]);
+    }
+  }
+  // 角色＋粒子依 z 排序（嘴巴附近的粒子一定畫在施放者前面、濺在木樁上的畫在木樁前面）
+  const list = [];
+  const [cf, ci] = casterFrame(), dFrames = dummy.moving ? D.gengar.walk : D.gengar.idle;
+  const nearSpray = spraying && sprayHit();
+  list.push({ z: caster.z, f: () => { shadow(caster); drawChar(caster, cf, ci, false, ramp[3], spraying && lit ? 0.14 : 0); } });
+  list.push({ z: dummy.z, f: () => { shadow(dummy); drawChar(dummy, dFrames, dummy.moving ? Math.floor(dummy.anim / 5) : Math.floor(t / 5), dummy.flash > 1, ramp[3], (nearSpray && lit ? 0.1 : 0) + (dummy.pulse > 1 ? 0.2 : 0), dummy.stun > 0 ? (t % 4 < 2 ? 1 : -1) : 0); } });
+  for (const q of parts) {
+    let z = q.z;
+    if (Math.abs(q.x - caster.x) < 34 && q.age < 10) z = caster.z + 0.1;
+    else if (q.splash || (Math.abs(q.x - dummy.x) < HB.w / 2 + 8 && Math.abs(q.z - dummy.z) < 14)) z = dummy.z + 0.1;
+    list.push({ z, f: () => drawParticle(q) });
+  }
+  list.sort((a, b) => a.z - b.z).forEach((o) => o.f());
+  // 電：閃電
+  if (el === 'elec' && spraying) {
+    g.globalCompositeOperation = 'lighter';
+    for (const pts of bolts) for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], A = [a.x, sy(a.z, a.h)], B = [b.x, sy(b.z, b.h)];
+      line(A[0], A[1], B[0], B[1], ramp[2], 0.35, 3); line(A[0], A[1], B[0], B[1], ramp[4], 0.95, 1);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  // 出口光
+  if (state === 'spray' || (state === 'startup' && st > STARTUP / 2)) {
+    g.globalCompositeOperation = 'lighter';
+    const k = state === 'spray' ? 1 : 0.5, fl = 0.8 + rnd() * 0.2, X = nz.x, Y = sy(nz.z, nz.h);
+    if (el === 'ghost') { glowAt(X, Y, (14 + p.n * 2) * fl, ramp[2], 0.45 * k); g.globalCompositeOperation = 'source-over'; disc(X, Y, 3 + p.n * 0.6, ramp[0], 0.9 * k); }
+    else { glowAt(X, Y, (14 + p.n * 2) * fl, ramp[2], 0.5 * k); glowAt(X, Y, (7 + p.n) * fl, ramp[4], 0.8 * k); }
+    g.globalCompositeOperation = 'source-over';
+  }
+  drawHud(p);
+}
+
+function drawHud(p) {
+  g.font = '8px sans-serif'; g.textBaseline = 'top';
+  // MP
+  g.fillStyle = '#8a86a0'; g.fillText('MP', 4, 4);
+  g.fillStyle = '#2a2738'; g.fillRect(18, 5, 70, 6);
+  g.fillStyle = mp > 25 ? '#5aa9ff' : '#ff6b6b'; g.fillRect(18, 5, Math.round(70 * mp / 100), 6);
+  g.fillStyle = '#8a86a0';
+  const label = { idle: refillAt >= 0 ? 'MP 補充中（預覽）' : '待機', startup: '起手', spray: '噴射中', end: '收招' }[state];
+  g.fillText(`${label}　珠 ×${p.n}　射程 ${p.L}`, 4, 14);
+  g.fillText(`命中 ${hits} 段　傷害 ${dmg}（每段 ${p.power}）`, 4, 24);
+  // 搖桿與噴射方向（從上往下看）
+  const cx = W - 22, cy = 22, R = 14;
+  g.strokeStyle = '#3a3650'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#5c5678'; g.fillText('上＝遠', cx - 12, cy + R + 2);
+  const tg = state === 'spray' || state === 'startup' ? aimTarget() : null;
+  if (tg !== null) { g.fillStyle = '#a98ef0'; g.beginPath(); g.arc(cx + Math.cos(tg) * R, cy + Math.sin(tg) * R, 2, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = ramp[3]; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(caster.aim) * R, cy + Math.sin(caster.aim) * R); g.stroke();
+  $('stat').textContent = `粒子 ${parts.length}　每秒耗 MP ${Math.round(p.drain * 60)}`;
+}
+
+const load = (b64) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = 'data:image/png;base64,' + b64; });
+function whiten(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); return c; }
+const setEl = (e) => { el = e; ramp = D.ramps[el]; smoke = D.smokes[el]; parts = []; bolts = []; };
+
+(async () => {
+  gengar = await load(D.gengar.png); gengarWhite = whiten(gengar);
+  setEl('fire'); reset();
+  document.querySelectorAll('#els [data-el]').forEach((b) => b.onclick = () => {
+    document.querySelectorAll('#els [data-el]').forEach((x) => x.classList.toggle('on', x === b)); setEl(b.dataset.el);
+  });
+  $('reset').onclick = reset;
+  $('behind').onclick = () => { dummy.x = clamp(caster.x - 100, 20, W - 20); dummy.wp = null; dummy.wait = 150; };
+  $('mode').onchange = () => { $('mode').blur(); };
+  let last = performance.now(), acc = 0;
+  (function loop(now) {
+    acc += Math.min(100, now - last) * +$('speed').value; last = now;
+    while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+    render(); requestAnimationFrame(loop);
+  })(last);
+})();
+</script>
+</body>
+</html>
