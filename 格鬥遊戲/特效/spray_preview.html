@@ -321,16 +321,16 @@ function render() {
       g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.stroke(); g.setLineDash([]);
     }
   }
-  // 角色＋粒子依 z 排序（嘴巴附近的粒子一定畫在施放者前面、濺在木樁上的畫在木樁前面）
+  // 角色＋粒子依 z 排序（噴射粒子一定在施放者前面、濺在木樁上的畫在木樁前面）
   const list = [];
   const [cf, ci] = casterFrame(), dFrames = dummy.moving ? D.gengar.walk : D.gengar.idle;
   const nearSpray = spraying && sprayHit();
   list.push({ z: caster.z, f: () => { shadow(caster); drawChar(caster, cf, ci, false, ramp[3], spraying && lit ? 0.14 : 0); } });
   list.push({ z: dummy.z, f: () => { shadow(dummy); drawChar(dummy, dFrames, dummy.moving ? Math.floor(dummy.anim / 5) : Math.floor(t / 5), dummy.flash > 1, ramp[3], (nearSpray && lit ? 0.1 : 0) + (dummy.pulse > 1 ? 0.2 : 0), dummy.stun > 0 ? (t % 4 < 2 ? 1 : -1) : 0); } });
   for (const q of parts) {
-    let z = q.z;
-    if (Math.abs(q.x - caster.x) < 34 && q.age < 10) z = caster.z + 0.1;
-    else if (q.splash || (Math.abs(q.x - dummy.x) < HB.w / 2 + 8 && Math.abs(q.z - dummy.z) < 14)) z = dummy.z + 0.1;
+    // 噴射一律在施放者前面（從嘴巴噴出，不會跑到自己的手後面）；對其他角色照 z 排
+    let z = Math.max(q.z, caster.z + 0.1);
+    if (q.splash || (Math.abs(q.x - dummy.x) < HB.w / 2 + 8 && Math.abs(q.z - dummy.z) < 14)) z = dummy.z + 0.1;
     list.push({ z, f: () => drawParticle(q) });
   }
   list.sort((a, b) => a.z - b.z).forEach((o) => o.f());
