@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff}canvas{display:block}</style></head><body>
+<video id="v" muted playsinline style="display:none"></video><canvas id="c"></canvas><pre id="info"></pre>
+<script>
+fetch("ref_video.mp4").then(r=>r.blob()).then(b=>{v.src=URL.createObjectURL(b)});
+const v=document.getElementById('v'),c=document.getElementById('c'),x=c.getContext('2d');
+const N=+(new URLSearchParams(location.search).get('n')||16),T0=+(new URLSearchParams(location.search).get('t0')||0),T1=+(new URLSearchParams(location.search).get('t1')||0);
+v.addEventListener('loadedmetadata',async()=>{
+  const end=T1||v.duration,cols=4,w=300,h=Math.round(w*v.videoHeight/v.videoWidth);
+  c.width=cols*w;c.height=Math.ceil(N/cols)*(h+16);x.font='12px sans-serif';
+  for(let i=0;i<N;i++){const t=T0+(end-T0)*i/N;v.currentTime=t;await new Promise(r=>v.onseeked=r);
+    const X=(i%cols)*w,Y=((i/cols)|0)*(h+16);x.drawImage(v,X,Y,w,h);x.fillStyle='#000';x.fillText(t.toFixed(2)+'s',X+4,Y+h+12);}
+  document.getElementById('info').textContent=`duration ${v.duration.toFixed(2)}s ${v.videoWidth}x${v.videoHeight}`;document.title='done';
+});
+v.addEventListener('error',()=>{document.getElementById('info').textContent='video error '+(v.error&&v.error.code);document.title='error'});
+</script></body></html>

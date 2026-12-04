@@ -1,0 +1,111 @@
+# 資料欄位（database.md）
+
+本案**沒有資料庫**：房間、玩家、遊戲狀態都存在伺服器記憶體，伺服器重開就清空。
+這份文件記錄「記憶體裡的欄位」「Socket 事件」「手機 localStorage」「題庫檔格式」。新增或改名欄位時要同步更新這裡。
+
+---
+
+## 一、房間 Room（`server/rooms.js`）
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `code` | string | 房號，4 個大寫字母（不含 I、O） |
+| `hostKey` | string | 大螢幕重開時用來接回房間的密鑰（32 字元 hex），存在大螢幕的 localStorage |
+| `screenSocketId` | string \| null | 目前大螢幕的連線 ID；沒連著時為 null |
+| `players` | Map<playerId, Player> | 玩家 |
+| `game` | Game \| null | 進行中的遊戲（例如 QuizGame）；大廳時為 null |
+| `voice` | boolean | 大螢幕是否語音唸題，預設 true |
+| `lastActive` | number (ms) | 最後有人連著的時間；沒人連線超過 1 小時清除房間 |
+
+## 二、玩家 Player
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `id` | string | 玩家 ID（32 字元 hex），手機產生並存在 localStorage，斷線重連靠它認人 |
+| `name` | string | 暱稱，最多 12 字，同房間不可重複（不分大小寫） |
+| `avatar` | string | 頭像 emoji |
+| `score` | number | 房間總分（跨局累計，小數 1 位），大螢幕可歸零 |
+| `socketId` | string \| null | 目前連線 ID；null = 斷線 |
+| `visible` | boolean | 手機畫面是否開著（Page Visibility） |
+| `joinedAt` | number (ms) | 加入時間，大廳依此排序 |
+
+**在線狀態**（計算出來的，不存）：`socketId` 為 null → `offline`；`visible` 為 false → `away`；否則 `online`。
+
+連線上的暫存（`socket.data`）：`role`（"screen" / "player"）、`code`、`playerId`、`rtt`（來回延遲 ms，每 4 秒量一次，平滑平均）。
+
+## 三、搶答 QuizGame（`server/games/quiz.js`）
+
+| 欄位 | 說明 |
+|---|---|
+| `phase` | `intro` 開場 → `reading` 唸題 → `open` 作答 → `reveal` 公布 → … → `final` 最終排名 |
+| `questions` | 這局抽到的題目（從題庫洗牌取 N 題） |
+| `qIndex` | 目前第幾題（0 起算） |
+| `current` | `{ lead, options: [A, B], correct: 0或1, explanation }`，正確答案隨機放 A 或 B |
+| `answers` | Map<playerId, { choice, reactionMs }>，每題每人一筆 |
+| `results` | 公布時算好的成績列表 |
+| `sessionScores` | Map<playerId, number>，本局分數 |
+| `openAt` | 開放作答的伺服器時間（暫停會往後推） |
+| `answerMs` | 作答時間 |
+| `paused` / `pausedRemaining` / `timerDue` | 暫停狀態、暫停時剩餘 ms、下一個計時到期時間 |
+
+**反應時間** = 伺服器收到答案的時間 − `openAt` − 該手機 RTT（上限 400ms），最小 0、最大 `answerMs`。
+
+## 四、Socket 事件
+
+### 大螢幕 → 伺服器
+| 事件 | 參數 | 回覆 |
+|---|---|---|
+| `screen:create` | （無） | `{ ok, code, hostKey }` |
+| `screen:resume` | `{ code, hostKey }` | `{ ok, code }` |
+| `screen:cmd` | `{ cmd, payload }` | `{ ok, error? }` |
+
+`screen:cmd` 的 `cmd`：
+| cmd | payload | 說明 |
+|---|---|---|
+| `start` | `{ gameId, options }` | 開始遊戲（搶答 options：`count` 題數 0=全部、`answerSec` 秒） |
+| `end` | — | 結束遊戲回大廳 |
+| `game` | `{ type, data }` | 轉給遊戲：`next`、`pause`、`resume`、`finish`、`readDone {q}` |
+| `voice` | `{ on }` | 語音開關 |
+| `kick` | `{ playerId }` | 移出玩家 |
+| `resetScores` | — | 房間總分歸零 |
+
+### 手機 → 伺服器
+| 事件 | 參數 | 回覆 |
+|---|---|---|
+| `player:join` | `{ code, playerId, name, avatar }` | `{ ok, code }` 或 `{ ok:false, error }` |
+| `player:resume` | `{ code, playerId }` | `{ ok, code }` |
+| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }` |
+| `player:leave` | （無） | `{ ok }` |
+| `presence` | `{ visible }` | （不回覆） |
+
+### 共用
+| 事件 | 方向 | 說明 |
+|---|---|---|
+| `rtt` | 伺服器 → 客戶端（帶回覆） | 伺服器量延遲用，客戶端收到立刻回覆 |
+| `debug:ping` | 客戶端 → 伺服器（帶回覆） | 除錯面板量延遲用 |
+
+### 伺服器 → 客戶端
+| 事件 | 內容 |
+|---|---|
+| `state` | 大螢幕：`{ role:"screen", serverNow, room:{ code, voice, players[], counts }, game: screenView() }`<br>手機：`{ role:"player", serverNow, room:{ code, counts, screenConnected }, me:{ id, name, avatar, score, rank }, game: playerView(id) }` |
+| `kicked` | `{ message }` 被移出房間 |
+| `replaced` | `{ message }` 同一個大螢幕／玩家在別的裝置或分頁開啟 |
+
+## 五、瀏覽器 localStorage
+
+| Key | 頁面 | 內容 |
+|---|---|---|
+| `pg:playerId` | 手機 | 玩家 ID |
+| `pg:room` | 手機 | 最後加入的房號（重開自動接回） |
+| `pg:name` / `pg:avatar` | 手機 | 上次用的暱稱、頭像 |
+| `pg:host:<房號>` | 大螢幕 | 該房間的 hostKey |
+| `pg:screen:game` | 大螢幕 | 上次選的遊戲 |
+| `pg:debug` | 全部 | `"1"` = 除錯面板開啟 |
+
+## 六、題庫檔
+
+### `data/quiz-bank.json`（搶答）
+```json
+{ "lead": "前半句（大螢幕顯示/唸出）", "answer": "正確答案", "wrong": "錯誤答案", "explanation": "公布時的說明（可省略）" }
+```
+改完存檔，下一局生效，不用重開伺服器。

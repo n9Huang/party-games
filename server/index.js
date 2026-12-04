@@ -1,0 +1,77 @@
+// 派對遊戲伺服器：Express 提供網頁，Socket.IO 負責即時連線。
+// 同一份程式可以在自己電腦跑（區網），也可以部署到 Render（網際網路）。
+const path = require("path");
+const os = require("os");
+const http = require("http");
+const express = require("express");
+const QRCode = require("qrcode");
+const { Server } = require("socket.io");
+const { RoomManager } = require("./rooms");
+const { listGames } = require("./games");
+
+// 版本號唯一來源：package.json 的 appVersion（部署前要更新，格式 Zm.dd-#）
+const APP_VERSION = require("../package.json").appVersion;
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, "");
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  // 預設要 45 秒才發現斷線，調短一點，手機斷線時大螢幕能比較快顯示
+  pingInterval: 10000,
+  pingTimeout: 8000,
+});
+
+app.use(express.static(path.join(__dirname, "..", "public")));
+
+app.get("/healthz", (req, res) => res.send("ok"));
+
+// 大螢幕用：告訴它手機該連哪個網址（大螢幕自己若開 localhost，手機是連不到的）
+app.get("/api/info", (req, res) => {
+  res.json({
+    version: APP_VERSION,
+    publicUrl: PUBLIC_URL || null,
+    lanUrls: getLanAddresses().map((ip) => `http://${ip}:${PORT}`),
+    games: listGames(),
+  });
+});
+
+app.get("/api/qr.svg", async (req, res) => {
+  const text = String(req.query.text || "").slice(0, 500);
+  if (!text) return res.status(400).send("missing text");
+  try {
+    const svg = await QRCode.toString(text, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
+    res.type("image/svg+xml").send(svg);
+  } catch (e) {
+    res.status(500).send("qr error");
+  }
+});
+
+const rooms = new RoomManager(io);
+rooms.attach();
+
+// 找出區網 IP，略過 VMware / VirtualBox / Hyper-V / WSL 這類虛擬網卡
+function getLanAddresses() {
+  const skip = /vmware|virtualbox|vbox|vethernet|hyper-v|wsl|docker|loopback|bluetooth/i;
+  const result = [];
+  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
+    if (skip.test(name)) continue;
+    for (const a of addrs || []) {
+      if (a.family === "IPv4" && !a.internal) result.push(a.address);
+    }
+  }
+  // 一般家用路由器常見的網段排前面；x.x.x.1 通常是虛擬網卡或閘道，排後面
+  const score = (ip) => (/^192\.168\./.test(ip) ? 0 : /^10\./.test(ip) ? 1 : 2) + (ip.endsWith(".1") ? 5 : 0);
+  return result.sort((a, b) => score(a) - score(b));
+}
+
+server.listen(PORT, () => {
+  console.log("");
+  console.log(`🎉 派對遊戲伺服器已啟動（版本 ${APP_VERSION}）`);
+  console.log(`   本機：      http://localhost:${PORT}`);
+  for (const ip of getLanAddresses()) console.log(`   區網：      http://${ip}:${PORT}`);
+  if (PUBLIC_URL) console.log(`   公開網址：  ${PUBLIC_URL}`);
+  console.log("");
+  console.log("   大螢幕打開上面的網址 → 選「我是大螢幕」，手機掃 QR Code 加入");
+  console.log("");
+});

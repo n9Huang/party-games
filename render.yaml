@@ -1,0 +1,9 @@
+# Render 部署設定：在 Render 選 "New > Blueprint" 指向這個 GitHub 專案就會自動套用
+services:
+  - type: web
+    name: party-games
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz

@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>耿鬼 v3（Piskel） 預覽</title>
+<style>body{margin:0;background:#2b2b38;color:#ddd;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px}
+canvas{image-rendering:pixelated;background:repeating-conic-gradient(#3a3a48 0 25%,#33333f 0 50%) 0 0/16px 16px;border-radius:8px}
+.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:14px}
+button{background:#44445a;color:#eee;border:1px solid #666;border-radius:6px;padding:4px 12px;cursor:pointer}button.on{background:#7a5cc4;border-color:#a98ef0}</style></head><body>
+<h2 style="margin:0">耿鬼 v3（Piskel）（原尺寸 128×128）</h2>
+<div class="row" id="tags"></div>
+<canvas id="c" width="128" height="128"></canvas>
+<div class="row"><label>放大 <select id="z"><option>1</option><option selected>2</option><option>4</option><option>6</option></select>×</label>
+<label>速度 <input id="s" type="range" min="0.25" max="2" step="0.25" value="1"> <span id="sv">1x</span></label>
+<label><input type="checkbox" id="p"> 暫停</label><span id="fi"></span></div>
+<script>
+const F=[{"x":0,"y":0,"w":128,"h":128,"d":83},{"x":128,"y":0,"w":128,"h":128,"d":83},{"x":256,"y":0,"w":128,"h":128,"d":83},{"x":384,"y":0,"w":128,"h":128,"d":83},{"x":512,"y":0,"w":128,"h":128,"d":83},{"x":640,"y":0,"w":128,"h":128,"d":83},{"x":768,"y":0,"w":128,"h":128,"d":83},{"x":0,"y":128,"w":128,"h":128,"d":83},{"x":128,"y":128,"w":128,"h":128,"d":83},{"x":256,"y":128,"w":128,"h":128,"d":83},{"x":384,"y":128,"w":128,"h":128,"d":83},{"x":512,"y":128,"w":128,"h":128,"d":83},{"x":640,"y":128,"w":128,"h":128,"d":83},{"x":768,"y":128,"w":128,"h":128,"d":83},{"x":0,"y":256,"w":128,"h":128,"d":83},{"x":128,"y":256,"w":128,"h":128,"d":83},{"x":256,"y":256,"w":128,"h":128,"d":83},{"x":384,"y":256,"w":128,"h":128,"d":83},{"x":512,"y":256,"w":128,"h":128,"d":83},{"x":640,"y":256,"w":128,"h":128,"d":83},{"x":768,"y":256,"w":128,"h":128,"d":83},{"x":0,"y":384,"w":128,"h":128,"d":83},{"x":128,"y":384,"w":128,"h":128,"d":83},{"x":256,"y":384,"w":128,"h":128,"d":83},{"x":384,"y":384,"w":128,"h":128,"d":83},{"x":512,"y":384,"w":128,"h":128,"d":83},{"x":640,"y":384,"w":128,"h":128,"d":83},{"x":768,"y":384,"w":128,"h":128,"d":83},{"x":0,"y":512,"w":128,"h":128,"d":83},{"x":128,"y":512,"w":128,"h":128,"d":83},{"x":256,"y":512,"w":128,"h":128,"d":83},{"x":384,"y":512,"w":128,"h":128,"d":83},{"x":512,"y":512,"w":128,"h":128,"d":83},{"x":640,"y":512,"w":128,"h":128,"d":83},{"x":768,"y":512,"w":128,"h":128,"d":83},{"x":0,"y":640,"w":128,"h":128,"d":83},{"x":128,"y":640,"w":128,"h":128,"d":83},{"x":256,"y":640,"w":128,"h":128,"d":83},{"x":384,"y":640,"w":128,"h":128,"d":83},{"x":512,"y":640,"w":128,"h":128,"d":83},{"x":640,"y":640,"w":128,"h":128,"d":83}],T=[{"n":"idle","a":0,"b":13},{"n":"walk","a":14,"b":23},{"n":"shadow_ball","a":24,"b":40}];
+const img=new Image();img.src="gengar3_sheet.png"+"?"+Date.now();
+const $=id=>document.getElementById(id),c=$("c"),x=c.getContext("2d");
+let tag=T[0],i=tag.a,t=0,last=0;
+T.forEach(g=>{const b=document.createElement("button");b.textContent=g.n;b.onclick=()=>{tag=g;i=g.a;t=0;document.querySelectorAll("#tags button").forEach(e=>e.classList.toggle("on",e===b))};$("tags").appendChild(b);if(g===tag)b.classList.add("on")});
+const zoom=()=>{c.style.width=128*$("z").value+"px";c.style.height=128*$("z").value+"px"};$("z").onchange=zoom;zoom();
+$("s").oninput=()=>$("sv").textContent=$("s").value+"x";
+function loop(now){const dt=(now-last)*$("s").value;last=now;if(!$("p").checked){t+=dt;while(t>=F[i].d){t-=F[i].d;i=i>=tag.b?tag.a:i+1;}}
+const f=F[i];x.clearRect(0,0,c.width,c.height);x.drawImage(img,f.x,f.y,f.w,f.h,0,0,f.w,f.h);$("fi").textContent=tag.n+"：第 "+(i-tag.a+1)+" / "+(tag.b-tag.a+1)+" 格";requestAnimationFrame(loop);}
+img.onload=()=>requestAnimationFrame(t=>{last=t;loop(t)});
+</script></body></html>

@@ -1,0 +1,20 @@
+{
+  "name": "party-games",
+  "version": "0.1.0",
+  "appVersion": "ZJ.16-1",
+  "private": true,
+  "description": "多人派對遊戲平台：大螢幕 + 手機，支援區網與網際網路",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "說明": "圖層由下到上。hidden 的是替換用的版本（動畫裡才換上），站姿不顯示。",
+  "layers": [
+    { "name": "tail" },
+    { "name": "leg_l" },
+    { "name": "arm_l" },
+    { "name": "body" },
+    { "name": "mouth" },
+    { "name": "mouth_2", "hidden": true },
+    { "name": "eye_l" },
+    { "name": "eye_r" },
+    { "name": "leg_r" },
+    { "name": "leg_r_walk", "hidden": true },
+    { "name": "arm_r" },
+    { "name": "arm_r_2", "hidden": true }
+  ]
+}

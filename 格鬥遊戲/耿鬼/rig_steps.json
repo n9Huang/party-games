@@ -1,0 +1,1353 @@
+{
+ "說明": "耿鬼骨架的重建步驟。流程：piskel_parts/*.png → tools/parts_to_psd.js 組成 gengar3.psd → AutoRig（meshes: none, roles: leg_r_walk / arm_r_2 / mouth_2 = extra）→ 套用 setup → 套用 animations → 輸出 sprite sheet → tools/fit_canvas.js（128×128、像素化）。腿是 region（不變形），直接跟大腿骨；腳的 IK 刪掉。thigh 的 translate 是臀部骨頭的座標（臀部轉了約 76°），世界座標往上 1px ≈ (0.97, 0.24)。",
+ "setup": [
+  {
+   "op": "delete_constraint",
+   "constraint": "ik_foot_l"
+  },
+  {
+   "op": "delete_constraint",
+   "constraint": "ik_foot_r"
+  },
+  {
+   "op": "make_mesh",
+   "slot": "body",
+   "attachment": "body",
+   "mode": "grid",
+   "spacing": 8
+  },
+  {
+   "op": "auto_weight",
+   "slot": "body",
+   "attachment": "body",
+   "bones": [
+    "hip",
+    "chest"
+   ]
+  },
+  {
+   "op": "make_mesh",
+   "slot": "arm_l",
+   "attachment": "arm_l",
+   "mode": "grid",
+   "spacing": 5
+  },
+  {
+   "op": "auto_weight",
+   "slot": "arm_l",
+   "attachment": "arm_l",
+   "bones": [
+    "upperarm_l",
+    "forearm_l"
+   ]
+  },
+  {
+   "op": "make_mesh",
+   "slot": "arm_r",
+   "attachment": "arm_r",
+   "mode": "grid",
+   "spacing": 5
+  },
+  {
+   "op": "auto_weight",
+   "slot": "arm_r",
+   "attachment": "arm_r",
+   "bones": [
+    "upperarm_r",
+    "forearm_r"
+   ]
+  },
+  {
+   "op": "make_mesh",
+   "slot": "arm_r_2",
+   "attachment": "arm_r_2",
+   "mode": "grid",
+   "spacing": 8
+  },
+  {
+   "op": "auto_weight",
+   "slot": "arm_r_2",
+   "attachment": "arm_r_2",
+   "bones": [
+    "chest"
+   ]
+  }
+ ],
+ "animations": [
+  {
+   "op": "add_animation",
+   "name": "idle",
+   "duration": 1.2
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "idle",
+   "slot": "leg_r",
+   "time": 0,
+   "attachment": "leg_r"
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "idle",
+   "slot": "leg_r_walk",
+   "time": 0,
+   "hide": true
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0.6,
+   "x": 0,
+   "y": -2,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 1.2,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0.6,
+   "x": 1.94,
+   "y": 0.48,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 1.2,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0.6,
+   "x": 1.94,
+   "y": 0.48,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 1.2,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0,
+   "value": 0,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.6,
+   "value": -1.5,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 1.2,
+   "value": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "chest",
+   "channel": "scale",
+   "time": 0,
+   "x": 1,
+   "y": 1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "chest",
+   "channel": "scale",
+   "time": 0.6,
+   "x": 0.97,
+   "y": 1.03,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "chest",
+   "channel": "scale",
+   "time": 1.2,
+   "x": 1,
+   "y": 1
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0.7,
+   "x": 1,
+   "y": -4,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 1.2,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 0.7,
+   "x": -1,
+   "y": -4,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 1.2,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 0,
+   "value": 0,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 0.4,
+   "value": 8,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 1,
+   "value": -6,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 1.2,
+   "value": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "mouth",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "mouth",
+   "channel": "translate",
+   "time": 0.7,
+   "x": -0.6,
+   "y": -0.15,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "idle",
+   "bone": "mouth",
+   "channel": "translate",
+   "time": 1.2,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "add_animation",
+   "name": "walk",
+   "duration": 0.8
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "walk",
+   "slot": "leg_r",
+   "time": 0,
+   "hide": true
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "walk",
+   "slot": "leg_r_walk",
+   "time": 0,
+   "attachment": "leg_r_walk"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": -2,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0.2,
+   "x": 0,
+   "y": 1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0.4,
+   "x": 0,
+   "y": -2,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0.6,
+   "x": 0,
+   "y": 1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0.8,
+   "x": 0,
+   "y": -2
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0,
+   "value": -3,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.2,
+   "value": -6,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.4,
+   "value": -3,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.6,
+   "value": 0,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.8,
+   "value": -3
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_l",
+   "channel": "rotate",
+   "time": 0,
+   "value": 8,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_l",
+   "channel": "rotate",
+   "time": 0.4,
+   "value": -8,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_l",
+   "channel": "rotate",
+   "time": 0.8,
+   "value": 8
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0,
+   "x": 1.94,
+   "y": 0.48,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0.2,
+   "x": -0.97,
+   "y": -0.24,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0.4,
+   "x": 1.94,
+   "y": 0.48,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0.6,
+   "x": 3.88,
+   "y": 0.96,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0.8,
+   "x": 1.94,
+   "y": 0.48
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_r",
+   "channel": "rotate",
+   "time": 0,
+   "value": -8,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_r",
+   "channel": "rotate",
+   "time": 0.4,
+   "value": 8,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_r",
+   "channel": "rotate",
+   "time": 0.8,
+   "value": -8
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0,
+   "x": 1.94,
+   "y": 0.48,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0.2,
+   "x": 3.88,
+   "y": 0.96,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0.4,
+   "x": 1.94,
+   "y": 0.48,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0.6,
+   "x": -0.97,
+   "y": -0.24,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0.8,
+   "x": 1.94,
+   "y": 0.48
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0,
+   "x": -3,
+   "y": -1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0.2,
+   "x": 0,
+   "y": 1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0.4,
+   "x": 3,
+   "y": 1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0.6,
+   "x": 0,
+   "y": 1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0.8,
+   "x": -3,
+   "y": -1
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 0,
+   "x": 3,
+   "y": 1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 0.2,
+   "x": 0,
+   "y": 1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 0.4,
+   "x": -3,
+   "y": -1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 0.6,
+   "x": 0,
+   "y": 1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 0.8,
+   "x": 3,
+   "y": 1
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 0,
+   "value": 0,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 0.1,
+   "value": 10,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 0.5,
+   "value": -10,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "walk",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 0.8,
+   "value": 0
+  },
+  {
+   "op": "add_animation",
+   "name": "shadow_ball",
+   "duration": 1.4
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "arm_r",
+   "time": 0,
+   "attachment": "arm_r"
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "arm_r",
+   "time": 0.25,
+   "hide": true
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "arm_r",
+   "time": 1,
+   "attachment": "arm_r"
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "arm_r_2",
+   "time": 0,
+   "hide": true
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "arm_r_2",
+   "time": 0.25,
+   "attachment": "arm_r_2"
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "arm_r_2",
+   "time": 1,
+   "hide": true
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "mouth",
+   "time": 0,
+   "attachment": "mouth"
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "mouth",
+   "time": 0.75,
+   "hide": true
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "mouth",
+   "time": 1.1,
+   "attachment": "mouth"
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "mouth_2",
+   "time": 0,
+   "hide": true
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "mouth_2",
+   "time": 0.75,
+   "attachment": "mouth_2"
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "mouth_2",
+   "time": 1.1,
+   "hide": true
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "leg_r",
+   "time": 0,
+   "attachment": "leg_r"
+  },
+  {
+   "op": "set_attachment_key",
+   "animation": "shadow_ball",
+   "slot": "leg_r_walk",
+   "time": 0,
+   "hide": true
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0.25,
+   "x": -1,
+   "y": -3,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0.7,
+   "x": -1,
+   "y": -3,
+   "curve": "easeIn"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0.8,
+   "x": 2,
+   "y": -1,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 0.9,
+   "x": 2,
+   "y": -1,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "hip",
+   "channel": "translate",
+   "time": 1.4,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0.25,
+   "x": 3.15,
+   "y": -0.25,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0.7,
+   "x": 3.15,
+   "y": -0.25,
+   "curve": "easeIn"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0.8,
+   "x": 0.49,
+   "y": 2.18,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 0.9,
+   "x": 0.49,
+   "y": 2.18,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_l",
+   "channel": "translate",
+   "time": 1.4,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0.25,
+   "x": 3.15,
+   "y": -0.25,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0.7,
+   "x": 3.15,
+   "y": -0.25,
+   "curve": "easeIn"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0.8,
+   "x": 0.49,
+   "y": 2.18,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 0.9,
+   "x": 0.49,
+   "y": 2.18,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "thigh_r",
+   "channel": "translate",
+   "time": 1.4,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0,
+   "value": 0,
+   "curve": "easeOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.25,
+   "value": 6,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.35,
+   "value": 5,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.45,
+   "value": 7,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.55,
+   "value": 5,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.65,
+   "value": 7,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.7,
+   "value": 6,
+   "curve": "easeIn"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.8,
+   "value": -10,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 0.9,
+   "value": -9,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "rotate",
+   "time": 1.4,
+   "value": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "scale",
+   "time": 0,
+   "x": 1,
+   "y": 1,
+   "curve": "easeOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "scale",
+   "time": 0.25,
+   "x": 0.95,
+   "y": 1.05,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "scale",
+   "time": 0.7,
+   "x": 0.95,
+   "y": 1.05,
+   "curve": "easeIn"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "scale",
+   "time": 0.8,
+   "x": 1.07,
+   "y": 0.94,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "scale",
+   "time": 0.9,
+   "x": 1.03,
+   "y": 0.97,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "chest",
+   "channel": "scale",
+   "time": 1.4,
+   "x": 1,
+   "y": 1
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0.25,
+   "x": -1,
+   "y": -7,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0.7,
+   "x": -1,
+   "y": -8,
+   "curve": "easeIn"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0.8,
+   "x": 2,
+   "y": 3,
+   "curve": "linear"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 0.9,
+   "x": 2,
+   "y": 3,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "ik_hand_l",
+   "channel": "translate",
+   "time": 1.4,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 0,
+   "x": 0,
+   "y": 0,
+   "curve": "easeOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 0.25,
+   "x": 3,
+   "y": 4
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 1,
+   "x": 3,
+   "y": 4,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "ik_hand_r",
+   "channel": "translate",
+   "time": 1.4,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 0,
+   "value": 0,
+   "curve": "easeOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 0.25,
+   "value": -10,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 0.7,
+   "value": -8,
+   "curve": "easeIn"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 0.85,
+   "value": 15,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 1.05,
+   "value": -5,
+   "curve": "easeInOut"
+  },
+  {
+   "op": "set_bone_key",
+   "animation": "shadow_ball",
+   "bone": "tail",
+   "channel": "rotate",
+   "time": 1.4,
+   "value": 0
+  },
+  {
+   "op": "set_event_key",
+   "animation": "shadow_ball",
+   "event": "charge_start",
+   "time": 0.25
+  },
+  {
+   "op": "set_event_key",
+   "animation": "shadow_ball",
+   "event": "release",
+   "time": 0.8,
+   "string": "spawn 65,70"
+  },
+  {
+   "op": "set_event_key",
+   "animation": "shadow_ball",
+   "event": "recover",
+   "time": 1
+  }
+ ]
+}

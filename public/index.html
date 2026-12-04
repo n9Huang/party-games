@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>派對遊戲</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎉</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/debug.js"></script>
+</head>
+<body>
+  <main class="home">
+    <div>
+      <h1>🎉 派對遊戲</h1>
+      <p class="muted">大螢幕 + 手機，5–20 人一起玩</p>
+    </div>
+    <div class="home-choices">
+      <a class="card home-choice" href="screen.html">
+        <div class="icon">🖥️</div>
+        <h2>我是大螢幕</h2>
+        <p>建立房間，顯示題目和排行榜<br>（iPad、電視、投影機）</p>
+        <span class="btn">建立房間</span>
+      </a>
+      <form class="card home-choice" id="joinForm">
+        <div class="icon">📱</div>
+        <h2>加入遊戲</h2>
+        <p>輸入大螢幕上的房號</p>
+        <input class="code-input" id="codeInput" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters">
+        <button class="btn" type="submit">加入</button>
+      </form>
+    </div>
+    <div class="app-version" id="appVersion"></div>
+  </main>
+  <script>
+    fetch("/api/info").then((r) => r.json()).then((j) => {
+      document.getElementById("appVersion").textContent = "版本 " + j.version;
+    }).catch(() => {});
+    document.getElementById("joinForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const code = document.getElementById("codeInput").value.trim().toUpperCase();
+      location.href = "play.html" + (code ? "?room=" + encodeURIComponent(code) : "");
+    });
+  </script>
+</body>
+</html>

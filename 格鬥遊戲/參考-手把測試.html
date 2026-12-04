@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>1+N 手把測試 v5</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --bg: #e9ecf5; --surface: #ffffff; --floor: #d9deee; --ink: #1c2140; --muted: #5d6385; --line: #c3c9df;
+  --main: #e2552d; --sub: #2f86d6; --atk: #d9a417; --tac: #1f9e8a;
+  --good: #1f9e8a; --warn: #c48f0a; --bad: #d23b3b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #161a33; --surface: #20264a; --floor: #262d57; --ink: #eef0fb; --muted: #9aa0c4; --line: #3a4272;
+    --main: #ff6a3d; --sub: #4fa3f0; --atk: #f2bf2f; --tac: #33c2ab;
+    --good: #33c2ab; --warn: #f2bf2f; --bad: #ff5a5a;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hidden { display: none !important; }
+.good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+
+/* ---------- 平板主機 ---------- */
+#host { display: grid; grid-template-columns: minmax(220px, 270px) 1fr; gap: 24px; padding: 24px; min-height: 100%; }
+.join h1 { font-size: 22px; margin: 0 0 6px; }
+.join p { color: var(--muted); margin: 0 0 16px; font-size: 15px; line-height: 1.5; }
+#qr { background: #fff; padding: 10px; border-radius: 14px; width: max-content; }
+#roomUrl { font-size: 12px; color: var(--muted); word-break: break-all; margin-top: 10px; }
+#hostStatus { margin-top: 12px; font-size: 14px; }
+.stage { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.slot { background: var(--surface); border: 2px dashed var(--line); border-radius: 16px; padding: 12px 14px; min-height: 128px;
+  display: flex; flex-direction: column; gap: 6px; }
+.slot.on { border-style: solid; }
+.slot .who { font-size: 18px; font-weight: 700; }
+.slot .empty { color: var(--muted); margin: auto; font-size: 14px; }
+.slot .ping { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.slot .ping small { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+.slot .meta { color: var(--muted); font-size: 13px; }
+.beads { display: flex; gap: 4px; min-height: 18px; }
+.bead { width: 16px; height: 16px; border-radius: 50%; }
+.act { font-weight: 700; font-size: 14px; min-height: 18px; }
+.plate { font-size: 13px; color: var(--muted); min-height: 34px; line-height: 1.35; }
+.plate b { color: var(--ink); }
+.plate .dim { opacity: .55; }
+#arena { width: 100%; height: 320px; border-radius: 16px; background: var(--floor); display: block; }
+.arenaNote { color: var(--muted); font-size: 13px; margin: -8px 0 0; }
+
+/* ---------- 手機手把 ---------- */
+body.pad-mode { position: fixed; inset: 0; overflow: hidden; }
+#pad { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; touch-action: none; }
+.half { position: relative; overflow: hidden; }
+.left { border-right: 2px solid var(--line); }
+#padInfo { position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); font-size: 13px; pointer-events: none; z-index: 2; }
+#padInfo b { font-size: 16px; margin-right: 6px; }
+.ctls { position: absolute; top: max(6px, env(safe-area-inset-top)); right: 10px; display: flex; gap: 6px; z-index: 3; }
+.ctl { border: 2px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px;
+  padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; }
+.ctl:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#ring { position: absolute; border-radius: 50%; border: 3px solid var(--line); pointer-events: none; }
+#dead { position: absolute; left: 50%; top: 50%; border-radius: 50%; border: 2px dashed var(--line); transform: translate(-50%, -50%); }
+#knob { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: var(--muted);
+  pointer-events: none; opacity: .85; }
+#calib { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 24px; font-size: 18px; line-height: 1.6; background: color-mix(in srgb, var(--bg) 82%, transparent); z-index: 1; pointer-events: none; }
+#gesture { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 22px; font-weight: 800;
+  pointer-events: none; opacity: 0; transition: opacity .4s; }
+#gesture.show { opacity: 1; transition: none; }
+
+.zone { position: absolute; inset: 0; opacity: .2; transition: opacity .08s; }
+.zone.down { opacity: .7; transition: none; }
+.zone.hold { opacity: 1; }
+.z-main { background: var(--main); clip-path: polygon(0 0, 100% 0, 50% 50%); }
+.z-tac  { background: var(--tac);  clip-path: polygon(100% 0, 100% 100%, 50% 50%); }
+.z-sub  { background: var(--sub);  clip-path: polygon(0 100%, 100% 100%, 50% 50%); }
+.z-atk  { background: var(--atk);  clip-path: polygon(0 0, 50% 50%, 0 100%); }
+.label { position: absolute; transform: translate(-50%, -50%); font-size: 24px; font-weight: 800; pointer-events: none; }
+.l-main { left: 50%; top: 17%; } .l-tac { left: 84%; top: 50%; } .l-sub { left: 50%; top: 83%; } .l-atk { left: 16%; top: 50%; }
+
+#rotate { display: none; }
+@media (orientation: portrait) {
+  body.pad-mode #rotate { display: flex; position: fixed; inset: 0; z-index: 9; background: var(--bg);
+    align-items: center; justify-content: center; text-align: center; font-size: 20px; padding: 30px; line-height: 1.6; }
+}
+@media (max-width: 800px) { #host { grid-template-columns: 1fr; } .slots { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { .zone, #gesture { transition: none; } }
+</style>
+</head>
+<body>
+
+<section id="host" class="hidden">
+  <div class="join">
+    <h1>掃碼加入</h1>
+    <p>手機和平板連同一個 Wi-Fi，用手機相機掃描 QR code，加入後把手機橫放。最多 4 人。</p>
+    <div id="qr"></div>
+    <div id="roomUrl"></div>
+    <div id="hostStatus">正在建立房間…</div>
+  </div>
+  <div class="stage">
+    <div class="slots" id="slots"></div>
+    <canvas id="arena"></canvas>
+    <p class="arenaNote">場地預覽：左右為 x、上下為 z（深度）。圓點就是玩家，三角形是面向（自動面向最近的對手，單人時面向中央的木樁）。欄位裡的名牌會即時顯示出招結果。</p>
+  </div>
+</section>
+
+<section id="pad" class="hidden">
+  <div class="half left" id="leftHalf">
+    <div id="padInfo"><b id="padWho">連線中</b><span id="padPing"></span> <span id="padRoute"></span></div>
+    <div class="ctls">
+      <button class="ctl" id="btnMode">固定搖桿</button>
+      <button class="ctl" id="btnCalib">重新校正</button>
+      <button class="ctl" id="btnCast">施放：方向</button>
+    </div>
+    <div id="ring"><div id="dead"></div></div>
+    <div id="knob" class="hidden"></div>
+    <div id="calib">左手拇指按一下<br>最順手的位置</div>
+    <div id="gesture"></div>
+  </div>
+  <div class="half" id="rightHalf">
+    <div class="zone z-main" data-b="主"></div>
+    <div class="zone z-tac"  data-b="戰"></div>
+    <div class="zone z-sub"  data-b="副"></div>
+    <div class="zone z-atk"  data-b="攻"></div>
+    <div class="label l-main">主</div>
+    <div class="label l-tac">戰</div>
+    <div class="label l-sub">副</div>
+    <div class="label l-atk">攻</div>
+  </div>
+</section>
+<div id="rotate">請把手機橫放<br>左手移動，右手按鍵</div>
+
+<script>
+// ===== 可調整的手感參數 =====
+const HOLD_MS = 250;        // 右手長按門檻
+const DOUBLE_MS = 300;      // 快點兩下的間隔上限
+const DEAD = 0.18;          // 搖桿中心死區（佔半徑比例）
+const ZONE_MIN = 0.45;      // 推到多遠才算「點到某方向」
+const AXIS_TOL = 0.577;     // 偏離垂直／水平 30 度以內（tan 30°）
+const WALK = 150, RUN = 320, DODGE_SPEED = 420, DODGE_TIME = 0.15; // 平板場地預覽用
+
+const PLAYER_COLORS = ['--main', '--sub', '--atk', '--tac'];
+const BTN_COLORS = { '主': 'var(--main)', '副': 'var(--sub)', '攻': 'var(--atk)', '戰': 'var(--tac)' };
+const ROUTE_LABEL = { host: '區網直連', srflx: '穿透直連', relay: '經中繼伺服器', unknown: '判斷中' };
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+async function getRoute(pc) {
+  if (!pc) return 'unknown';
+  const stats = await pc.getStats();
+  let pair = null;
+  stats.forEach(s => { if (s.type === 'transport' && s.selectedCandidatePairId) pair = stats.get(s.selectedCandidatePairId); });
+  if (!pair) stats.forEach(s => { if (s.type === 'candidate-pair' && s.state === 'succeeded' && (s.nominated || s.selected)) pair = s; });
+  if (!pair) return 'unknown';
+  const types = [stats.get(pair.localCandidateId)?.candidateType, stats.get(pair.remoteCandidateId)?.candidateType];
+  if (types.includes('relay')) return 'relay';
+  if (types.every(t => t === 'host')) return 'host';
+  return 'srflx';
+}
+const pingClass = ms => ms < 40 ? 'good' : ms < 100 ? 'warn' : 'bad';
+
+const room = new URLSearchParams(location.search).get('room');
+room ? startPad(room) : startHost();
+
+/* ==================== 平板主機 ==================== */
+function startHost() {
+  document.getElementById('host').classList.remove('hidden');
+  const slotsEl = document.getElementById('slots');
+  const statusEl = document.getElementById('hostStatus');
+  const canvas = document.getElementById('arena');
+  const ctx = canvas.getContext('2d');
+  const slots = [null, null, null, null];
+  const slotEls = [];
+
+  for (let i = 0; i < 4; i++) { const el = document.createElement('div'); slotsEl.appendChild(el); slotEls.push(el); setEmpty(i); }
+  function setEmpty(i) {
+    const el = slotEls[i];
+    el.className = 'slot'; el.style.borderColor = '';
+    el.innerHTML = `<div class="who" style="color:var(${PLAYER_COLORS[i]})">P${i + 1}</div><div class="empty">等待加入</div>`;
+  }
+  function setJoined(i) {
+    const el = slotEls[i];
+    el.className = 'slot on'; el.style.borderColor = `var(${PLAYER_COLORS[i]})`;
+    el.innerHTML = `<div class="who" style="color:var(${PLAYER_COLORS[i]})">P${i + 1}</div>
+      <div class="ping">--<small>ms</small></div><div class="meta">判斷中</div>
+      <div class="beads"></div><div class="plate"></div><div class="act"></div>`;
+  }
+  const q = (i, sel) => slotEls[i].querySelector(sel);
+
+  // ===== 招式判定（依 MOVES.md 最新討論） =====
+  const MAX_BEADS = 8, IDLE_CLEAR_MS = 2000, TAP_MS = 250, GUARD_CLEAR_MS = 500;
+  const DIR_KIND = { front: '物理', none: '特殊', back: '變化' };
+  const DIR_KEY = { front: '前攻', none: '攻', back: '後攻' };
+  function magickaName(beads) {
+    const c = { 主: 0, 副: 0, 攻: 0, 戰: 0 }; beads.forEach(b => c[b]++);
+    let form;
+    if (!c.攻 && !c.戰) form = '錐形噴射';
+    else if (c.攻 && !c.戰) form = c.攻 >= 3 ? '突進斬' : '近距斬';
+    else if (!c.攻 && c.戰) form = c.戰 >= 2 ? '原地屏障' : '自身護盾';
+    else form = '遠距投射物';
+    const el = []; if (c.主) el.push('主×' + c.主); if (c.副) el.push('副×' + c.副);
+    return `${form}（${el.join(' ')}，共 ${beads.length} 顆）`;
+  }
+  function fixedName(beads, dir) {
+    const mid = beads.slice(1);
+    if (dir === 'back' && mid.join('') === '主副主副戰') return 'Mega 進化（測試版不檢查血量）';
+    if (!mid.length) return { front: '投技', none: '集氣', back: '後撤步' }[dir];
+    const k = mid[0];
+    if (mid.some(b => b !== k)) return `指令不符 → ${DIR_KIND[dir]}弱招`;
+    const n = mid.length, tier = n >= 5 ? '強' : n >= 3 ? '中' : '弱';
+    return `${{ 主: '主屬', 副: '副屬', 戰: '非本系' }[k]}・${DIR_KIND[dir]}・${tier}`;
+  }
+  const layerOf = p => !p.beads.length ? null : p.beads[0] === '戰' ? 'fixed' : 'magicka';
+  // 方向以角色面向為準；必須以左右為主，往上下推（移動、閃躲）一律算「不推」
+  function dirOf(p, x, y = 0) {
+    if (Math.abs(x) < 0.35 || Math.abs(x) < Math.abs(y)) return 'none';
+    return x * p.sim.face > 0 ? 'front' : 'back';
+  }
+  // B：方向施放。施放用的那下攻不算珠
+  function magickaDirName(beads, dir) {
+    const c = { 主: 0, 副: 0, 攻: 0, 戰: 0 }; beads.forEach(b => c[b]++);
+    const kind = !c.攻 && !c.戰 ? 'el' : c.攻 && !c.戰 ? 'atk' : !c.攻 && c.戰 ? 'tac' : 'mix';
+    const FORMS = {
+      front: { el: '錐形噴射', atk: c.攻 >= 3 ? '突進斬' : '近距斬', mix: '遠距投射物', tac: '向前防禦壁' },
+      back:  { el: '屬性纏身', atk: '後撤反擊斬', mix: '武器附魔', tac: c.戰 >= 2 ? '原地屏障' : '自身護盾' },
+    };
+    const el = []; if (c.主) el.push('主×' + c.主); if (c.副) el.push('副×' + c.副);
+    return `${FORMS[dir][kind]}（${el.join(' ')}，共 ${beads.length} 顆）`;
+  }
+
+  function render(i) {
+    const p = slots[i]; if (!p) return;
+    q(i, '.beads').innerHTML = p.beads.map(b => `<div class="bead" style="background:${BTN_COLORS[b]}"></div>`).join('');
+    const L = layerOf(p);
+    let plate = '';
+    if (L === 'magicka' && p.castMode === 'dir') {
+      const d = dirOf(p, p.sim.jx, p.sim.jy), on = k => d === k ? '' : ' class="dim"';
+      plate = `Magicka 層｜<span${on('front')}>前攻 → <b>${magickaDirName(p.beads, 'front')}</b></span><br><span${on('back')}>後攻 → <b>${magickaDirName(p.beads, 'back')}</b></span>`;
+    }
+    else if (L === 'magicka') plate = `Magicka 層｜長按主／副／攻放開 → <b>${magickaName(p.beads)}</b>`;
+    else if (L === 'fixed') { const d = dirOf(p, p.sim.jx, p.sim.jy); plate = `固定招式層｜${DIR_KEY[d]} → <b>${fixedName(p.beads, d)}</b>`; }
+    if (p.guarding) plate = '<b>防禦中</b>' + (plate ? '｜' + plate : '');
+    q(i, '.plate').innerHTML = plate;
+  }
+  function clearBeads(i, why) { const p = slots[i]; p.beads = []; if (why) showAct(i, why); render(i); }
+  function addBead(i, b) {
+    const p = slots[i];
+    if (p.beads.length >= MAX_BEADS) { showAct(i, '已滿 8 顆，按鍵無效'); return; }
+    p.beads.push(b); render(i);
+  }
+  function dash(p, dir, speed, time) { p.sim.dashV = dir * speed; p.sim.dashT = time; }
+
+  function onDown(i, d) {
+    const p = slots[i], now = performance.now();
+    p.lastInput = now;
+    if (d.b === '戰') {
+      if (p.sim.run && !p.beads.length) { p.tacUsed = true; dash(p, p.sim.face, 430, 0.35); showAct(i, '前滾'); return; }
+      p.tacUsed = false; p.guarding = true; render(i);
+      clearTimeout(p.guardTimer);
+      p.guardTimer = setTimeout(() => { if (slots[i] === p && p.guarding && p.beads.length) clearBeads(i, '防禦超過 0.5 秒，清空珠串'); }, GUARD_CLEAR_MS);
+      return;
+    }
+    if (d.b === '攻') {
+      const L = layerOf(p);
+      if (!L) { p.atk = 'jab'; showAct(i, '平A'); return; }
+      if (L === 'fixed') {
+        const dir = dirOf(p, d.x, d.y), name = fixedName(p.beads, dir);
+        if (name === '後撤步') dash(p, -p.sim.face, 380, 0.2);
+        if (name === '投技') dash(p, p.sim.face, 200, 0.12);
+        p.atk = 'done'; p.beads = []; showAct(i, name); render(i); return;
+      }
+      if (p.castMode === 'dir') {
+        const dir = dirOf(p, d.x, d.y);
+        if (dir !== 'none') { p.atk = 'done'; showAct(i, '放招：' + magickaDirName(p.beads, dir)); p.beads = []; render(i); return; }
+      }
+      p.atk = 'magicka'; addBead(i, '攻'); return;
+    }
+    addBead(i, d.b); // 主／副：空序列時即進入 Magicka 層
+  }
+  function onUp(i, d) {
+    const p = slots[i];
+    p.lastInput = performance.now();
+    if (d.b === '戰') {
+      clearTimeout(p.guardTimer); p.guarding = false;
+      if (!p.tacUsed && d.ms < TAP_MS) addBead(i, '戰'); else render(i);
+      return;
+    }
+    if (d.b === '攻') {
+      if (p.atk === 'jab' && d.ms >= TAP_MS) showAct(i, '蓄力重擊');
+      else if (p.atk === 'magicka' && p.castMode === 'hold' && d.ms >= TAP_MS) release(i);
+      p.atk = null; return;
+    }
+    if (p.castMode === 'hold' && d.ms >= TAP_MS && layerOf(p) === 'magicka') release(i);
+  }
+  function release(i) { const p = slots[i]; if (!p.beads.length) return; showAct(i, '放招：' + magickaName(p.beads)); p.beads = []; render(i); }
+  function showAct(i, text) { const p = slots[i]; if (!p) return; q(i, '.act').textContent = text; p.sim.label = text; p.sim.labelT = 0.8; }
+
+  // 場地
+  function resize() {
+    const dpr = devicePixelRatio || 1, r = canvas.getBoundingClientRect();
+    canvas.width = r.width * dpr; canvas.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+    const live = slots.map((p, i) => p && { p, i }).filter(Boolean);
+    for (const { p } of live) {
+      const s = p.sim;
+      let vx = 0, vz = 0;
+      if (p.beads.length && !p.guarding && now - p.lastInput > IDLE_CLEAR_MS) clearBeads(live.find(o => o.p === p).i, '2 秒未輸入，清空珠串');
+      if (s.dashT > 0) { vx = s.dashV; s.dashT -= dt; }
+      else if (s.dodgeT > 0) { vz = s.dodgeDir * DODGE_SPEED; s.dodgeT -= dt; }
+      else if (s.run) { vx = s.face * RUN; vz = s.jy * WALK * 0.6; }
+      else { vx = s.jx * WALK; vz = s.jy * WALK * 0.7; }
+      // 永遠面向最近的對手；單人時面向場地中央的木樁
+      const foe = live.filter(o => o.p !== p).sort((a, b) => Math.abs(a.p.sim.x - s.x) - Math.abs(b.p.sim.x - s.x))[0];
+      const tx = foe ? foe.p.sim.x : W / 2;
+      if (!s.run && Math.abs(tx - s.x) > 4) s.face = Math.sign(tx - s.x);
+      s.x = Math.max(30, Math.min(W - 30, s.x + vx * dt));
+      s.z = Math.max(50, Math.min(H - 20, s.z + vz * dt));
+      if (s.labelT > 0) s.labelT -= dt;
+    }
+    if (live.length === 1) { // 木樁
+      const dx = W / 2, dz = H * 0.55;
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(dx, dz, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = cssVar('--muted'); ctx.fillRect(dx - 9, dz - 52, 18, 52);
+      ctx.fillStyle = cssVar('--ink'); ctx.font = '600 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('木樁', dx, dz - 60);
+    }
+    live.sort((a, b) => a.p.sim.z - b.p.sim.z);
+    for (const { p, i } of live) {
+      const s = p.sim, color = cssVar(PLAYER_COLORS[i]);
+      ctx.fillStyle = 'rgba(0,0,0,.18)';
+      ctx.beginPath(); ctx.ellipse(s.x, s.z, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
+      const lift = s.dodgeT > 0 ? 6 : 0;
+      if (p.guarding) { ctx.strokeStyle = cssVar('--tac'); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.z - 24, 27, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(s.x, s.z - 24 - lift, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(s.x + s.face * 26, s.z - 24 - lift); ctx.lineTo(s.x + s.face * 16, s.z - 31 - lift); ctx.lineTo(s.x + s.face * 16, s.z - 17 - lift); ctx.fill();
+      ctx.fillStyle = cssVar('--ink'); ctx.font = '600 13px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText('P' + (i + 1), s.x, s.z - 48 - lift);
+      if (s.labelT > 0) { ctx.globalAlpha = Math.min(1, s.labelT * 2); ctx.font = '800 15px system-ui'; ctx.fillText(s.label, s.x, s.z - 66); ctx.globalAlpha = 1; }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // 連線
+  const id = 'mfg-' + Math.random().toString(36).slice(2, 7);
+  const peer = new Peer(id);
+  peer.on('open', () => {
+    const url = location.origin + location.pathname + '?room=' + id;
+    new QRCode(document.getElementById('qr'), { text: url, width: 200, height: 200 });
+    document.getElementById('roomUrl').textContent = url;
+    statusEl.textContent = '房間已建立，等待手機加入';
+  });
+  peer.on('error', e => { statusEl.innerHTML = `<span class="bad">連線錯誤：${e.type}。重新整理頁面再試一次。</span>`; });
+
+  peer.on('connection', conn => {
+    conn.on('open', () => {
+      const i = slots.indexOf(null);
+      if (i === -1) { conn.send({ type: 'full' }); setTimeout(() => conn.close(), 300); return; }
+      const W = canvas.clientWidth, H = canvas.clientHeight;
+      const p = slots[i] = { conn, beads: [], sim: { x: W * (0.2 + i * 0.2), z: H * 0.6, face: 1, jx: 0, jy: 0, run: false, dodgeT: 0, dodgeDir: 0, dashT: 0, dashV: 0, label: '', labelT: 0 }, lastInput: 0, guarding: false, atk: null, castMode: 'dir' };
+      setJoined(i);
+      conn.send({ type: 'welcome', slot: i });
+      setTimeout(async () => {
+        if (slots[i] !== p) return;
+        const r = await getRoute(conn.peerConnection);
+        q(i, '.meta').textContent = ROUTE_LABEL[r]; conn.send({ type: 'route', r });
+      }, 1500);
+
+      conn.on('data', d => {
+        if (slots[i] !== p) return;
+        const s = p.sim;
+        switch (d.type) {
+          case 'ping': conn.send({ type: 'pong', t: d.t }); break;
+          case 'rtt': { const el = q(i, '.ping'); el.className = 'ping ' + pingClass(d.avg); el.innerHTML = `${Math.round(d.avg)}<small>ms</small>`; break; }
+          case 'joy': s.jx = d.x; s.jy = d.y; if (p.beads.length) render(i); break;
+          case 'castMode': p.castMode = d.m; showAct(i, d.m === 'dir' ? '施放：方向攻' : '施放：長按'); render(i); break;
+          case 'run': s.run = d.on; if (d.on) { s.face = d.dir; showAct(i, '跑'); } break;
+          case 'dodge': s.dodgeT = DODGE_TIME; s.dodgeDir = d.dir; showAct(i, d.dir < 0 ? '側閃 ↑' : '側閃 ↓'); break;
+          case 'down': conn.send({ type: 'pong', t: d.t }); s.jx = d.x ?? s.jx; s.jy = d.y ?? s.jy; onDown(i, d); break;
+          case 'up': onUp(i, d); break;
+        }
+      });
+      conn.on('close', () => { clearTimeout(p.guardTimer); if (slots[i] === p) { slots[i] = null; setEmpty(i); } });
+    });
+  });
+
+  const keepAwake = () => navigator.wakeLock?.request('screen').catch(() => {});
+  document.addEventListener('pointerdown', keepAwake, { once: true });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+}
+
+/* ==================== 手機手把 ==================== */
+function startPad(roomId) {
+  document.body.classList.add('pad-mode');
+  const pad = document.getElementById('pad');
+  pad.classList.remove('hidden');
+  const left = document.getElementById('leftHalf');
+  const right = document.getElementById('rightHalf');
+  const ring = document.getElementById('ring'), dead = document.getElementById('dead'), knob = document.getElementById('knob');
+  const calibEl = document.getElementById('calib'), gestureEl = document.getElementById('gesture');
+  const btnMode = document.getElementById('btnMode'), btnCalib = document.getElementById('btnCalib');
+  const zones = {}; right.querySelectorAll('.zone').forEach(z => zones[z.dataset.b] = z);
+  let conn = null;
+  const send = msg => { if (conn?.open) conn.send(msg); };
+
+  // 音效
+  const TONES = { '主': 523, '副': 659, '攻': 392, '戰': 784 };
+  let ac = null;
+  function beep(freq, dur = 0.05) {
+    try {
+      ac ??= new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'triangle'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.3, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+  let gestureTimer;
+  function showGesture(text) {
+    gestureEl.textContent = text; gestureEl.classList.add('show');
+    clearTimeout(gestureTimer); gestureTimer = setTimeout(() => gestureEl.classList.remove('show'), 350);
+  }
+
+  // 連線
+  const samples = [];
+  const info = (sel, html) => document.getElementById(sel).innerHTML = html;
+  const peer = new Peer();
+  peer.on('error', e => info('padRoute', `<span class="bad">無法連線（${e.type}），重新掃碼</span>`));
+  peer.on('open', () => {
+    conn = peer.connect(roomId, { reliable: false });
+    conn.on('open', () => { send({ type: 'castMode', m: castMode }); setInterval(() => send({ type: 'ping', t: performance.now() }), 1000); });
+    conn.on('data', d => {
+      if (d.type === 'welcome') info('padWho', 'P' + (d.slot + 1));
+      if (d.type === 'full') info('padRoute', '<span class="bad">房間已滿</span>');
+      if (d.type === 'route') info('padRoute', ROUTE_LABEL[d.r]);
+      if (d.type === 'pong') {
+        samples.push(performance.now() - d.t); if (samples.length > 20) samples.shift();
+        const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
+        info('padPing', `<span class="${pingClass(avg)}">${Math.round(avg)} ms</span>`);
+        send({ type: 'rtt', avg });
+      }
+    });
+    conn.on('close', () => info('padRoute', '<span class="bad">連線中斷，重新掃碼</span>'));
+  });
+
+  // ===== 搖桿：固定（可校正）或浮動 =====
+  let mode = 'fixed', calibrating = true, center = null;
+  const radius = () => { const r = left.getBoundingClientRect(); return Math.min(r.width, r.height) * 0.42; };
+  function defaultCenter() { const r = left.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function placeRing() {
+    const R = radius(), r = left.getBoundingClientRect();
+    ring.style.width = ring.style.height = R * 2 + 'px';
+    ring.style.left = (center.x - r.left - R) + 'px'; ring.style.top = (center.y - r.top - R) + 'px';
+    dead.style.width = dead.style.height = R * 2 * DEAD + 'px';
+    ring.classList.remove('hidden');
+  }
+  function setMode(m) {
+    mode = m;
+    btnMode.textContent = m === 'fixed' ? '固定搖桿' : '浮動搖桿';
+    btnCalib.classList.toggle('hidden', m !== 'fixed');
+    if (m === 'fixed') { center ??= defaultCenter(); placeRing(); calibEl.classList.toggle('hidden', !calibrating); }
+    else { calibrating = false; calibEl.classList.add('hidden'); ring.classList.add('hidden'); }
+  }
+  center = defaultCenter(); setMode('fixed');
+  addEventListener('resize', () => { if (mode === 'fixed') placeRing(); });
+
+  let joy = null, curZone = null, lastPulse = null, running = null, curJoy = { x: 0, y: 0 };
+  const RUN_KEEP_COS = 0.4; // 跑步中只要搖桿仍朝跑的方向（偏離水平約 66 度以內）就繼續跑
+  let lastJoySend = 0, lastJoy = { x: 0, y: 0 };
+  function sendJoy(x, y, force) {
+    const now = performance.now();
+    if (!force && (now - lastJoySend < 33 || (Math.abs(x - lastJoy.x) < 0.05 && Math.abs(y - lastJoy.y) < 0.05))) return;
+    lastJoySend = now; lastJoy = { x, y };
+    send({ type: 'joy', x: +x.toFixed(2), y: +y.toFixed(2) });
+  }
+  // 手指目前「點在」哪個方向：需推離中心夠遠，且接近正上下左右（30 度以內）
+  function zoneOf(dx, dy, len, R) {
+    if (len < R * ZONE_MIN) return null;
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (ax <= ay * AXIS_TOL) return dy < 0 ? 'up' : 'down';
+    if (ay <= ax * AXIS_TOL) return dx < 0 ? 'left' : 'right';
+    return null;
+  }
+  function stopRun() { if (running) { running = null; send({ type: 'run', on: false }); } }
+  // 每次手指「進入」某個方向就算一下；同方向 DOUBLE_MS 內兩下：上下＝側閃，左右＝跑（第二下按住才持續跑）
+  function pulse(z) {
+    const now = performance.now();
+    if (lastPulse && lastPulse.z === z && now - lastPulse.t < DOUBLE_MS) {
+      lastPulse = null;
+      if (z === 'up' || z === 'down') {
+        send({ type: 'dodge', dir: z === 'up' ? -1 : 1 });
+        showGesture(z === 'up' ? '側閃 ↑' : '側閃 ↓'); beep(880, 0.06); navigator.vibrate?.(20);
+      } else {
+        running = z; send({ type: 'run', on: true, dir: z === 'left' ? -1 : 1 });
+        showGesture('跑'); beep(330, 0.06); navigator.vibrate?.(20);
+      }
+    } else lastPulse = { z, t: now };
+  }
+  function joyUpdate(x, y) {
+    const R = radius();
+    let dx = x - center.x, dy = y - center.y;
+    const len = Math.hypot(dx, dy);
+    const k = len > R ? R / len : 1;
+    knob.style.left = (center.x + dx * k - left.getBoundingClientRect().left) + 'px';
+    knob.style.top = (center.y + dy * k - left.getBoundingClientRect().top) + 'px';
+    let nx = 0, ny = 0;
+    if (len > R * DEAD) { const m = Math.min(1, (len - R * DEAD) / (R * (1 - DEAD))); nx = dx / len * m; ny = dy / len * m; }
+    const z = zoneOf(dx, dy, len, R);
+    if (z !== curZone) { if (z) pulse(z); curZone = z; }
+    curJoy = { x: nx, y: ny };
+    if (running) {
+      const dir = running === 'left' ? -1 : 1;
+      if (len < R * DEAD * 1.5 || (dx * dir) / len < RUN_KEEP_COS) stopRun();
+    }
+    sendJoy(nx, ny);
+  }
+
+  // ===== 右手按鍵（對角線四區） =====
+  function keyAt(x, y) {
+    const r = right.getBoundingClientRect();
+    const nx = (x - r.left) / r.width * 2 - 1, ny = (y - r.top) / r.height * 2 - 1;
+    if (Math.abs(nx) > Math.abs(ny)) return nx < 0 ? '攻' : '戰';
+    return ny < 0 ? '主' : '副';
+  }
+  const keys = new Map();
+
+  // ===== 觸控分派 =====
+  btnMode.addEventListener('pointerdown', e => { e.stopPropagation(); setMode(mode === 'fixed' ? 'float' : 'fixed'); });
+  let castMode = 'dir';
+  const btnCast = document.getElementById('btnCast');
+  btnCast.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    castMode = castMode === 'dir' ? 'hold' : 'dir';
+    btnCast.textContent = castMode === 'dir' ? '施放：方向' : '施放：長按';
+    send({ type: 'castMode', m: castMode });
+  });
+  btnCalib.addEventListener('pointerdown', e => { e.stopPropagation(); calibrating = true; calibEl.classList.remove('hidden'); });
+
+  let firstTouch = true;
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (firstTouch) { firstTouch = false; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); }
+    pad.setPointerCapture(e.pointerId);
+    if (e.clientX < innerWidth / 2) {
+      if (joy) return;
+      if (mode === 'fixed' && calibrating) {
+        center = { x: e.clientX, y: e.clientY }; calibrating = false;
+        calibEl.classList.add('hidden'); placeRing(); beep(660, 0.08); showGesture('中心已設定');
+        return;
+      }
+      if (mode === 'float') { center = { x: e.clientX, y: e.clientY }; placeRing(); }
+      joy = e.pointerId; knob.classList.remove('hidden');
+      joyUpdate(e.clientX, e.clientY);
+    } else {
+      const b = keyAt(e.clientX, e.clientY);
+      zones[b].classList.add('down'); beep(TONES[b]); navigator.vibrate?.(15);
+      const k = { b, t0: performance.now() };
+      k.timer = setTimeout(() => { zones[b].classList.add('hold'); beep(TONES[b] * 2, 0.08); navigator.vibrate?.(30); }, HOLD_MS);
+      keys.set(e.pointerId, k);
+      send({ type: 'down', b, t: performance.now(), x: curJoy.x, y: curJoy.y });
+    }
+  });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === joy) joyUpdate(e.clientX, e.clientY); });
+  function release(e) {
+    if (e.pointerId === joy) {
+      joy = null; curZone = null; curJoy = { x: 0, y: 0 }; stopRun(); knob.classList.add('hidden');
+      if (mode === 'float') ring.classList.add('hidden');
+      sendJoy(0, 0, true); return;
+    }
+    const k = keys.get(e.pointerId); if (!k) return;
+    keys.delete(e.pointerId); clearTimeout(k.timer);
+    zones[k.b].classList.remove('down', 'hold');
+    const ms = performance.now() - k.t0;
+    send({ type: 'up', b: k.b, ms, held: ms >= HOLD_MS });
+  }
+  pad.addEventListener('pointerup', release);
+  pad.addEventListener('pointercancel', release);
+  document.addEventListener('contextmenu', e => e.preventDefault());
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+// 房間系統：建立/加入房間、玩家在線狀態、斷線重連、把狀態個別推送給每支手機。
+// 遊戲本身的邏輯放在 games/ 底下，房間只負責「人」和「連線」。
+const crypto = require("crypto");
+const { createGame, hasGame } = require("./games");
+
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // 去掉 I、O，避免跟 1、0 搞混
+const MAX_PLAYERS = 30;
+const ROOM_IDLE_MS = 60 * 60 * 1000; // 沒有任何人連著超過 1 小時，就把房間清掉
+const RTT_INTERVAL_MS = 4000;
+
+class Room {
+  constructor(manager, code) {
+    this.manager = manager;
+    this.io = manager.io;
+    this.code = code;
+    this.hostKey = crypto.randomBytes(16).toString("hex");
+    this.screenSocketId = null;
+    this.players = new Map(); // playerId -> player
+    this.game = null;
+    this.voice = true;
+    this.lastActive = Date.now();
+    this.syncScheduled = false;
+  }
+
+  // ---- 玩家狀態 ----
+  // online：連著且畫面開著；away：連著但切到背景或關螢幕；offline：連線斷了（位子保留）
+  statusOf(p) {
+    if (!p.socketId) return "offline";
+    return p.visible ? "online" : "away";
+  }
+  // 「還在場上」的玩家：在線或暫離（遊戲用這個判斷是否所有人都作答了）
+  activePlayerIds() {
+    return [...this.players.values()].filter((p) => p.socketId).map((p) => p.id);
+  }
+  getPlayer(id) {
+    return this.players.get(id) || null;
+  }
+  getRtt(id) {
+    const p = this.players.get(id);
+    if (!p || !p.socketId) return 0;
+    const s = this.io.sockets.sockets.get(p.socketId);
+    return (s && s.data.rtt) || 0;
+  }
+  addScore(id, delta) {
+    const p = this.players.get(id);
+    if (p) p.score = Math.round((p.score + delta) * 10) / 10;
+  }
+  counts() {
+    const c = { online: 0, away: 0, offline: 0, total: this.players.size };
+    for (const p of this.players.values()) c[this.statusOf(p)]++;
+    return c;
+  }
+  publicPlayer(p) {
+    return { id: p.id, name: p.name, avatar: p.avatar, status: this.statusOf(p), score: p.score };
+  }
+  rankOf(id) {
+    const sorted = [...this.players.values()].sort((a, b) => b.score - a.score);
+    const me = this.players.get(id);
+    if (!me) return null;
+    return sorted.filter((p) => p.score > me.score).length + 1;
+  }
+
+  // ---- 同步：同一個時間點，大螢幕和每支手機收到的內容都不一樣 ----
+  requestSync() {
+    if (this.syncScheduled) return;
+    this.syncScheduled = true;
+    setImmediate(() => {
+      this.syncScheduled = false;
+      this.sync();
+    });
+  }
+  sync() {
+    const serverNow = Date.now();
+    const players = [...this.players.values()].sort((a, b) => a.joinedAt - b.joinedAt);
+    const counts = this.counts();
+    if (this.screenSocketId) {
+      this.io.to(this.screenSocketId).emit("state", {
+        role: "screen",
+        serverNow,
+        room: {
+          code: this.code,
+          voice: this.voice,
+          players: players.map((p) => this.publicPlayer(p)),
+          counts,
+        },
+        game: this.game ? this.game.screenView() : null,
+      });
+    }
+    for (const p of players) {
+      if (!p.socketId) continue;
+      this.io.to(p.socketId).emit("state", {
+        role: "player",
+        serverNow,
+        room: { code: this.code, counts, screenConnected: !!this.screenSocketId },
+        me: { id: p.id, name: p.name, avatar: p.avatar, score: p.score, rank: this.rankOf(p.id) },
+        game: this.game ? this.game.playerView(p.id) : null,
+      });
+    }
+  }
+
+  // ---- 遊戲 ----
+  startGame(gameId, options) {
+    if (this.game) throw new Error("已經有遊戲在進行中");
+    if (!hasGame(gameId)) throw new Error("沒有這個遊戲");
+    if (this.activePlayerIds().length === 0) throw new Error("還沒有玩家加入");
+    this.game = createGame(gameId, this, options || {});
+    this.game.start();
+    this.requestSync();
+  }
+  endGame() {
+    if (!this.game) return;
+    this.game.dispose();
+    this.game = null;
+    this.requestSync();
+  }
+
+  dispose() {
+    if (this.game) this.game.dispose();
+    this.game = null;
+  }
+}
+
+class RoomManager {
+  constructor(io) {
+    this.io = io;
+    this.rooms = new Map();
+  }
+
+  newCode() {
+    for (let i = 0; i < 1000; i++) {
+      let code = "";
+      for (let j = 0; j < 4; j++) code += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)];
+      if (!this.rooms.has(code)) return code;
+    }
+    throw new Error("房間太多了");
+  }
+  get(code) {
+    return this.rooms.get(String(code || "").toUpperCase().trim()) || null;
+  }
+
+  attach() {
+    this.io.on("connection", (socket) => this.onConnection(socket));
+    setInterval(() => this.cleanup(), 5 * 60 * 1000).unref();
+  }
+
+  cleanup() {
+    const now = Date.now();
+    for (const [code, room] of this.rooms) {
+      const anyoneHere = room.screenSocketId || room.activePlayerIds().length > 0;
+      if (anyoneHere) room.lastActive = now;
+      else if (now - room.lastActive > ROOM_IDLE_MS) {
+        room.dispose();
+        this.rooms.delete(code);
+      }
+    }
+  }
+
+  onConnection(socket) {
+    socket.data = { role: null, code: null, playerId: null, rtt: null };
+
+    // 定期量來回延遲（RTT），搶答時用來補償每支手機網路快慢不同
+    const rttTimer = setInterval(() => {
+      const t = Date.now();
+      socket.timeout(3000).emit("rtt", (err) => {
+        if (err) return;
+        const rtt = Date.now() - t;
+        socket.data.rtt = socket.data.rtt == null ? rtt : Math.round(socket.data.rtt * 0.7 + rtt * 0.3);
+      });
+    }, RTT_INTERVAL_MS);
+
+    // 除錯面板用：手機自己量來回延遲
+    socket.on("debug:ping", (ack) => typeof ack === "function" && ack(Date.now()));
+
+    const reply = (ack, payload) => typeof ack === "function" && ack(payload);
+    const fail = (ack, e) => reply(ack, { ok: false, error: e.message || String(e) });
+    const roomOf = () => (socket.data.code ? this.rooms.get(socket.data.code) : null);
+
+    // ---------- 大螢幕 ----------
+    const bindScreen = (room) => {
+      if (room.screenSocketId && room.screenSocketId !== socket.id) {
+        // 同一個房間在別的裝置/分頁重新打開大螢幕：舊的讓位
+        this.io.to(room.screenSocketId).emit("replaced", { message: "大螢幕已在其他裝置開啟" });
+      }
+      room.screenSocketId = socket.id;
+      socket.data.role = "screen";
+      socket.data.code = room.code;
+      room.lastActive = Date.now();
+      room.requestSync();
+    };
+
+    socket.on("screen:create", (ack) => {
+      try {
+        const room = new Room(this, this.newCode());
+        this.rooms.set(room.code, room);
+        bindScreen(room);
+        reply(ack, { ok: true, code: room.code, hostKey: room.hostKey });
+      } catch (e) {
+        fail(ack, e);
+      }
+    });
+
+    socket.on("screen:resume", (data, ack) => {
+      const room = this.get(data && data.code);
+      if (!room || room.hostKey !== (data && data.hostKey)) return reply(ack, { ok: false, error: "房間已不存在" });
+      bindScreen(room);
+      reply(ack, { ok: true, code: room.code });
+    });
+
+    socket.on("screen:cmd", (data, ack) => {
+      const room = roomOf();
+      if (!room || socket.data.role !== "screen" || room.screenSocketId !== socket.id) {
+        return fail(ack, new Error("你不是這個房間的大螢幕"));
+      }
+      const { cmd, payload } = data || {};
+      try {
+        if (cmd === "start") room.startGame(payload && payload.gameId, payload && payload.options);
+        else if (cmd === "end") room.endGame();
+        else if (cmd === "game") {
+          if (!room.game) throw new Error("目前沒有遊戲");
+          room.game.onHostAction(payload && payload.type, (payload && payload.data) || {});
+        } else if (cmd === "voice") room.voice = !!(payload && payload.on);
+        else if (cmd === "kick") {
+          const p = room.getPlayer(payload && payload.playerId);
+          if (p) {
+            if (p.socketId) this.io.to(p.socketId).emit("kicked", { message: "你已被主持人移出房間" });
+            room.players.delete(p.id);
+            if (room.game && room.game.onPlayerRemoved) room.game.onPlayerRemoved(p.id);
+          }
+        } else if (cmd === "resetScores") {
+          for (const p of room.players.values()) p.score = 0;
+        } else throw new Error("未知的指令");
+        room.requestSync();
+        reply(ack, { ok: true });
+      } catch (e) {
+        fail(ack, e);
+      }
+    });
+
+    // ---------- 玩家手機 ----------
+    const bindPlayer = (room, p) => {
+      if (p.socketId && p.socketId !== socket.id) {
+        // 同一個人在別的分頁/裝置重新開：舊的那個踢掉，避免同一人兩條連線
+        const old = this.io.sockets.sockets.get(p.socketId);
+        if (old) {
+          old.emit("replaced", { message: "你已在其他分頁或裝置開啟遊戲" });
+          old.data.code = null;
+          old.data.playerId = null;
+        }
+      }
+      p.socketId = socket.id;
+      p.visible = true;
+      socket.data.role = "player";
+      socket.data.code = room.code;
+      socket.data.playerId = p.id;
+      room.lastActive = Date.now();
+      if (room.game && room.game.onPresenceChange) room.game.onPresenceChange();
+      room.requestSync();
+    };
+
+    socket.on("player:resume", (data, ack) => {
+      const room = this.get(data && data.code);
+      const p = room && room.getPlayer(data && data.playerId);
+      if (!room || !p) return reply(ack, { ok: false, error: "需要重新加入" });
+      bindPlayer(room, p);
+      reply(ack, { ok: true, code: room.code });
+    });
+
+    socket.on("player:join", (data, ack) => {
+      try {
+        const room = this.get(data && data.code);
+        if (!room) throw new Error("找不到這個房間，請確認房號");
+        const playerId = String((data && data.playerId) || "");
+        if (!/^[A-Za-z0-9_-]{8,64}$/.test(playerId)) throw new Error("玩家識別碼錯誤，請重新整理頁面");
+        const name = String((data && data.name) || "").trim().replace(/\s+/g, " ").slice(0, 12);
+        if (!name) throw new Error("請輸入暱稱");
+        const avatar = String((data && data.avatar) || "🙂").slice(0, 8);
+
+        let p = room.getPlayer(playerId);
+        const dup = [...room.players.values()].find(
+          (o) => o.id !== playerId && o.name.toLowerCase() === name.toLowerCase()
+        );
+        if (dup) throw new Error("這個暱稱已經有人用了，換一個吧");
+        if (!p) {
+          if (room.players.size >= MAX_PLAYERS) throw new Error(`房間已滿（最多 ${MAX_PLAYERS} 人）`);
+          p = { id: playerId, name, avatar, score: 0, socketId: null, visible: true, joinedAt: Date.now() };
+          room.players.set(playerId, p);
+        } else {
+          p.name = name;
+          p.avatar = avatar;
+        }
+        bindPlayer(room, p);
+        reply(ack, { ok: true, code: room.code });
+      } catch (e) {
+        fail(ack, e);
+      }
+    });
+
+    socket.on("player:action", (data) => {
+      const room = roomOf();
+      if (!room || socket.data.role !== "player" || !room.game) return;
+      const p = room.getPlayer(socket.data.playerId);
+      if (!p || p.socketId !== socket.id) return;
+      // 記下「伺服器收到的時間」，搶答一律以這個為準，不信任手機自己的時鐘
+      const receivedAt = Date.now();
+      try {
+        room.game.onPlayerAction(p.id, data && data.type, (data && data.data) || {}, receivedAt);
+      } catch (e) {
+        console.error("player action error:", e);
+      }
+    });
+
+    socket.on("player:leave", (ack) => {
+      const room = roomOf();
+      if (room && socket.data.playerId) {
+        room.players.delete(socket.data.playerId);
+        if (room.game && room.game.onPlayerRemoved) room.game.onPlayerRemoved(socket.data.playerId);
+        room.requestSync();
+      }
+      socket.data.code = null;
+      socket.data.playerId = null;
+      reply(ack, { ok: true });
+    });
+
+    // 手機切到背景 / 關螢幕 / 回來
+    socket.on("presence", (data) => {
+      const room = roomOf();
+      if (!room || socket.data.role !== "player") return;
+      const p = room.getPlayer(socket.data.playerId);
+      if (!p || p.socketId !== socket.id) return;
+      p.visible = !!(data && data.visible);
+      room.requestSync();
+    });
+
+    socket.on("disconnect", () => {
+      clearInterval(rttTimer);
+      const room = roomOf();
+      if (!room) return;
+      room.lastActive = Date.now();
+      if (socket.data.role === "screen" && room.screenSocketId === socket.id) {
+        room.screenSocketId = null;
+      } else if (socket.data.role === "player") {
+        const p = room.getPlayer(socket.data.playerId);
+        if (p && p.socketId === socket.id) {
+          p.socketId = null;
+          if (room.game && room.game.onPresenceChange) room.game.onPresenceChange();
+        }
+      }
+      room.requestSync();
+    });
+  }
+}
+
+module.exports = { RoomManager };
