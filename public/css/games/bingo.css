@@ -230,3 +230,6 @@
 .bg-dots i:nth-child(3) { animation-delay: .4s; }
 @keyframes dotBlink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 .bg-win-board span.w { background: var(--accent); color: var(--accent-ink); }
+
+/* 排盤底部按鈕：外文比較長，左右內距縮小、不換行（i18n） */
+.btn[data-bg="shuffle"], .btn[data-bg="ready"], .btn[data-bg="unready"] { padding-inline: .8em; white-space: nowrap; }

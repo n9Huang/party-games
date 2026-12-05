@@ -2,7 +2,11 @@
 // 由 play.js 在遊戲開始時才載入，登記到 PG.games["bingo:play"]。
 // 手機只放自己的東西：自己的盤面、手牌、輪到自己時的選擇；號碼與手牌只有自己看得到。
 (function () {
-  const { esc, fx } = PG;
+  const { esc, fx, t, tOr } = PG;
+  // 功能牌名稱／說明：有翻譯用翻譯，沒有用伺服器的繁中
+  const cName = (c) => tOr(`bingo.card.${c.kind}.name`, c.name);
+  const cDesc = (c) => tOr(`bingo.card.${c.kind}.desc`, c.desc);
+  const pName = (p) => (p.left ? t("common.leftPlayer") : p.name);
   const STAMP_LOCK_MS = 3000;
 
   let sel = null; // 排盤：點了第一格（等第二格互換）
@@ -29,7 +33,7 @@
         const cls = ["bg-cell", free ? "free" : "", stamped ? "stamped" : "", c.w ? "wild" : "", pick ? "pick" : "", m === "deal" && sel === i ? "sel" : ""].join(" ");
         const label = free ? "★" : c.n;
         return `<button type="button" class="${cls}" data-cell="${i}" ${m === "view" ? "disabled" : ""}
-          aria-label="${free ? "中間 FREE" : c.n + (c.w ? " 外卡章" : stamped ? " 已蓋章" : called.has(c.n) ? " 已叫到" : "")}">
+          aria-label="${esc(free ? t("bingo.cell.free") : c.n + (c.w ? " " + t("bingo.cell.wild") : stamped ? " " + t("bingo.cell.stamped") : called.has(c.n) ? " " + t("bingo.cell.called") : ""))}">
           <span class="n">${label}</span>${stamped && !free ? `<span class="stamp" aria-hidden="true">${c.w ? "⭐" : ""}</span>` : ""}</button>`;
       })
       .join("");
@@ -41,21 +45,21 @@
 
   function recentHtml(g) {
     const called = g.called || [];
-    if (!called.length) return `<div class="bg-recent muted">還沒有叫號</div>`;
+    if (!called.length) return `<div class="bg-recent muted">${t("bingo.noCalls")}</div>`;
     const last = called.slice(-6).reverse();
-    return `<div class="bg-recent"><span class="lb">已叫</span>${last
+    return `<div class="bg-recent"><span class="lb">${t("bingo.calledLb")}</span>${last
       .map((n, i) => `<span class="ball ${i === 0 ? "now" : ""}">${n}</span>`)
-      .join("")}<span class="muted cnt">共 ${called.length} 個</span></div>`;
+      .join("")}<span class="muted cnt">${t("bingo.totalN", { n: called.length })}</span></div>`;
   }
 
-  const cardChip = (c) => `<span class="bg-card-ic">${c.icon}</span><b>${esc(c.name)}</b>`;
+  const cardChip = (c) => `<span class="bg-card-ic">${c.icon}</span><b>${esc(cName(c))}</b>`;
   function cardBig(c, extra = "", tag = "") {
-    return `<div class="bg-fcard ${extra}">${tag ? `<span class="tag">${tag}</span>` : ""}<div class="ic">${c.icon}</div><div class="nm">${esc(c.name)}</div><div class="ds">${esc(c.desc)}</div></div>`;
+    return `<div class="bg-fcard ${extra}">${tag ? `<span class="tag">${tag}</span>` : ""}<div class="ic">${c.icon}</div><div class="nm">${esc(cName(c))}</div><div class="ds">${esc(cDesc(c))}</div></div>`;
   }
 
   function handHtml(g) {
-    if (!g.hand) return `<div class="bg-hand empty"><span class="lb">手牌</span><span class="muted">沒有功能牌</span></div>`;
-    return `<div class="bg-hand"><span class="lb">手牌</span>${cardChip(g.hand)}<span class="muted ds">${esc(g.hand.desc)}</span></div>`;
+    if (!g.hand) return `<div class="bg-hand empty"><span class="lb">${t("bingo.hand")}</span><span class="muted">${t("bingo.noHand")}</span></div>`;
+    return `<div class="bg-hand"><span class="lb">${t("bingo.hand")}</span>${cardChip(g.hand)}<span class="muted ds">${esc(cDesc(g.hand))}</span></div>`;
   }
 
   // ---- 各階段畫面 ----
@@ -66,54 +70,54 @@
     if (g.spectator) {
       return `${ctx.meBar()}
         <div class="ph-main">
-          <div class="card stage-card wait-card pop"><div class="huge">🍿</div><div class="big-text">這局你當觀眾</div>
-            <div class="muted" style="font-weight:700">賓果已經開始了，看大螢幕一起緊張！<br><b style="color:var(--text)">下一局就能一起玩</b></div></div>
+          <div class="card stage-card wait-card pop"><div class="huge">🍿</div><div class="big-text">${t("bingo.spectator")}</div>
+            <div class="muted" style="font-weight:700">${t("bingo.spectatorDesc")}<br><b style="color:var(--text)">${t("bingo.nextRound")}</b></div></div>
           ${ctx.reactCard(false)}
         </div>${ctx.pausedHtml(g)}`;
     }
     if (g.phase === "deal") {
       return `${ctx.meBar(`<span class="timer-pill" id="cd"></span>`)}
         <div class="ph-main top bg-main">
-          <div class="bg-head"><b>排好你的盤面</b><span class="muted">點兩格互換，或按住拖曳</span></div>
+          <div class="bg-head"><b>${t("bingo.dealTitle")}</b><span class="muted">${t("bingo.dealHint")}</span></div>
           ${boardHtml(g, g.ready ? "view" : "deal")}
           ${g.hand ? `<div id="bgHand">${handHtml(g)}</div>` : ""}
           <div class="muted bg-ready" id="readyLine"></div>
         </div>
         <div class="ph-foot"><div class="row">
           ${g.ready
-            ? `<button class="btn big secondary" data-bg="unready" style="flex:1">↩ 取消確認，再改一下</button>`
-            : `<button class="btn blue" data-bg="shuffle" style="flex:1">🔀 隨機</button>
-               <button class="btn big go" data-bg="ready" style="flex:2">✓ 確認</button>`}
+            ? `<button class="btn big secondary" data-bg="unready" style="flex:1">${t("bingo.unready")}</button>`
+            : `<button class="btn blue" data-bg="shuffle" style="flex:1">${t("bingo.shuffle")}</button>
+               <button class="btn big go" data-bg="ready" style="flex:2">${t("bingo.ready")}</button>`}
         </div></div>${ctx.pausedHtml(g)}`;
     }
     if (g.phase === "turn") {
-      return `${ctx.meBar(g.listeningMe ? `<span class="pill bg-listen">🔥 聽牌</span>` : "")}
+      return `${ctx.meBar(g.listeningMe ? `<span class="pill bg-listen">${t("bingo.listening")}</span>` : "")}
         <div class="card bg-status" id="bgStatus"></div>
         <div class="ph-main top bg-main">
-          <div class="bg-board-wrap">${boardHtml(g, "play")}<div class="bg-lock hidden" id="bgLock">🔒 <span id="lockSec">3</span> 秒</div></div>
+          <div class="bg-board-wrap">${boardHtml(g, "play")}<div class="bg-lock hidden" id="bgLock">🔒 ${t("common.secN", { n: `<span id="lockSec">3</span>` })}</div></div>
           <div id="bgRecent">${recentHtml(g)}</div>
           <div id="bgHand"></div>
         </div>
         <div class="ph-foot">${g.canBingo
-          ? `<button class="btn big go bg-bingo" data-bg="bingo">🎉 賓果！</button>`
-          : `<div class="tip">號碼叫到就點自己盤上那一格蓋章；按錯會鎖 3 秒</div>`}</div>
+          ? `<button class="btn big go bg-bingo" data-bg="bingo">${t("bingo.bingoBtn")}</button>`
+          : `<div class="tip">${t("bingo.stampTip")}</div>`}</div>
         <div id="bgSheet"></div>
         ${ctx.pausedHtml(g)}`;
     }
     if (g.phase === "final") {
       const w = g.winner;
       const head = g.won
-        ? `<div class="result-card ok pop"><div class="mark">🎉</div><div class="big-text">賓果！你贏了</div><div class="score">+${g.winScore}</div><div class="rt">已加進房間總分</div></div>`
+        ? `<div class="result-card ok pop"><div class="mark">🎉</div><div class="big-text">${t("bingo.youWin")}</div><div class="score">+${g.winScore}</div><div class="rt">${t("bingo.addedTotal")}</div></div>`
         : w
-          ? `<div class="card stage-card wait-card pop"><div class="huge">${esc(w.avatar)}</div><div class="big-text">${esc(w.name)} 賓果了！</div>
-              <div class="muted" style="font-weight:700">下一局換你連線！</div></div>`
-          : `<div class="card stage-card wait-card pop"><div class="huge">🏁</div><div class="big-text">這局結束了</div></div>`;
+          ? `<div class="card stage-card wait-card pop"><div class="huge">${esc(w.avatar)}</div><div class="big-text">${t("bingo.otherWin", { name: esc(pName(w)) })}</div>
+              <div class="muted" style="font-weight:700">${t("bingo.yourTurnNext")}</div></div>`
+          : `<div class="card stage-card wait-card pop"><div class="huge">🏁</div><div class="big-text">${t("bingo.roundOver")}</div></div>`;
       return `${ctx.meBar()}
         <div class="ph-main top bg-main">${head}
           <div class="bg-mini">${boardHtml(g, "view")}</div>
           ${ctx.reactCard(false)}
         </div>
-        <div class="ph-foot"><div class="muted" style="font-weight:700">等待主持人開始下一局…</div></div>`;
+        <div class="ph-foot"><div class="muted" style="font-weight:700">${t("quiz.waitNext")}</div></div>`;
     }
     return "";
   }
@@ -127,7 +131,7 @@
   }
 
   function whoHtml(p) {
-    return `<span class="av">${esc(p.avatar)}</span><b>${esc(p.name)}</b>`;
+    return `<span class="av">${esc(p.avatar)}</span><b>${esc(pName(p))}</b>`;
   }
 
   function callsHtml(g) {
@@ -138,71 +142,72 @@
   function statusHtml(g) {
     const cur = g.current;
     const me = g.myTurn;
-    if (g.step === "empty") return `<div class="bg-st"><b>號碼全部叫完了！</b><span class="muted">有連線的人快按「賓果！」</span></div>`;
+    if (g.step === "empty") return `<div class="bg-st"><b>${t("bingo.allCalled")}</b><span class="muted">${t("bingo.hurryBingo")}</span></div>`;
     if (g.step === "draw" && me) {
-      return `<button class="btn big go bg-draw" data-bg="draw">🎱 輪到你！抽牌 <span class="timer-pill" id="stCd"></span></button>`;
+      return `<button class="btn big go bg-draw" data-bg="draw">${t("bingo.yourDraw")} <span class="timer-pill" id="stCd"></span></button>`;
     }
-    if (g.step === "draw" && cur) return `<div class="bg-st">${whoHtml(cur)}<span>抽牌中</span><span class="timer-pill" id="stCd"></span></div>`;
-    if (g.step === "forfeit" && cur) return `<div class="bg-st">${whoHtml(cur)}<b>棄權</b><span class="muted">換下一位</span></div>`;
+    if (g.step === "draw" && cur) return `<div class="bg-st">${whoHtml(cur)}<span>${t("bingo.drawing")}</span><span class="timer-pill" id="stCd"></span></div>`;
+    if (g.step === "forfeit" && cur) return `<div class="bg-st">${whoHtml(cur)}<b>${t("bingo.forfeit")}</b><span class="muted">${t("bingo.nextPlayer")}</span></div>`;
     if (g.step === "choose" && cur) {
-      if (me) return `<div class="bg-st"><b>🃏 抽到功能牌！</b><span class="muted">在下面選擇</span><span class="timer-pill" id="stCd"></span></div>`;
-      const what = g.fnNote && g.fnNote.tycoon ? "💰 抽到大富豪，選號中" : "🃏 抽到一張功能牌，選擇中";
+      if (me) return `<div class="bg-st"><b>${t("bingo.gotCard")}</b><span class="muted">${t("bingo.chooseBelow")}</span><span class="timer-pill" id="stCd"></span></div>`;
+      const what = g.fnNote && g.fnNote.tycoon ? t("bingo.otherTycoon") : t("bingo.otherChoosing");
       return `<div class="bg-st">${whoHtml(cur)}<span>${what}</span><span class="timer-pill" id="stCd"></span></div>`;
     }
     if (g.step === "reveal" && g.lastCall) {
-      const u = g.used && g.used.kind === "callNum" ? `用 ${g.used.icon} ${esc(g.used.name)} 叫了` : "抽到";
-      return `<div class="bg-st call">${callsHtml(g)}<span><b>${esc(g.lastCall.name)}</b> ${u}</span></div>`;
+      const nm = `<b>${esc(pName(g.lastCall))}</b>`;
+      const u = g.used && g.used.kind === "callNum" ? t("bingo.calledWith", { name: nm, card: `${g.used.icon} ${esc(cName(g.used))}` }) : t("bingo.drew", { name: nm });
+      return `<div class="bg-st call">${callsHtml(g)}<span>${u}</span></div>`;
     }
     if (g.step === "action" && me) {
       if (mode === "wild") {
-        return `<div class="bg-st"><b>⭐ 點盤上一格蓋外卡章</b><span class="timer-pill" id="stCd"></span>
-          <button class="btn small secondary" data-bg="cancelUse">取消</button></div>`;
+        return `<div class="bg-st"><b>${t("bingo.wildPick")}</b><span class="timer-pill" id="stCd"></span>
+          <button class="btn small secondary" data-bg="cancelUse">${t("common.cancel")}</button></div>`;
       }
       if (g.canUse) {
-        return `<div class="bg-act"><div class="bg-st"><b>行動階段</b><span class="muted">要用手牌嗎？</span><span class="timer-pill" id="stCd"></span></div>
-          <div class="row"><button class="btn go" data-bg="use" style="flex:2">${g.hand.icon} 使用「${esc(g.hand.name)}」</button>
-          <button class="btn secondary" data-bg="endAction" style="flex:1">結束回合</button></div></div>`;
+        return `<div class="bg-act"><div class="bg-st"><b>${t("bingo.actionPhase")}</b><span class="muted">${t("bingo.useHand")}</span><span class="timer-pill" id="stCd"></span></div>
+          <div class="row"><button class="btn go" data-bg="use" style="flex:2">${g.hand.icon} ${t("bingo.useCard", { card: esc(cName(g.hand)) })}</button>
+          <button class="btn secondary" data-bg="endAction" style="flex:1">${t("bingo.endTurn")}</button></div></div>`;
       }
-      return `<div class="bg-st"><b>行動階段</b><span class="muted">${g.hand ? "這張牌現在不能用" : "沒有可用的牌"}</span><span class="timer-pill" id="stCd"></span>
-        <button class="btn small secondary" data-bg="endAction">結束回合</button></div>`;
+      return `<div class="bg-st"><b>${t("bingo.actionPhase")}</b><span class="muted">${g.hand ? t("bingo.cantUse") : t("bingo.noUsable")}</span><span class="timer-pill" id="stCd"></span>
+        <button class="btn small secondary" data-bg="endAction">${t("bingo.endTurn")}</button></div>`;
     }
-    if (g.step === "action" && cur) return `<div class="bg-st">${whoHtml(cur)}<span class="muted">行動中…</span></div>`;
+    if (g.step === "action" && cur) return `<div class="bg-st">${whoHtml(cur)}<span class="muted">${t("bingo.acting")}</span></div>`;
     if (g.step === "used" && g.used) {
-      return `<div class="bg-st">${whoHtml(g.used.by)}<span>使用了</span>${cardChip(g.used)}</div>`;
+      return `<div class="bg-st">${whoHtml(g.used.by)}<span>${t("bingo.used")}</span>${cardChip(g.used)}</div>`;
     }
-    return `<div class="bg-st muted">準備中…</div>`;
+    return `<div class="bg-st muted">${t("common.preparing")}</div>`;
   }
 
   // 底部面板：輪到自己要做的選擇、指定數字選號、預言結果
   function sheetHtml(g) {
     const p = g.pending;
     if (p && p.type === "keep") {
-      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>抽到功能牌！</b><span class="timer-pill" id="shCd"></span></div>
+      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.gotCard")}</b><span class="timer-pill" id="shCd"></span></div>
         ${cardBig(p.card, "pop")}
-        <div class="muted tip">保留：放進手牌，再補抽一個號碼。捨棄：改成從 3 個號碼裡選 1 個叫號。</div>
-        <div class="row"><button class="btn big go" data-choose="keep" style="flex:1">✋ 保留</button>
-        <button class="btn big secondary" data-choose="discard" style="flex:1">🗑️ 捨棄，三選一</button></div></div>`;
+        <div class="muted tip">${t("bingo.sh.keepTip")}</div>
+        <div class="row"><button class="btn big go" data-choose="keep" style="flex:1">${t("bingo.sh.keep")}</button>
+        <button class="btn big secondary" data-choose="discard" style="flex:1">${t("bingo.sh.discard")}</button></div></div>`;
     }
     if (p && p.type === "conflict") {
-      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>手牌只能放 1 張</b><span class="timer-pill" id="shCd"></span></div>
-        <div class="bg-vs">${cardBig(p.old, "", "手上")}<span class="vs">VS</span>${cardBig(p.card, "pop", "新抽到")}</div>
-        <div class="muted tip">留新的：舊牌丟掉，補抽一個號碼。留舊的：新牌丟掉，改成三選一。時間到會留舊的。</div>
-        <div class="row"><button class="btn big secondary" data-choose="keepOld" style="flex:1">留舊的 ${p.old.icon}</button>
-        <button class="btn big go" data-choose="keepNew" style="flex:1">留新的 ${p.card.icon}</button></div></div>`;
+      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.conflict")}</b><span class="timer-pill" id="shCd"></span></div>
+        <div class="bg-vs">${cardBig(p.old, "", t("bingo.sh.tagOld"))}<span class="vs">VS</span>${cardBig(p.card, "pop", t("bingo.sh.tagNew"))}</div>
+        <div class="muted tip">${t("bingo.sh.conflictTip")}</div>
+        <div class="row"><button class="btn big secondary" data-choose="keepOld" style="flex:1">${t("bingo.sh.keepOld")} ${p.old.icon}</button>
+        <button class="btn big go" data-choose="keepNew" style="flex:1">${t("bingo.sh.keepNew")} ${p.card.icon}</button></div></div>`;
     }
     if (p && p.type === "pick3") {
-      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>選一個號碼叫號</b><span class="timer-pill" id="shCd"></span></div>
+      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.pick3")}</b><span class="timer-pill" id="shCd"></span></div>
         <div class="bg-pick">${p.nums.map((n) => `<button class="bg-pball ${onBoard(n) ? "mine" : ""}" data-pick="${n}">${n}</button>`).join("")}</div>
-        <div class="muted tip">有圈起來的是你盤上的號碼；時間到會隨機選一個</div></div>`;
+        <div class="muted tip">${t("bingo.sh.pick3Tip")}</div></div>`;
     }
     if (p && p.type === "tycoon") {
       const k = p.k;
-      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>💰 大富豪！選 ${k} 個叫號</b><span class="timer-pill" id="shCd"></span></div>
+      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.tycoon", { k })}</b><span class="timer-pill" id="shCd"></span></div>
         <div class="bg-pick five">${p.nums
           .map((n) => `<button class="bg-pball ${onBoard(n) ? "mine" : ""} ${tyPicks.has(n) ? "on" : ""}" data-ty="${n}">${n}</button>`)
           .join("")}</div>
-        <button class="btn big go" data-choose="tycoon" ${tyPicks.size === k ? "" : "disabled"} style="width:100%">確定（${tyPicks.size}/${k}）</button>
-        <div class="muted tip">選完還會再補抽一個號碼；時間到會隨機選</div></div>`;
+        <button class="btn big go" data-choose="tycoon" ${tyPicks.size === k ? "" : "disabled"} style="width:100%">${t("bingo.sh.confirmN", { a: tyPicks.size, k })}</button>
+        <div class="muted tip">${t("bingo.sh.tycoonTip")}</div></div>`;
     }
     if (g.step === "action" && g.myTurn && mode === "callNum") {
       const called = new Set(g.called || []);
@@ -210,18 +215,18 @@
       for (let n = 1; n <= 75; n++) {
         h += called.has(n) ? `<span class="off">${n}</span>` : `<button class="${onBoard(n) ? "mine" : ""}" data-num="${n}">${n}</button>`;
       }
-      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>🎯 指定一個號碼</b><span class="timer-pill" id="shCd"></span></div>
+      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.callNum")}</b><span class="timer-pill" id="shCd"></span></div>
         <div class="bg-numgrid">${h}</div>
-        <div class="row"><span class="muted tip" style="flex:1">有圈起來的是你盤上的號碼</span><button class="btn secondary" data-bg="cancelUse">取消</button></div></div>`;
+        <div class="row"><span class="muted tip" style="flex:1">${t("bingo.sh.onBoardTip")}</span><button class="btn secondary" data-bg="cancelUse">${t("common.cancel")}</button></div></div>`;
     }
     if (g.prophecy) {
-      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>🔮 牌堆最上面 3 張</b><span class="timer-pill" id="shCd"></span></div>
+      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.prophecy")}</b><span class="timer-pill" id="shCd"></span></div>
         <div class="bg-proph">${g.prophecy
           .map((c, i) => `<div class="bg-pc pop" style="animation-delay:${i * 0.15}s"><span class="ord">${i + 1}</span>${
-            c.n ? `<span class="ball big ${onBoard(c.n) ? "mine" : ""}">${c.n}</span>` : `<span class="bg-card-ic big">${c.fn.icon}</span><span class="nm">${esc(c.fn.name)}</span>`
+            c.n ? `<span class="ball big ${onBoard(c.n) ? "mine" : ""}">${c.n}</span>` : `<span class="bg-card-ic big">${c.fn.icon}</span><span class="nm">${esc(cName(c.fn))}</span>`
           }</div>`)
           .join("")}</div>
-        <div class="muted tip">第 1 張是下一位抽到的；只有你看得到</div></div>`;
+        <div class="muted tip">${t("bingo.sh.prophecyTip")}</div></div>`;
     }
     return "";
   }
@@ -265,7 +270,7 @@
     if (g.phase === "deal") {
       ctx.setDue(document.getElementById("cd"), g);
       const rl = document.getElementById("readyLine");
-      if (rl) rl.textContent = g.ready ? `✓ 已確認，等其他人（${g.readyCount}/${g.total}）` : `已確認 ${g.readyCount}/${g.total} 人 · 時間到會用現在的排列開始`;
+      if (rl) rl.textContent = g.ready ? t("bingo.readyWait", { a: g.readyCount, n: g.total }) : t("bingo.readyCount", { a: g.readyCount, n: g.total });
       if (changed) bindDrag(ctx);
       return;
     }
@@ -457,7 +462,7 @@
         if (bingoSent) return true;
         bingoSent = true;
         b.disabled = true;
-        b.textContent = "驗證中…";
+        b.textContent = t("bingo.checking");
         ctx.send("bingo");
       }
       return true;

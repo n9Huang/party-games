@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" translate="no">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>派對遊戲</title>
+  <meta name="google" content="notranslate">
+  <title data-i18n="common.brandPlain">派對遊戲</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎉</text></svg>">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/debug.js"></script>
@@ -11,29 +12,34 @@
 <body>
   <main class="home">
     <div>
-      <h1>🎉 派對遊戲</h1>
-      <p class="muted">大螢幕 + 手機，5–20 人一起玩</p>
+      <h1 data-i18n="common.brand"></h1>
+      <p class="muted" data-i18n="home.tagline"></p>
+      <button class="btn small secondary" id="langBtn" type="button"></button>
     </div>
     <div class="home-choices">
       <a class="card home-choice" href="screen.html">
         <div class="icon">🖥️</div>
-        <h2>我是大螢幕</h2>
-        <p>建立房間，顯示題目和排行榜<br>（iPad、電視、投影機）</p>
-        <span class="btn">建立房間</span>
+        <h2 data-i18n="home.screenTitle"></h2>
+        <p data-i18n="home.screenDesc"></p>
+        <span class="btn" data-i18n="home.createRoom"></span>
       </a>
       <form class="card home-choice" id="joinForm">
         <div class="icon">📱</div>
-        <h2>加入遊戲</h2>
-        <p>輸入大螢幕上的房號</p>
+        <h2 data-i18n="home.joinTitle"></h2>
+        <p data-i18n="home.joinDesc"></p>
         <input class="code-input" id="codeInput" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters">
-        <button class="btn" type="submit">加入</button>
+        <button class="btn" type="submit" data-i18n="home.join"></button>
       </form>
     </div>
     <div class="app-version" id="appVersion"></div>
   </main>
+  <script src="js/i18n.js"></script>
   <script>
-    fetch("/api/info").then((r) => r.json()).then((j) => {
-      document.getElementById("appVersion").textContent = "版本 " + j.version;
+    const lb = document.getElementById("langBtn");
+    lb.textContent = "🌐 " + PG.i18n.info(PG.i18n.nextLang()).label;
+    lb.addEventListener("click", () => PG.i18n.setLang(PG.i18n.nextLang()));
+    Promise.all([fetch("/api/info").then((r) => r.json()), PG.i18n.ready]).then(([j]) => {
+      document.getElementById("appVersion").textContent = PG.t("common.version", { v: j.version });
     }).catch(() => {});
     document.getElementById("joinForm").addEventListener("submit", (e) => {
       e.preventDefault();

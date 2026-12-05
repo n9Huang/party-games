@@ -1,14 +1,20 @@
 // 大螢幕和手機共用：連線、等待畫面、伺服器時間、倒數計時、小工具。
+// 要在 i18n.js 之後載入：語言檔載好才連線，畫面第一次出現就是正確的語言。
 (function () {
+  const { t } = PG;
   const overlay = document.createElement("div");
   overlay.id = "conn-overlay";
-  overlay.innerHTML = `<div class="spinner"></div><div id="conn-msg">遊戲建立中，請稍候…</div>`;
+  overlay.innerHTML = `<div class="spinner"></div><div id="conn-msg"></div>`;
   document.addEventListener("DOMContentLoaded", () => document.body.appendChild(overlay));
 
   // 禁止縮放：iOS Safari 會無視 viewport 的 user-scalable=no，雙指縮放要另外擋
   document.addEventListener("gesturestart", (e) => e.preventDefault());
 
-  const socket = io({ transports: ["websocket", "polling"] });
+  const socket = io({ transports: ["websocket", "polling"], autoConnect: false });
+  PG.i18n.ready.then(() => {
+    if (!socket.connected && !overlayLocked) overlay.querySelector("#conn-msg").textContent = t("common.connecting");
+    socket.connect();
+  });
   let offset = 0;
   let everConnected = false;
 
@@ -29,8 +35,8 @@
     everConnected = true;
     hideOverlay();
   });
-  socket.on("disconnect", () => showOverlay("連線中斷，重新連線中…"));
-  socket.on("connect_error", () => showOverlay(everConnected ? "連線中斷，重新連線中…" : "遊戲建立中，請稍候…"));
+  socket.on("disconnect", () => showOverlay(t("common.reconnecting")));
+  socket.on("connect_error", () => showOverlay(everConnected ? t("common.reconnecting") : t("common.connecting")));
   socket.on("rtt", (cb) => typeof cb === "function" && cb());
   socket.on("state", (s) => {
     if (s && s.serverNow) offset = s.serverNow - Date.now();
@@ -51,7 +57,7 @@
   // 送出事件並等回覆（Promise）
   function emit(event, data) {
     return new Promise((resolve) => {
-      const cb = (err, res) => resolve(err ? { ok: false, error: "伺服器沒有回應" } : res || { ok: true });
+      const cb = (err, res) => resolve(err ? { ok: false, error: t("common.noResponse"), errorKey: "common.noResponse" } : res || { ok: true });
       if (data === undefined) socket.timeout(8000).emit(event, cb);
       else socket.timeout(8000).emit(event, data, cb);
     });
@@ -112,7 +118,7 @@
     return (v > 0 ? "+" : "") + v;
   }
   function fmtSec(ms) {
-    return (ms / 1000).toFixed(2) + " 秒";
+    return t("common.secDec", { n: (ms / 1000).toFixed(2) });
   }
 
   // ---------- 動態效果（所有遊戲共用；規則見 頁面架構規範.md「動態效果」）----------
@@ -207,8 +213,9 @@
     },
   };
 
-  // ---------- 遊戲畫面模組：用到哪款遊戲才載入那款的 js／css（首頁、大廳不會變肥）----------
-  // 檔案：js/games/<遊戲>-<screen|play>.js、css/games/<遊戲>.css；模組載入後自己登記到 PG.games["<遊戲>:<角色>"]
+  // ---------- 遊戲畫面模組：用到哪款遊戲才載入那款的 js／css／語言檔（首頁、大廳不會變肥）----------
+  // 檔案：js/games/<遊戲>-<screen|play>.js、css/games/<遊戲>.css、i18n/<遊戲>.<語言>.json；
+  // 模組載入後自己登記到 PG.games["<遊戲>:<角色>"]
   const games = {};
   const loading = {};
   function loadGame(id, role) {
@@ -223,18 +230,25 @@
       link.dataset.gameCss = id;
       document.head.appendChild(link);
     }
-    loading[key] = new Promise((resolve, reject) => {
+    const script = new Promise((resolve, reject) => {
       const s = document.createElement("script");
       s.src = `js/games/${id}-${role}.js`;
-      s.onload = () => (games[key] ? resolve(games[key]) : reject(new Error("模組沒有登記：" + key)));
+      s.onload = () => (games[key] ? resolve(games[key]) : reject(new Error(t("common.loadFail") + " " + key)));
       s.onerror = () => {
         delete loading[key];
-        reject(new Error("載入失敗：" + s.src));
+        reject(new Error(t("common.loadFail") + " " + s.src));
       };
       document.body.appendChild(s);
     });
+    loading[key] = Promise.all([script, PG.i18n.loadNs(id, extraLangs)]).then(([mod]) => mod);
     return loading[key];
   }
 
-  window.PG = { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame };
+  // 大螢幕第二語言：遊戲語言檔也要載那個語言
+  let extraLangs = [];
+  function setExtraLangs(list) {
+    extraLangs = list || [];
+  }
+
+  Object.assign(PG, { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame, setExtraLangs });
 })();

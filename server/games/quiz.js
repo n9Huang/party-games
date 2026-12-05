@@ -2,6 +2,7 @@
 // 大螢幕先顯示（唸出）題目前半句 → 開放作答，二選一 → 時間到或全員答完就公布 → 自動下一題。
 // 計分：反應越快分數越高（0.5 秒內 20 分、2 秒 10 分、5 秒 5 分，之後遞減，最低 1 分），
 //       答錯扣同樣的分數。每題每人只能按一次。
+const { GameError } = require("../errors");
 const fs = require("fs");
 const path = require("path");
 
@@ -54,7 +55,7 @@ class QuizGame {
     const answerSec = Number(options.answerSec);
     this.answerMs = [5, 8, 10, 15].includes(answerSec) ? answerSec * 1000 : 8000;
     const bank = shuffle(loadBank());
-    if (bank.length === 0) throw new Error("題庫是空的");
+    if (bank.length === 0) throw new GameError("err.emptyBank", "題庫是空的");
     this.questions = count > 0 ? bank.slice(0, count) : bank;
 
     this.phase = "intro";
@@ -155,6 +156,7 @@ class QuizGame {
       results.push({
         id: pid,
         name: p ? p.name : "（已離開）",
+        left: !p,
         avatar: p ? p.avatar : "👻",
         choice: a.choice,
         correct,

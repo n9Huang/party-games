@@ -1,6 +1,6 @@
 // 大螢幕：建立房間、顯示 QR Code 和玩家、選遊戲、主持遊戲流程。
 (function () {
-  const { socket, emit, esc, store, toast, fmtScore, fmtSec } = PG;
+  const { socket, emit, esc, store, toast, fmtScore, fmtSec, t, tOr, tIn, errText } = PG;
   const main = document.getElementById("main");
   const hostBar = document.getElementById("hostBar");
   const params = new URLSearchParams(location.search);
@@ -17,12 +17,16 @@
   // ---------- 語音唸題 ----------
   const speech = {
     voice: null,
+    lang: PG.i18n.info(PG.lang).speech,
     supported: "speechSynthesis" in window,
     init() {
       if (!this.supported) return;
       const pick = () => {
         const vs = speechSynthesis.getVoices();
-        this.voice = vs.find((v) => /zh[-_]TW/i.test(v.lang)) || vs.find((v) => /^zh/i.test(v.lang)) || null;
+        // 語音跟著大螢幕的語言（zh-TW → 找台灣中文，沒有就任何中文；en-US → 任何英文）
+        const want = this.lang.replace("_", "-").toLowerCase();
+        const base = want.split("-")[0];
+        this.voice = vs.find((v) => v.lang.replace("_", "-").toLowerCase() === want) || vs.find((v) => v.lang.toLowerCase().startsWith(base)) || null;
       };
       pick();
       speechSynthesis.onvoiceschanged = pick;
@@ -49,7 +53,7 @@
       }
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = "zh-TW";
+      u.lang = this.lang;
       if (this.voice) u.voice = this.voice;
       u.onend = fin;
       u.onerror = fin;
@@ -78,7 +82,7 @@
       }
     }
     const r = await emit("screen:create");
-    if (!r.ok) return toast(r.error || "建立房間失敗");
+    if (!r.ok) return toast(errText(r, "screen.createFail"));
     code = r.code;
     store("pg:host:" + code, r.hostKey);
     history.replaceState(null, "", "?room=" + code);
@@ -117,16 +121,40 @@
   socket.on("state", (s) => {
     if (s.role !== "screen") return;
     state = s;
+    checkLang2();
     render();
   });
+
+  // ---------- 第二語言：房間裡有人用別的語言，重點標題下方加一行小字 ----------
+  let lang2 = null;
+  function checkLang2() {
+    const other = (state.room.langs || []).find((l) => l !== PG.lang) || null;
+    if (other === lang2) return;
+    lang2 = other;
+    if (!other) {
+      lastKey = null;
+      return;
+    }
+    PG.setExtraLangs([other]); // 之後載入的遊戲語言檔也一起抓
+    PG.i18n.ensureLang(other).then(() => {
+      lastKey = null;
+      render();
+    });
+  }
+  // 第二行小字：沒有第二語言、或翻譯跟主語言一樣就不顯示（遊戲模組也能用 ctx.t2）
+  function t2(key, vars) {
+    if (!lang2) return "";
+    const s2 = tIn(lang2, key, vars);
+    return s2 && s2 !== t(key, vars) ? `<span class="t2" lang="${PG.i18n.info(lang2).html}">${s2}</span>` : "";
+  }
   socket.on("replaced", (d) => {
     socket.disconnect();
-    PG.showOverlay(d.message + "，這個畫面已停用。", true);
+    PG.showOverlay(t("screen.replaced", { msg: tOr(d.messageKey, d.message) }), true);
   });
 
   function cmd(c, payload) {
     return emit("screen:cmd", { cmd: c, payload }).then((r) => {
-      if (!r.ok) toast(r.error || "操作失敗");
+      if (!r.ok) toast(errText(r));
       return r;
     });
   }
@@ -199,7 +227,7 @@
     if (g && g.id !== "quiz" && !mod) {
       if (lastKey !== "loading:" + g.id) {
         lastKey = "loading:" + g.id;
-        main.innerHTML = `<section class="stage center"><div class="big-icon pop">⏳</div><h1 class="title">載入中…</h1></section>`;
+        main.innerHTML = `<section class="stage center"><div class="big-icon pop">⏳</div><h1 class="title">${t("common.loading")}</h1></section>`;
         PG.loadGame(g.id, "screen")
           .then(() => {
             lastKey = null;
@@ -243,9 +271,9 @@
     document.getElementById("tbCode").textContent = state.room.code;
     const c = state.room.counts;
     document.getElementById("tbCounts").innerHTML =
-      `<span><i class="dot online"></i>在線 ${c.online}</span>` +
-      (c.away ? `<span><i class="dot away"></i>暫離 ${c.away}</span>` : "") +
-      (c.offline ? `<span><i class="dot offline"></i>斷線 ${c.offline}</span>` : "");
+      `<span><i class="dot online"></i>${t("status.online")} ${c.online}</span>` +
+      (c.away ? `<span><i class="dot away"></i>${t("status.away")} ${c.away}</span>` : "") +
+      (c.offline ? `<span><i class="dot offline"></i>${t("status.offline")} ${c.offline}</span>` : "");
     // 小 QR：STAGE 2 和遊戲中給晚到的人掃（STAGE 1 已經有大 QR）
     const mini = document.getElementById("tbQr");
     const showMini = !!g || lobbyStep === 2;
@@ -256,7 +284,7 @@
     steps.classList.toggle("hidden", !!g);
     if (!g) {
       document.getElementById("step1").className = lobbyStep === 1 ? "on" : "done";
-      document.getElementById("step1").textContent = lobbyStep === 1 ? "1 掃碼集結" : "✓ 掃碼集結";
+      document.getElementById("step1").textContent = (lobbyStep === 1 ? "1 " : "✓ ") + t("screen.step1");
       document.getElementById("step2").className = lobbyStep === 2 ? "on" : "";
     }
     const vb = document.getElementById("voiceBtn");
@@ -277,22 +305,22 @@
       <section class="lobby-wrap">
         <div class="s1">
           <div class="card stage-card join">
-            <div class="join-lbl">📱 手機掃描，或輸入房號加入</div>
+            <div class="join-lbl">${t("screen.joinLabel")}${t2("screen.joinLabel")}</div>
             <div class="code-big">${esc(state.room.code)}</div>
             <img class="qr-big" id="qrImg" alt="QR Code">
             <div class="url-pill"><span id="joinUrl"></span>
-              ${multi ? `<button class="btn small blue" data-action="switch-url">換一個網址</button>` : ""}</div>
+              ${multi ? `<button class="btn small blue" data-action="switch-url">${t("screen.switchUrl")}</button>` : ""}</div>
           </div>
           <div class="card players">
-            <div class="p-head"><h2>已加入 <b class="num" id="pCount">0</b> 人</h2>
+            <div class="p-head"><h2>${t("screen.joinedN", { n: `<b class="num" id="pCount">0</b>` })}</h2>
               <span id="pStatus" class="p-status"></span>
-              <span class="muted p-tip">點玩家可以移出房間</span></div>
+              <span class="muted p-tip">${t("screen.kickTip")}</span></div>
             <div class="p-grid" id="playerGrid"></div>
           </div>
         </div>
         <div class="card host-strip">
-          <div class="guide"><span class="ic">📺</span><div><b>房主導引</b><span id="guideText"></span></div></div>
-          <button class="btn big go" data-action="step" data-step="2" id="nextStepBtn">下一步：選擇遊戲 →</button>
+          <div class="guide"><span class="ic">📺</span><div><b>${t("screen.guide")}</b><span id="guideText"></span></div></div>
+          <button class="btn big go" data-action="step" data-step="2" id="nextStepBtn">${t("screen.nextStep")}</button>
         </div>
       </section>`;
   }
@@ -309,10 +337,10 @@
     else pc.textContent = players.length;
     shownCount = players.length;
     document.getElementById("pStatus").innerHTML =
-      `<span class="pill"><i class="dot online"></i>在線 ${c.online}</span>` +
-      (c.away ? `<span class="pill"><i class="dot away"></i>暫離 ${c.away}</span>` : "") +
-      (c.offline ? `<span class="pill"><i class="dot offline"></i>斷線 ${c.offline}</span>` : "");
-    const label = { online: "在線", away: "暫離", offline: "斷線" };
+      `<span class="pill"><i class="dot online"></i>${t("status.online")} ${c.online}</span>` +
+      (c.away ? `<span class="pill"><i class="dot away"></i>${t("status.away")} ${c.away}</span>` : "") +
+      (c.offline ? `<span class="pill"><i class="dot offline"></i>${t("status.offline")} ${c.offline}</span>` : "");
+    const label = { online: t("status.online"), away: t("status.away"), offline: t("status.offline") };
     const grid = document.getElementById("playerGrid");
     grid.className = "p-grid " + (players.length > 12 ? "small" : "big"); // 13 人以上換小卡
     grid.innerHTML = players.length
@@ -325,12 +353,10 @@
           </button>`
           )
           .join("")
-      : `<div class="empty-players">請大家用手機相機掃描左邊的 QR Code</div>`;
+      : `<div class="empty-players">${t("screen.scanLeft")}${t2("screen.scanLeft")}</div>`;
     seenPlayers = new Set(players.map((p) => p.id));
 
-    document.getElementById("guideText").textContent = players.length
-      ? "人到齊了就按「下一步」選遊戲；晚到的人之後也能掃碼加入"
-      : "還沒有人加入，請大家用手機相機掃描左邊的 QR Code";
+    document.getElementById("guideText").textContent = players.length ? t("screen.guideReady") : t("screen.guideEmpty");
     document.getElementById("nextStepBtn").disabled = players.length === 0;
   }
 
@@ -338,15 +364,15 @@
   function lobbyStage2Html() {
     return `
       <section class="lobby-wrap">
-        <div class="s2-title"><span class="sticker">STAGE 2</span><h1>今晚玩哪一款？</h1>
-          <button class="btn small secondary reset-btn" data-action="reset-scores">總分歸零</button></div>
+        <div class="s2-title"><span class="sticker">STAGE 2</span><h1>${t("screen.pickTitle")}${t2("screen.pickTitle")}</h1>
+          <button class="btn small secondary reset-btn" data-action="reset-scores">${t("screen.resetScores")}</button></div>
         <div class="g-area"><div class="g-grid" id="gameCards"></div></div>
         <div class="card host-strip">
           <div class="opts" id="gameOptions"></div>
           <div class="acts">
             <span id="startHint"></span>
-            <button class="btn secondary" data-action="step" data-step="1">← 回到集結</button>
-            <button class="btn big" data-action="start" id="startBtn">開始遊戲 ▶</button>
+            <button class="btn secondary" data-action="step" data-step="1">${t("screen.backStep1")}</button>
+            <button class="btn big" data-action="start" id="startBtn">${t("screen.start")}</button>
           </div>
         </div>
       </section>`;
@@ -355,7 +381,7 @@
   function playersText(gm) {
     const min = gm.minPlayers || 1;
     const max = gm.maxPlayers || 30;
-    return `${min}–${max} 人`;
+    return t("common.playersRange", { min, max });
   }
 
   function updateStage2() {
@@ -368,13 +394,13 @@
         return `
         <button class="gc ${sel ? "is-picked" : ""} ${gm.available ? "" : "soon"}" data-action="pick-game" data-game="${gm.id}" ${gm.available ? "" : "disabled"}>
           <span class="ban" style="background:linear-gradient(135deg, ${col[0]}, ${col[1]})">
-            ${gm.tag ? `<span class="pill tag">${esc(gm.tag)}</span>` : ""}
-            ${sel ? `<span class="pill picked">✓ 已選定</span>` : ""}
-            ${gm.available ? "" : `<span class="pill soon-pill">即將推出</span>`}
+            ${gm.tag ? `<span class="pill tag">${esc(tOr(`game.${gm.id}.tag`, gm.tag))}</span>` : ""}
+            ${sel ? `<span class="pill picked">${t("screen.picked")}</span>` : ""}
+            ${gm.available ? "" : `<span class="pill soon-pill">${t("screen.soon")}</span>`}
             <span class="emoji">${gm.icon}</span></span>
-          <span class="body"><span class="gn">${esc(gm.name)}</span><span class="gd">${esc(gm.description)}</span>
-            <span class="stats"><span>人數<b>${playersText(gm)}</b></span><span>一局<b>${gm.minutes ? `約 ${gm.minutes} 分` : "—"}</b></span>
-              <span>難度<b class="stars">${"★".repeat(lv)}${"☆".repeat(5 - lv)}</b></span></span></span>
+          <span class="body"><span class="gn">${esc(tOr(`game.${gm.id}.name`, gm.name))}</span><span class="gd">${esc(tOr(`game.${gm.id}.desc`, gm.description))}</span>
+            <span class="stats"><span>${t("screen.statPlayers")}<b>${playersText(gm)}</b></span><span>${t("screen.statRound")}<b>${gm.minutes ? t("common.aboutMin", { n: gm.minutes }) : "—"}</b></span>
+              <span>${t("screen.statLevel")}<b class="stars">${"★".repeat(lv)}${"☆".repeat(5 - lv)}</b></span></span></span>
         </button>`;
       })
       .join("");
@@ -386,10 +412,10 @@
         ? gm.options
             .map((o) => {
               if (opts[o.key] === undefined) opts[o.key] = o.default;
-              return `<div class="o"><span>${esc(o.label)}</span><div class="chip-row">${o.choices
+              return `<div class="o"><span>${esc(tOr(`game.${gm.id}.opt.${o.key}`, o.label))}</span><div class="chip-row">${o.choices
                 .map(
                   (c) =>
-                    `<button class="chip ${opts[o.key] === c.value ? "active" : ""}" data-action="opt" data-key="${o.key}" data-value="${c.value}">${esc(c.label)}</button>`
+                    `<button class="chip ${opts[o.key] === c.value ? "active" : ""}" data-action="opt" data-key="${o.key}" data-value="${c.value}">${esc(tOr(`game.${gm.id}.opt.${o.key}.${c.value}`, c.label))}</button>`
                 )
                 .join("")}</div></div>`;
             })
@@ -400,25 +426,23 @@
     const short = gm ? Math.max(0, (gm.minPlayers || 1) - active) : 0;
     const hint = document.getElementById("startHint");
     hint.className = short ? "need" : "muted";
-    hint.textContent = !gm ? "" : active === 0 ? "等待玩家加入…" : short ? `還差 ${short} 人` : `${active} 人可以開始`;
+    hint.textContent = !gm ? "" : active === 0 ? t("screen.waitPlayers") : short ? t("screen.shortN", { n: short }) : t("screen.readyN", { n: active });
     document.getElementById("startBtn").disabled = !gm || !gm.available || active === 0 || short > 0;
   }
 
   // ----- 搶答 -----
   function quizHtml(g) {
-    const meta = `<div class="q-meta">⚡ 搶答 · 第 ${g.qIndex + 1} / ${g.total} 題</div>`;
+    const meta = `<div class="q-meta">⚡ ${t("game.quiz.name")} · ${t("quiz.qOf", { n: g.qIndex + 1, total: g.total })}</div>`;
     const q = g.question || {};
     if (g.phase === "intro") {
       return `
         <section class="stage center">
           <div class="big-icon pop">⚡</div>
-          <h1 class="title">搶答</h1>
+          <h1 class="title">${t("game.quiz.name")}${t2("game.quiz.name")}</h1>
           <ul class="rules fade-up">
-            <li>題目出現後，用手機選答案</li>
-            <li>越快答對分數越高（最高 20 分）</li>
-            <li>答錯會扣分，每題只能按一次</li>
+            ${["quiz.rule1", "quiz.rule2", "quiz.rule3"].map((k) => `<li>${t(k)}${t2(k)}</li>`).join("")}
           </ul>
-          <div class="muted" style="font-size:1.3rem">共 ${g.total} 題 · 每題 ${g.answerMs / 1000} 秒</div>
+          <div class="muted" style="font-size:1.3rem">${t("quiz.introMeta", { total: g.total, sec: g.answerMs / 1000 })}</div>
           <div class="count-big" id="cd"></div>
         </section>`;
     }
@@ -427,7 +451,7 @@
         <section class="stage">
           ${meta}
           <div class="q-lead fade-up">${esc(q.lead)}</div>
-          <div class="hint">${state.room.voice ? "🔊 仔細聽題目…" : "👀 看清楚題目…"}</div>
+          <div class="hint">${state.room.voice ? t("quiz.listen") : t("quiz.look")}</div>
         </section>`;
     }
     if (g.phase === "open") {
@@ -440,7 +464,7 @@
             <div class="opt b pop" style="animation-delay:.08s"><span class="tag">B</span>${esc(q.options[1])}</div>
           </div>
           <div class="bar" id="bar"><i></i></div>
-          <div class="answered"><b id="ansCount">0</b> / <span id="actCount">0</span> 人已作答
+          <div class="answered">${t("quiz.answeredCount", { a: `<b id="ansCount">0</b>`, n: `<span id="actCount">0</span>` })}
             <div class="ans-avatars" id="ansAvatars"></div>
           </div>
         </section>`;
@@ -458,20 +482,20 @@
           const fast = i === 0 && r.correct;
           return `<div class="res-row ${r.correct ? "ok" : "ng"}" style="animation-delay:${Math.min(i * 0.08, 1.6)}s">
             <span class="rk">${i + 1}</span><span class="avatar">${esc(r.avatar)}</span>
-            <span class="nm">${r.correct ? "✅" : "❌"} ${esc(r.name)}${fast ? ` <span class="badge-fast">⚡最快</span>` : ""}</span>
+            <span class="nm">${r.correct ? "✅" : "❌"} ${esc(r.left ? t("common.leftPlayer") : r.name)}${fast ? ` <span class="badge-fast">${t("quiz.fastest")}</span>` : ""}</span>
             <span class="tm">${fmtSec(r.reactionMs)}</span>
             <span class="sc ${r.score >= 0 ? "score-pos" : "score-neg"}" data-score="${r.score}">${fmtScore(r.score)}</span></div>`;
         }),
         ...missing.map(
           (p, j) => `<div class="res-row none" style="animation-delay:${Math.min((results.length + j) * 0.08, 1.6)}s">
             <span class="rk">–</span><span class="avatar">${esc(p.avatar)}</span>
-            <span class="nm">⏰ ${esc(p.name)}</span><span class="tm">未作答</span><span class="sc">0</span></div>`
+            <span class="nm">⏰ ${esc(p.name)}</span><span class="tm">${t("quiz.notAnswered")}</span><span class="sc">0</span></div>`
         ),
       ];
       const half = Math.ceil(rows.length / 2);
       return `
         <section class="stage reveal-stage">
-          <div class="q-row">${meta}<div class="q-meta">${isLast ? "公布最終排名" : "下一題"}：<span id="cd"></span> 秒</div></div>
+          <div class="q-row">${meta}<div class="q-meta">${t(isLast ? "quiz.toFinal" : "quiz.toNext", { s: `<span id="cd"></span>` })}</div></div>
           <div class="rv" id="rv" data-show="a">
             <div class="rv-pane rv-a">
               <div class="q-lead small">${esc(q.lead)}</div>
@@ -480,24 +504,24 @@
                   .map(
                     (i) => `<div class="opt ${i === 0 ? "a" : "b"} ${q.correct === i ? "correct" : "wrong"}">
                       <span class="tag">${i === 0 ? "A" : "B"}</span>${q.correct === i ? "✅ " : ""}${esc(q.options[i])}
-                      <span class="cnt">${i === 0 ? countA : countB} 人</span></div>`
+                      <span class="cnt">${t("common.people", { n: i === 0 ? countA : countB })}</span></div>`
                   )
                   .join("")}
               </div>
               ${q.explanation ? `<div class="explain">💡 ${esc(q.explanation)}</div>` : ""}
               <div class="card rv-card">
-                <h3>這題成績</h3>
+                <h3>${t("quiz.thisQ")}</h3>
                 <div class="scroller" id="scrollA">
                   ${
                     rows.length
                       ? `<div class="res-list ${rows.length > 8 ? "cols2" : ""}" style="--rows:${half}">${rows.join("")}</div>`
-                      : `<div class="muted">沒有人作答</div>`
+                      : `<div class="muted">${t("quiz.nobody")}</div>`
                   }
                 </div>
               </div>
             </div>
             <div class="rv-pane rv-b">
-              <div class="rv-title">📊 總分排名 <span class="muted">· ${esc(q.lead)}</span></div>
+              <div class="rv-title">📊 ${t("quiz.board")} <span class="muted">· ${esc(q.lead)}</span></div>
               <div class="card rv-card">
                 <div class="scroller" id="scrollB"><div class="board" id="board">${boardRows(g.leaderboard)}</div></div>
               </div>
@@ -516,15 +540,15 @@
           : `<div class="pod"></div>`;
       return `
         <section class="stage center">
-          <h1 class="title">🏆 最終排名</h1>
+          <h1 class="title">🏆 ${t("quiz.finalTitle")}${t2("quiz.finalTitle")}</h1>
           <div class="podium">${pod(lb[1], 2)}${pod(lb[0], 1)}${pod(lb[2], 3)}</div>
           <div class="final-rest stagger" style="--d:1.8s">${lb
             .slice(3)
             .map((p, i) => `<span><b>${i + 4}.</b> ${esc(p.avatar)} ${esc(p.name)} <span class="muted">${p.score}</span></span>`)
             .join("")}</div>
           <div class="final-actions">
-            <button class="btn big" data-action="again">🔁 再玩一次</button>
-            <button class="btn big secondary" data-action="lobby">回到大廳</button>
+            <button class="btn big" data-action="again">🔁 ${t("common.playAgain")}</button>
+            <button class="btn big secondary" data-action="lobby">${t("common.backLobby")}</button>
           </div>
         </section>`;
     }
@@ -720,7 +744,7 @@
     if (g.paused && stage && !banner) {
       banner = document.createElement("div");
       banner.className = "paused-banner";
-      banner.textContent = "⏸ 暫停中";
+      banner.textContent = t("common.paused");
       stage.appendChild(banner);
     } else if (!g.paused && banner) banner.remove();
   }
@@ -735,10 +759,10 @@
       speech.speak(g.question.lead, () => emit("screen:cmd", { cmd: "game", payload: { type: "readDone", data: { q } } }));
     } else if (g.phase === "reveal" && g.question) {
       spokenKey = key;
-      speech.speak("答案是，" + g.question.options[g.question.correct]);
+      speech.speak(t("quiz.sayAnswer", { a: g.question.options[g.question.correct] }));
     } else if (g.phase === "final" && g.leaderboard && g.leaderboard[0]) {
       spokenKey = key;
-      speech.speak("恭喜 " + g.leaderboard[0].name + " 拿下第一名！");
+      speech.speak(t("quiz.sayWinner", { name: g.leaderboard[0].name }));
     }
   }
 
@@ -748,16 +772,16 @@
       return;
     }
     const nextLabel = mod && mod.nextLabel ? mod.nextLabel(g) : {
-      intro: "⏭ 跳過",
-      reading: "⏭ 開放作答",
-      open: "⏭ 立即公布",
-      reveal: g.qIndex >= g.total - 1 ? "🏆 看結果" : "⏭ 下一題",
+      intro: t("host.skip"),
+      reading: t("quiz.hostOpen"),
+      open: t("quiz.hostReveal"),
+      reveal: g.qIndex >= g.total - 1 ? t("host.results") : t("host.nextQ"),
     }[g.phase];
     hostBar.classList.remove("hidden");
     hostBar.innerHTML = `
-      <button class="btn secondary" data-action="${g.paused ? "resume" : "pause"}">${g.paused ? "▶ 繼續" : "⏸ 暫停"}</button>
+      <button class="btn secondary" data-action="${g.paused ? "resume" : "pause"}">${g.paused ? t("host.resume") : t("host.pause")}</button>
       ${nextLabel ? `<button class="btn go" data-action="next">${nextLabel}</button>` : ""}
-      <button class="btn danger" data-action="end">⏹ 結束</button>`;
+      <button class="btn danger" data-action="end">${t("host.end")}</button>`;
   }
 
   // ---------- 給遊戲畫面模組用的工具（js/games/<遊戲>-screen.js）----------
@@ -774,6 +798,7 @@
     speech,
     later,
     playerById,
+    t2,
     // 這個揭曉是不是「新的」：重連／重整後第一次畫面一律 false（不重播動畫），同一個 key 只播一次
     firstTime(key) {
       const fresh = !screenFresh && !played.has(key);
@@ -798,19 +823,19 @@
       cmd("start", { gameId: selectedGame, options: gameOptions[selectedGame] || {} });
     } else if (a === "kick") {
       const p = playerById(el.dataset.id);
-      if (p && confirm(`要把「${p.name}」移出房間嗎？`)) cmd("kick", { playerId: p.id });
+      if (p && confirm(t("screen.confirmKick", { name: p.name }))) cmd("kick", { playerId: p.id });
     } else if (a === "switch-url") {
       urlIndex++;
       render();
     } else if (a === "reset-scores") {
-      if (confirm("要把所有人的總分歸零嗎？")) cmd("resetScores");
+      if (confirm(t("screen.confirmReset"))) cmd("resetScores");
     } else if (a === "step") {
       setLobby({ step: Number(el.dataset.step) === 2 ? 2 : 1 });
       render();
     } else if (a === "pause" || a === "resume" || a === "next") {
       cmd("game", { type: a });
     } else if (a === "end") {
-      if (confirm("要結束這局遊戲、回到大廳嗎？")) cmd("end");
+      if (confirm(t("screen.confirmEnd"))) cmd("end");
     } else if (a === "lobby") {
       cmd("end");
     } else if (a === "again") {
@@ -832,6 +857,11 @@
     else if (speech.supported) speechSynthesis.cancel();
     cmd("voice", { on });
   });
+
+  // 大螢幕語言：右上角按鈕，換了會重新整理（房間靠 hostKey 自動接回）
+  const langBtn = document.getElementById("langBtn");
+  langBtn.textContent = "🌐 " + PG.i18n.info(PG.i18n.nextLang()).label;
+  langBtn.addEventListener("click", () => PG.i18n.setLang(PG.i18n.nextLang()));
 
   const fsBtn = document.getElementById("fsBtn");
   if (!document.documentElement.requestFullscreen) fsBtn.classList.add("hidden");

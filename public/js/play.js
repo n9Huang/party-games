@@ -1,7 +1,7 @@
 // 手機：加入房間、等待、作答。每支手機收到的畫面都是伺服器「只發給你」的內容。
 // 版面照 設計稿/手機示意.html；動畫用 PG.fx（規則見 頁面架構規範.md「動態效果」）
 (function () {
-  const { socket, emit, esc, store, fmtSec, fx } = PG;
+  const { socket, emit, esc, store, fmtSec, fx, t, tOr, errText } = PG;
   const app = document.getElementById("app");
   const params = new URLSearchParams(location.search);
   const AVATARS = ["🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯", "🦁", "🐮", "🐷", "🐸", "🐵", "🐔", "🐧", "🐦", "🦄", "🐙", "🦖", "🐳", "🐝", "🦋"];
@@ -28,7 +28,7 @@
     .then((j) => {
       appVersion = j.version || "";
       const el = document.getElementById("appVersion");
-      if (el) el.textContent = "版本 " + appVersion;
+      if (el) PG.i18n.ready.then(() => (el.textContent = t("common.version", { v: appVersion })));
     })
     .catch(() => {});
 
@@ -48,7 +48,7 @@
   // ---------- 連線 ----------
   async function tryResume() {
     if (!code) return false;
-    const r = await emit("player:resume", { code, playerId });
+    const r = await emit("player:resume", { code, playerId, lang: PG.lang });
     if (!r.ok) return false;
     joined = true;
     store("pg:room", r.code);
@@ -76,12 +76,12 @@
     joined = false;
     state = null;
     store("pg:room", null);
-    showMessage("👋", "你被移出房間了", d.message + "。想再玩可以重新加入。", "重新加入", () => showJoin());
+    showMessage("👋", t("play.kickedTitle"), t("play.kickedDesc", { msg: tOr(d.messageKey, d.message) }), t("play.rejoin"), () => showJoin());
   });
   socket.on("replaced", (d) => {
     joined = false;
     state = null;
-    showMessage("📱", "你在別的地方開啟了", "同一個玩家在另一支手機或分頁開啟，這裡先暫停。", "改在這裡玩", async () => {
+    showMessage("📱", t("play.replacedTitle"), t("play.replacedDesc"), t("play.playHere"), async () => {
       freshConnect = true;
       if (!(await tryResume())) showJoin();
     });
@@ -106,24 +106,26 @@
   });
 
   // ---------- 共用小元件 ----------
-  const brandBar = (step) => `
-    <div class="brand-bar"><span class="brand">🎉 派對遊戲</span>
-      ${step ? `<span class="steps-dots">${step}/2 <i class="on"></i><i class="${step >= 2 ? "on" : ""}"></i></span>` : ""}</div>`;
+  // 語言按鈕（加入、改名字頁面）：顯示「下一個語言」的名字，用該語言自己的寫法
+  const langBtn = () => `<button type="button" class="lang-chip" data-lang>🌐 ${esc(PG.i18n.info(PG.i18n.nextLang()).label)}</button>`;
+  const brandBar = (step, right) => `
+    <div class="brand-bar"><span class="brand">${t("common.brand")}</span>
+      <span class="brand-right">${step ? `<span class="steps-dots">${step}/2 <i class="on"></i><i class="${step >= 2 ? "on" : ""}"></i></span>` : ""}${right || ""}</span></div>`;
   function meBar(right) {
     const me = state.me;
     return `
       <div class="me-bar">
         <span class="avatar">${esc(me.avatar)}</span>
-        <div class="who"><div class="nm">${esc(me.name)}</div><div class="sub">房號 ${esc(state.room.code)}</div></div>
+        <div class="who"><div class="nm">${esc(me.name)}</div><div class="sub">${t("play.roomSub", { code: esc(state.room.code) })}</div></div>
         ${right || ""}
       </div>`;
   }
   const ptsPill = (v) => `<span class="pts" id="pts">${v}</span>`;
   const reactCard = (poke) => `
     <div class="card react">
-      <div class="lb">給大家一點聲音（會出現在大螢幕）</div>
-      <div class="row">${REACTS.map((e) => `<button type="button" data-react="${e}" aria-label="送出 ${e}">${e}</button>`).join("")}</div>
-      ${poke ? `<button type="button" class="btn small blue" data-poke>👆 戳一下大螢幕上的我</button>` : ""}
+      <div class="lb">${t("play.reactLabel")}</div>
+      <div class="row">${REACTS.map((e) => `<button type="button" data-react="${e}" aria-label="${esc(t("play.reactAria", { e }))}">${e}</button>`).join("")}</div>
+      ${poke ? `<button type="button" class="btn small blue" data-poke>${t("play.poke")}</button>` : ""}
     </div>`;
 
   // ---------- 訊息卡（被移出、別的裝置、房間不存在）----------
@@ -148,7 +150,7 @@
       const bad = code;
       code = "";
       store("pg:room", null);
-      return showMessage("🔍", "找不到這個房間", `房號 ${bad} 不存在，或房間已經關閉。請看大螢幕上的房號再試一次。`, "重新輸入房號", () => {
+      return showMessage("🔍", t("play.notFoundTitle"), t("play.notFoundDesc", { code: bad }), t("play.reenterCode"), () => {
         manualEntry = true;
         showRoomStep();
       });
@@ -161,18 +163,18 @@
     clearAnims();
     let val = "";
     app.innerHTML = `
-      ${brandBar(1)}
+      ${brandBar(1, langBtn())}
       <div class="ph-main">
-        <h2 class="h-title">輸入房號</h2>
-        <div class="muted" style="font-weight:700">大螢幕左上角的 4 個字母</div>
+        <h2 class="h-title">${t("play.enterCode")}</h2>
+        <div class="muted" style="font-weight:700">${t("play.codeHint")}</div>
         <div class="code-wrap" id="codeWrap">
           <div class="code-boxes" id="codeBoxes"></div>
-          <input class="code-input" id="codeInput" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="房號">
+          <input class="code-input" id="codeInput" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="${esc(t("common.room"))}">
         </div>
         <div class="error" id="roomErr"></div>
-        <p class="tip">💡 小提醒：直接用手機內建相機掃大螢幕的 QR Code，會自動帶入房號、跳過這一步。</p>
+        <p class="tip">${t("play.codeTip")}</p>
       </div>
-      <div class="ph-foot"><button class="btn big go" id="roomNext" disabled>下一步 →</button></div>`;
+      <div class="ph-foot"><button class="btn big go" id="roomNext" disabled>${t("play.next")}</button></div>`;
     const input = document.getElementById("codeInput");
     const boxes = document.getElementById("codeBoxes");
     const err = document.getElementById("roomErr");
@@ -195,7 +197,7 @@
       if (my !== checking) return;
       if (r.ok && r.exists) next.disabled = false;
       else {
-        err.textContent = r.ok ? `找不到房間 ${val}，請再確認一次` : r.error || "檢查失敗";
+        err.textContent = r.ok ? t("play.codeNotFound", { code: val }) : errText(r, "play.checkFail");
         fx.restart(boxes, "shake");
         fx.vibrate([60, 40, 60]);
       }
@@ -213,14 +215,14 @@
     clearAnims();
     const editing = joined && state;
     app.innerHTML = `
-      ${editing ? `<div class="brand-bar"><span class="brand">🎉 派對遊戲</span><span style="font-weight:900">改名字／頭像</span></div>` : brandBar(manualEntry ? 2 : 0)}
+      ${editing ? `<div class="brand-bar"><span class="brand">${t("common.brand")}</span><span class="brand-right"><span style="font-weight:900">${t("play.editProfile")}</span>${langBtn()}</span></div>` : brandBar(manualEntry ? 2 : 0, langBtn())}
       <form class="ph-main top" id="joinForm">
-        <div class="card room-line"><span>房號</span><span class="code">${esc(code)}</span><span class="ok">✓</span>
-          ${!manualEntry && !editing ? `<span class="muted" style="font-size:.85rem">已帶入</span>` : ""}
-          ${editing ? "" : `<button type="button" class="chg" id="chgRoom">改</button>`}</div>
-        <div><label class="field-lb" for="name">暱稱</label>
-          <input class="text-input" id="name" maxlength="12" placeholder="最多 12 個字" autocomplete="nickname" value="${esc(name)}"></div>
-        <div><div class="field-lb">頭像</div>
+        <div class="card room-line"><span>${t("common.room")}</span><span class="code">${esc(code)}</span><span class="ok">✓</span>
+          ${!manualEntry && !editing ? `<span class="muted" style="font-size:.85rem">${t("play.prefilled")}</span>` : ""}
+          ${editing ? "" : `<button type="button" class="chg" id="chgRoom">${t("play.change")}</button>`}</div>
+        <div><label class="field-lb" for="name">${t("play.nickname")}</label>
+          <input class="text-input" id="name" maxlength="12" placeholder="${esc(t("play.nickPh"))}" autocomplete="nickname" value="${esc(name)}"></div>
+        <div><div class="field-lb">${t("play.avatar")}</div>
           <div class="avatar-grid" id="avatarGrid">
             ${AVATARS.map((a) => `<button type="button" data-avatar="${a}" class="${a === avatar ? "active" : ""}">${a}</button>`).join("")}
           </div></div>
@@ -228,10 +230,10 @@
       </form>
       <div class="ph-foot">
         ${editing
-          ? `<div class="row"><button class="btn secondary" type="button" id="cancelEdit" style="flex:1">取消</button>
-              <button class="btn go" type="submit" form="joinForm" id="joinBtn" style="flex:2">儲存</button></div>`
-          : `<button class="btn big go" type="submit" form="joinForm" id="joinBtn">加入 ▶</button>
-             <div class="app-version" id="appVersion">${appVersion ? "版本 " + esc(appVersion) : ""}</div>`}
+          ? `<div class="row"><button class="btn secondary" type="button" id="cancelEdit" style="flex:1">${t("common.cancel")}</button>
+              <button class="btn go" type="submit" form="joinForm" id="joinBtn" style="flex:2">${t("common.save")}</button></div>`
+          : `<button class="btn big go" type="submit" form="joinForm" id="joinBtn">${t("play.joinBtn")}</button>
+             <div class="app-version" id="appVersion">${appVersion ? t("common.version", { v: esc(appVersion) }) : ""}</div>`}
       </div>`;
     const chg = document.getElementById("chgRoom");
     if (chg)
@@ -257,15 +259,15 @@
       const btn = document.getElementById("joinBtn");
       const n = document.getElementById("name").value.trim();
       if (!n) {
-        err.textContent = "請輸入暱稱";
+        err.textContent = t("play.needName");
         return fx.restart(document.getElementById("name"), "shake");
       }
       btn.disabled = true;
       err.textContent = "";
-      const r = await emit("player:join", { code, playerId, name: n, avatar });
+      const r = await emit("player:join", { code, playerId, name: n, avatar, lang: PG.lang });
       btn.disabled = false;
       if (!r.ok) {
-        err.textContent = r.error || "加入失敗";
+        err.textContent = errText(r, "play.joinFail");
         return fx.vibrate([60, 40, 60]);
       }
       code = r.code;
@@ -301,7 +303,7 @@
       if (lastKey !== "loading:" + g.id) {
         lastKey = "loading:" + g.id;
         clearAnims();
-        app.innerHTML = `${meBar()}<div class="ph-main"><div class="card stage-card wait-card"><div class="huge">⏳</div><div class="big-text">載入中…</div></div></div>`;
+        app.innerHTML = `${meBar()}<div class="ph-main"><div class="card stage-card wait-card"><div class="huge">⏳</div><div class="big-text">${t("common.loading")}</div></div></div>`;
         PG.loadGame(g.id, "play")
           .then(() => {
             lastKey = null;
@@ -333,25 +335,25 @@
   function lobbyView() {
     const lb = state.room.lobby || { step: 1 };
     const gm = lb.game;
-    const banner = state.room.screenConnected ? "" : `<div class="banner">📺 大螢幕暫時斷線中，馬上回來</div>`;
-    const players = (x) => (x.minPlayers || 1) + "–" + (x.maxPlayers || 30) + " 人";
+    const banner = state.room.screenConnected ? "" : `<div class="banner">${t("play.screenOff")}</div>`;
+    const players = (x) => t("common.playersRange", { min: x.minPlayers || 1, max: x.maxPlayers || 30 });
     const middle =
       lb.step === 2 && gm
-        ? `<div class="progress"><span class="live"></span>主持人正在選遊戲…</div>
+        ? `<div class="progress"><span class="live"></span>${t("play.hostPicking")}</div>
            <div class="card stage-card pick-card">
              <div class="ban" style="background:linear-gradient(135deg, ${esc((gm.color || [])[0] || "#ffe600")}, ${esc((gm.color || [])[1] || "#ff7a00")})">${esc(gm.icon)}</div>
-             <div><div class="t">${esc(gm.name)}</div>
-               <div class="s">${esc(gm.tag || "")} · ${players(gm)} · 約 ${gm.minutes || "?"} 分</div>
-               <div class="s">${esc(gm.description || "")}</div></div></div>
-           <div class="card wait-card" style="padding:14px"><div style="font-weight:800">看大螢幕，馬上開始！</div></div>
+             <div><div class="t">${esc(tOr(`game.${gm.id}.name`, gm.name))}</div>
+               <div class="s">${esc(tOr(`game.${gm.id}.tag`, gm.tag || ""))} · ${players(gm)} · ${t("common.aboutMin", { n: gm.minutes || "?" })}</div>
+               <div class="s">${esc(tOr(`game.${gm.id}.desc`, gm.description || ""))}</div></div></div>
+           <div class="card wait-card" style="padding:14px"><div style="font-weight:800">${t("play.watchScreen")}</div></div>
            ${reactCard(false)}`
-        : `<div class="progress"><span class="live"></span>集結中 · 已有 <b class="num" id="roomN">${state.room.counts.total}</b> 人</div>
+        : `<div class="progress"><span class="live"></span>${t("play.gathering", { n: `<b class="num" id="roomN">${state.room.counts.total}</b>` })}</div>
            <div class="card stage-card my-card">
-             <span class="sticker me-tag">這是你</span>
+             <span class="sticker me-tag">${t("play.thisIsYou")}</span>
              <div class="av">${esc(state.me.avatar)}</div>
              <div class="nm">${esc(state.me.name)}</div>
-             <div class="st"><span class="dot online"></span>在線 · 大螢幕看得到你</div>
-             <div class="stats"><div>總分<b id="myScore">${state.me.score}</b></div><div>名次<b id="myRank">${state.me.score ? state.me.rank : "–"}</b></div><div>房間<b><span id="roomN2">${state.room.counts.total}</span> 人</b></div></div>
+             <div class="st"><span class="dot online"></span>${t("play.onlineSeen")}</div>
+             <div class="stats"><div>${t("play.total")}<b id="myScore">${state.me.score}</b></div><div>${t("play.rank")}<b id="myRank">${state.me.score ? state.me.rank : "–"}</b></div><div>${t("play.roomLb")}<b><span id="roomN2">${state.room.counts.total}</span></b></div></div>
            </div>
            ${reactCard(true)}`;
     return `
@@ -359,8 +361,8 @@
       ${banner}
       <div class="ph-main stagger">${middle}</div>
       <div class="ph-foot"><div class="row">
-        <button class="btn small secondary" data-action="edit">✏️ 改名字／頭像</button>
-        <button class="btn small secondary" data-action="leave">離開房間</button>
+        <button class="btn small secondary" data-action="edit">✏️ ${t("play.editProfile")}</button>
+        <button class="btn small secondary" data-action="leave">${t("play.leaveRoom")}</button>
       </div></div>`;
   }
   let shownLobby = null; // 上次顯示的人數／總分，數字有變就跳動
@@ -383,21 +385,21 @@
 
   // ---- 搶答 ----
   function quizView(g, choice) {
-    const pausedHtml = g.paused ? `<div class="scrim"><div class="big">⏸ 暫停中</div><div class="muted">主持人按了暫停，等一下</div></div>` : "";
+    const pausedHtml = ctx.pausedHtml(g);
     const q = g.question || {};
-    const qTop = (timer) => `<div class="q-top"><span>第 ${g.qIndex + 1} / ${g.total} 題</span>${timer ? `<span class="timer" id="cd"></span>` : ""}</div>`;
+    const qTop = (timer) => `<div class="q-top"><span>${t("quiz.qOf", { n: g.qIndex + 1, total: g.total })}</span>${timer ? `<span class="timer" id="cd"></span>` : ""}</div>`;
     if (g.phase === "intro") {
       return `${meBar(ptsPill(g.sessionScore))}
         <div class="ph-main"><div class="card stage-card wait-card pop">
-          <div class="huge">⚡</div><div class="big-text">搶答即將開始！</div>
-          <div class="muted" style="font-weight:700">題目在大螢幕上<br>越快答對分數越高，答錯會扣分</div>
+          <div class="huge">⚡</div><div class="big-text">${t("quiz.introTitle")}</div>
+          <div class="muted" style="font-weight:700">${t("quiz.introDesc")}</div>
           <div class="countdown" id="cd"></div></div></div>${pausedHtml}`;
     }
     if (g.phase === "reading") {
       return `${meBar(ptsPill(g.sessionScore))}${qTop(false)}
         <div class="ph-main"><div class="card stage-card wait-card fade-up">
-          <div class="huge">👀</div><div class="big-text">看大螢幕的題目</div>
-          <div class="muted" style="font-weight:700">準備好，選項馬上出現！</div></div></div>${pausedHtml}`;
+          <div class="huge">👀</div><div class="big-text">${t("quiz.lookScreen")}</div>
+          <div class="muted" style="font-weight:700">${t("quiz.getReady")}</div></div></div>${pausedHtml}`;
     }
     if (g.phase === "open") {
       const done = choice != null;
@@ -406,7 +408,7 @@
           <span class="tag">${i === 0 ? "A" : "B"}</span>${esc(q.options[i])}</button>`;
       return `${meBar(ptsPill(g.sessionScore))}${qTop(true)}
         <div class="answer-area">${btn(0)}${btn(1)}</div>
-        <div class="status-line ${done ? "" : "muted"}">${done ? "✅ 已作答，等待公布…" : "只能按一次！"}</div>
+        <div class="status-line ${done ? "" : "muted"}">${done ? t("quiz.answered") : t("quiz.onlyOnce")}</div>
         ${pausedHtml}`;
     }
     if (g.phase === "reveal") {
@@ -414,21 +416,21 @@
       if (g.lateJoin) {
         return `${meBar(ptsPill(g.sessionScore))}${qTop(true)}
           <div class="ph-main"><div class="card stage-card wait-card pop">
-            <div class="huge">🏃</div><div class="big-text">遊戲進行中</div>
-            <div class="muted" style="font-weight:700">現在是搶答第 ${g.qIndex + 1} / ${g.total} 題<br><b style="color:var(--text)">下一題開始就能一起玩！</b></div></div></div>${pausedHtml}`;
+            <div class="huge">🏃</div><div class="big-text">${t("quiz.inProgress")}</div>
+            <div class="muted" style="font-weight:700">${t("quiz.lateNow", { n: g.qIndex + 1, total: g.total })}<br><b style="color:var(--text)">${t("quiz.lateNext")}</b></div></div></div>${pausedHtml}`;
       }
       const r = g.myResult || { missed: true };
       const card = r.missed
-        ? `<div class="result-card miss pop"><div class="mark">⏰</div><div class="big-text">沒有作答</div><div class="rt">這題 0 分</div></div>`
+        ? `<div class="result-card miss pop"><div class="mark">⏰</div><div class="big-text">${t("quiz.noAnswer")}</div><div class="rt">${t("quiz.zeroPts")}</div></div>`
         : `<div class="result-card ${r.correct ? "ok pop" : "bad shake"}">
             <div class="mark">${r.correct ? "✓" : "✕"}</div>
-            <div class="big-text">${r.correct ? "答對了！" : "答錯了"}</div>
+            <div class="big-text">${r.correct ? t("quiz.correct") : t("quiz.wrong")}</div>
             <div class="score" id="cardScore">${fx.sign(r.score)}</div>
-            <div class="rt">反應時間 ${fmtSec(r.reactionMs)}</div></div>`;
+            <div class="rt">${t("quiz.reaction", { t: fmtSec(r.reactionMs) })}</div></div>`;
       return `${meBar(ptsPill(g.sessionScore))}${qTop(true)}
         <div class="ph-main">${card}
-          <div class="answer-line">正確答案：<b>${esc(correctText)}</b></div>
-          <div class="rank-chip">第 <b class="num" id="rankNum">${g.sessionRank}</b> 名 <span id="rankArrow"></span><span class="muted" style="font-weight:700">/ ${g.playerCount} 人</span></div>
+          <div class="answer-line">${t("quiz.correctAnswer")}<b>${esc(correctText)}</b></div>
+          <div class="rank-chip">${t("common.rankN", { n: `<b class="num" id="rankNum">${g.sessionRank}</b>` })} <span id="rankArrow"></span><span class="muted" style="font-weight:700">/ ${t("common.people", { n: g.playerCount })}</span></div>
         </div>${pausedHtml}`;
     }
     if (g.phase === "final") {
@@ -440,16 +442,16 @@
       return `${meBar(ptsPill(g.sessionScore))}
         <div class="ph-main">
           <div class="huge pop" style="animation-delay:.3s">${medal}</div>
-          <div class="big-text">你是第 <b class="num">${g.sessionRank}</b> 名！</div>
+          <div class="big-text">${t("quiz.youRank", { n: `<b class="num">${g.sessionRank}</b>` })}</div>
           <div class="card podium-mini stagger">${rows
             .map(
               (p) => `<div class="${p.id === state.me.id ? "me" : ""}"><span class="md">${["🥇", "🥈", "🥉"][p.rank - 1] || p.rank}</span>
-                <span>${esc(p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === state.me.id ? "（你）" : ""}</span><span class="sc">${p.score}</span></div>`
+                <span>${esc(p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === state.me.id ? t("common.youTag") : ""}</span><span class="sc">${p.score}</span></div>`
             )
             .join("")}</div>
           ${reactCard(false)}
         </div>
-        <div class="ph-foot"><div class="muted" style="font-weight:700">等待主持人開始下一局…</div></div>`;
+        <div class="ph-foot"><div class="muted" style="font-weight:700">${t("quiz.waitNext")}</div></div>`;
     }
     return "";
   }
@@ -541,13 +543,20 @@
       render();
     },
     pausedHtml(g) {
-      return g.paused ? `<div class="scrim"><div class="big">⏸ 暫停中</div><div class="muted">主持人按了暫停，等一下</div></div>` : "";
+      return g.paused ? `<div class="scrim"><div class="big">${t("common.paused")}</div><div class="muted">${t("common.pausedDesc")}</div></div>` : "";
     },
   };
 
   // ---------- 按鈕 ----------
   let lastReact = 0;
   app.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-lang]")) {
+      // 換語言會重新整理：先把正在打的暱稱存起來
+      const nm = document.getElementById("name");
+      if (nm && nm.value.trim()) store("pg:name", nm.value.trim());
+      if (code) store("pg:room", code);
+      return PG.i18n.setLang(PG.i18n.nextLang());
+    }
     const mod = state && state.game ? PG.games[state.game.id + ":play"] : null;
     if (mod && mod.onClick && mod.onClick(e, ctx)) return;
     const ans = e.target.closest("[data-choice]");
@@ -591,10 +600,10 @@
     const wrap = document.createElement("div");
     wrap.className = "sheet-wrap";
     wrap.innerHTML = `<div class="sheet">
-      <div class="tt">確定離開房間？</div>
-      <div class="ds">離開後要重新輸入名字加入，分數不會保留。</div>
-      <button class="btn big danger" data-sheet="leave">離開</button>
-      <button class="btn secondary" data-sheet="stay">留下來</button></div>`;
+      <div class="tt">${t("play.leaveTitle")}</div>
+      <div class="ds">${t("play.leaveDesc")}</div>
+      <button class="btn big danger" data-sheet="leave">${t("play.leave")}</button>
+      <button class="btn secondary" data-sheet="stay">${t("play.stay")}</button></div>`;
     document.body.appendChild(wrap);
     wrap.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-sheet]");

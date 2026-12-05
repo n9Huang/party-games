@@ -68,7 +68,7 @@
   --r-lg: 32px;                 /* 方塊：大螢幕 32、手機 24（.phone 內覆寫） */
   --r-pill: 999px;
   /* 字型 */
-  --font: "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font: "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   --font-num: "Outfit", "Segoe UI", "PingFang TC", sans-serif;
   color-scheme: light;
 

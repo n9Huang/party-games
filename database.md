@@ -30,6 +30,7 @@
 | `socketId` | string \| null | 目前連線 ID；null = 斷線 |
 | `visible` | boolean | 手機畫面是否開著（Page Visibility） |
 | `joinedAt` | number (ms) | 加入時間，大廳依此排序 |
+| `lang` | string | null | 手機的介面語言（`"zh-TW"`／`"en"`），`player:join`／`player:resume` 帶來；不在清單內的值忽略。大螢幕據此決定第二語言小字 |
 
 **在線狀態**（計算出來的，不存）：`socketId` 為 null → `offline`；`visible` 為 false → `away`；否則 `online`。
 
@@ -111,7 +112,9 @@
 |---|---|---|
 | `screen:create` | （無） | `{ ok, code, hostKey }` |
 | `screen:resume` | `{ code, hostKey }` | `{ ok, code }` |
-| `screen:cmd` | `{ cmd, payload }` | `{ ok, error? }` |
+| `screen:cmd` | `{ cmd, payload }` | `{ ok, error?, errorKey?, vars? }` |
+
+**錯誤回覆（全部事件通用）**：`{ ok:false, error, errorKey?, vars? }`。`errorKey` 是語言檔的 key（例：`err.roomFull`，`vars:{ max }`），前端用 `PG.errText(r)` 翻譯；`error` 是繁中備援。伺服器丟錯一律用 `server/errors.js` 的 `new GameError(key, 繁中訊息, vars)`。
 
 `screen:cmd` 的 `cmd`：
 | cmd | payload | 說明 |
@@ -127,8 +130,8 @@
 ### 手機 → 伺服器
 | 事件 | 參數 | 回覆 |
 |---|---|---|
-| `player:join` | `{ code, playerId, name, avatar }` | `{ ok, code }` 或 `{ ok:false, error }` |
-| `player:resume` | `{ code, playerId }` | `{ ok, code }` |
+| `player:join` | `{ code, playerId, name, avatar, lang }` | `{ ok, code }` 或錯誤回覆 |
+| `player:resume` | `{ code, playerId, lang }` | `{ ok, code }` |
 | `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }`；賓果見「三之二」 |
 | `player:leave` | （無） | `{ ok }` |
 | `presence` | `{ visible }` | （不回覆） |
@@ -144,9 +147,9 @@
 ### 伺服器 → 客戶端
 | 事件 | 內容 |
 |---|---|
-| `state` | 大螢幕：`{ role:"screen", serverNow, theme, room:{ code, voice, players[], counts }, game: screenView() }`（`room.lobby` = `{ step, gameId }`）<br>手機：`{ role:"player", serverNow, theme, room:{ code, counts, screenConnected, lobby:{ step, game:{ id, name, icon, tag, description, minPlayers, maxPlayers, minutes, color } } }, me:{ id, name, avatar, score, rank }, game: playerView(id) }`<br>`theme`：`"light"`／`"dark"`，畫面主題。遊戲 `meta.theme` 有宣告就用它（大螢幕＋手機都一樣）；沒有遊戲或沒宣告時，大螢幕 `dark`、手機 `light`。前端 `common.js` 收到就切 `<html data-theme>` |
-| `kicked` | `{ message }` 被移出房間 |
-| `replaced` | `{ message }` 同一個大螢幕／玩家在別的裝置或分頁開啟 |
+| `state` | 大螢幕：`{ role:"screen", serverNow, theme, room:{ code, voice, players[], counts, langs[] }, game: screenView() }`（`room.lobby` = `{ step, gameId }`；`room.langs` = 在線玩家用的語言，不重複；`players[]` 每人多 `lang`）<br>手機：`{ role:"player", serverNow, theme, room:{ code, counts, screenConnected, lobby:{ step, game:{ id, name, icon, tag, description, minPlayers, maxPlayers, minutes, color } } }, me:{ id, name, avatar, score, rank }, game: playerView(id) }`<br>`theme`：`"light"`／`"dark"`，畫面主題。遊戲 `meta.theme` 有宣告就用它（大螢幕＋手機都一樣）；沒有遊戲或沒宣告時，大螢幕 `dark`、手機 `light`。前端 `common.js` 收到就切 `<html data-theme>` |
+| `kicked` | `{ messageKey, message }` 被移出房間（`messageKey` 給前端翻譯，`message` 繁中備援） |
+| `replaced` | `{ messageKey, message }` 同一個大螢幕／玩家在別的裝置或分頁開啟 |
 | `react` | 只送大螢幕：`{ kind:"emoji", emoji, playerId, avatar }` 或 `{ kind:"poke", playerId, avatar }` |
 
 ## 五、瀏覽器 localStorage
@@ -159,6 +162,18 @@
 | `pg:host:<房號>` | 大螢幕 | 該房間的 hostKey |
 | `pg:screen:game` | 大螢幕 | 上次選的遊戲 |
 | `pg:debug` | 全部 | `"1"` = 除錯面板開啟 |
+| `pg:lang` | 全部 | 介面語言（`"zh-TW"`／`"en"`）；沒有就照瀏覽器語言（中文 → 繁中，其他 → 英文）。同一個網址的大螢幕和手機共用（同一台裝置開兩種才會互相影響） |
+
+## 五之一、語言檔（`public/i18n/`）
+
+| 檔案 | 內容 |
+|---|---|
+| `zh-TW.json` | 核心（首頁、大廳、手機、大螢幕、搶答、錯誤 `err.*`、訊息 `msg.*`、遊戲資訊 `game.<id>.name／desc／tag／opt.<key>[.<value>]`）。**基準語言**，程式用到的 key 一定要在這裡（`npm test` 檢查） |
+| `en.json` | 核心的英文（AI 初稿，待母語者抽查） |
+| `<遊戲>.zh-TW.json`／`<遊戲>.en.json` | 遊戲自己的文字（例：`bingo.*`、功能牌 `bingo.card.<kind>.name／desc`），跟遊戲模組一起「用到才載入」 |
+
+格式：一層的 `{ "key": "文字" }`；`{變數}` 用整句模板（各語言語序不同，不要拼字串）；可以有簡單 HTML（`<br>`、`<b>`）。英文單數另外寫 `key.one`（`vars.n === 1` 時用）。缺翻譯會用繁中、console 警告一次。
+伺服器 `meta` 的中文名稱、說明保留當備援；前端用 `PG.tOr("game.<id>.name", 伺服器的字)`。玩家已離開時，伺服器在名單項目加 `left: true`（前端顯示「（已離開）」的翻譯）。
 
 ## 六、題庫檔
 

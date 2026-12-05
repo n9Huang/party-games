@@ -512,7 +512,7 @@ class BingoGame {
   }
   who(pid) {
     const p = this.room.getPlayer(pid);
-    return p ? { id: p.id, name: p.name, avatar: p.avatar } : { id: pid, name: "（已離開）", avatar: "👻" };
+    return p ? { id: p.id, name: p.name, avatar: p.avatar } : { id: pid, name: "（已離開）", avatar: "👻", left: true };
   }
   common() {
     return {

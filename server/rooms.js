@@ -2,6 +2,8 @@
 // 遊戲本身的邏輯放在 games/ 底下，房間只負責「人」和「連線」。
 const crypto = require("crypto");
 const { createGame, hasGame, gameMeta, listGames } = require("./games");
+const { GameError, errorPayload } = require("./errors");
+const LANGS = ["zh-TW", "en"]; // 跟 public/js/i18n.js 的 LANGS 一致
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // 去掉 I、O，避免跟 1、0 搞混
 const MAX_PLAYERS = 30;
@@ -11,6 +13,8 @@ const RTT_INTERVAL_MS = 4000;
 const REACT_EMOJIS = ["👏", "😂", "🔥", "❤️", "🎉", "😱"];
 const REACT_GAP_MS = 600; // 表情：每人 0.6 秒最多 1 個
 const POKE_GAP_MS = 2000; // 戳一下：每人 2 秒 1 次
+
+const cleanLang = (x) => (LANGS.includes(x) ? x : null);
 
 class Room {
   constructor(manager, code) {
@@ -58,7 +62,13 @@ class Room {
     return c;
   }
   publicPlayer(p) {
-    return { id: p.id, name: p.name, avatar: p.avatar, status: this.statusOf(p), score: p.score };
+    return { id: p.id, name: p.name, avatar: p.avatar, status: this.statusOf(p), score: p.score, lang: p.lang };
+  }
+  // 房間裡玩家用的語言（大螢幕據此決定要不要顯示第二語言小字）
+  langs() {
+    const set = new Set();
+    for (const p of this.players.values()) if (p.socketId && p.lang) set.add(p.lang);
+    return [...set];
   }
   rankOf(id) {
     const sorted = [...this.players.values()].sort((a, b) => b.score - a.score);
@@ -129,6 +139,7 @@ class Room {
           lobby: this.lobby,
           players: players.map((p) => this.publicPlayer(p)),
           counts,
+          langs: this.langs(),
         },
         game: this.game ? this.game.screenView() : null,
       });
@@ -148,12 +159,12 @@ class Room {
 
   // ---- 遊戲 ----
   startGame(gameId, options) {
-    if (this.game) throw new Error("已經有遊戲在進行中");
-    if (!hasGame(gameId)) throw new Error("沒有這個遊戲");
+    if (this.game) throw new GameError("err.gameRunning", "已經有遊戲在進行中");
+    if (!hasGame(gameId)) throw new GameError("err.noSuchGame", "沒有這個遊戲");
     const active = this.activePlayerIds().length;
-    if (active === 0) throw new Error("還沒有玩家加入");
+    if (active === 0) throw new GameError("err.noPlayers", "還沒有玩家加入");
     const min = gameMeta(gameId).minPlayers || 1; // 伺服器把關，不只靠大螢幕停用按鈕
-    if (active < min) throw new Error(`這款遊戲至少要 ${min} 人`);
+    if (active < min) throw new GameError("err.minPlayers", `這款遊戲至少要 ${min} 人`, { min });
     this.lobby.gameId = gameId;
     this.game = createGame(gameId, this, options || {});
     this.game.start();
@@ -185,7 +196,7 @@ class RoomManager {
       for (let j = 0; j < 4; j++) code += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)];
       if (!this.rooms.has(code)) return code;
     }
-    throw new Error("房間太多了");
+    throw new GameError("err.tooManyRooms", "房間太多了");
   }
   get(code) {
     return this.rooms.get(String(code || "").toUpperCase().trim()) || null;
@@ -225,14 +236,14 @@ class RoomManager {
     socket.on("debug:ping", (ack) => typeof ack === "function" && ack(Date.now()));
 
     const reply = (ack, payload) => typeof ack === "function" && ack(payload);
-    const fail = (ack, e) => reply(ack, { ok: false, error: e.message || String(e) });
+    const fail = (ack, e) => reply(ack, errorPayload(e));
     const roomOf = () => (socket.data.code ? this.rooms.get(socket.data.code) : null);
 
     // ---------- 大螢幕 ----------
     const bindScreen = (room) => {
       if (room.screenSocketId && room.screenSocketId !== socket.id) {
         // 同一個房間在別的裝置/分頁重新打開大螢幕：舊的讓位
-        this.io.to(room.screenSocketId).emit("replaced", { message: "大螢幕已在其他裝置開啟" });
+        this.io.to(room.screenSocketId).emit("replaced", { messageKey: "msg.screenReplaced", message: "大螢幕已在其他裝置開啟" });
       }
       room.screenSocketId = socket.id;
       socket.data.role = "screen";
@@ -254,7 +265,7 @@ class RoomManager {
 
     socket.on("screen:resume", (data, ack) => {
       const room = this.get(data && data.code);
-      if (!room || room.hostKey !== (data && data.hostKey)) return reply(ack, { ok: false, error: "房間已不存在" });
+      if (!room || room.hostKey !== (data && data.hostKey)) return reply(ack, errorPayload(new GameError("err.roomGone", "房間已不存在")));
       bindScreen(room);
       reply(ack, { ok: true, code: room.code });
     });
@@ -262,20 +273,20 @@ class RoomManager {
     socket.on("screen:cmd", (data, ack) => {
       const room = roomOf();
       if (!room || socket.data.role !== "screen" || room.screenSocketId !== socket.id) {
-        return fail(ack, new Error("你不是這個房間的大螢幕"));
+        return fail(ack, new GameError("err.notScreen", "你不是這個房間的大螢幕"));
       }
       const { cmd, payload } = data || {};
       try {
         if (cmd === "start") room.startGame(payload && payload.gameId, payload && payload.options);
         else if (cmd === "end") room.endGame();
         else if (cmd === "game") {
-          if (!room.game) throw new Error("目前沒有遊戲");
+          if (!room.game) throw new GameError("err.noGame", "目前沒有遊戲");
           room.game.onHostAction(payload && payload.type, (payload && payload.data) || {});
         } else if (cmd === "voice") room.voice = !!(payload && payload.on);
         else if (cmd === "kick") {
           const p = room.getPlayer(payload && payload.playerId);
           if (p) {
-            if (p.socketId) this.io.to(p.socketId).emit("kicked", { message: "你已被主持人移出房間" });
+            if (p.socketId) this.io.to(p.socketId).emit("kicked", { messageKey: "msg.kicked", message: "你已被主持人移出房間" });
             room.players.delete(p.id);
             if (room.game && room.game.onPlayerRemoved) room.game.onPlayerRemoved(p.id);
           }
@@ -286,7 +297,7 @@ class RoomManager {
           if (gid && listGames().some((g) => g.id === gid)) room.lobby.gameId = gid;
         } else if (cmd === "resetScores") {
           for (const p of room.players.values()) p.score = 0;
-        } else throw new Error("未知的指令");
+        } else throw new GameError("err.unknownCmd", "未知的指令");
         room.requestSync();
         reply(ack, { ok: true });
       } catch (e) {
@@ -300,7 +311,7 @@ class RoomManager {
         // 同一個人在別的分頁/裝置重新開：舊的那個踢掉，避免同一人兩條連線
         const old = this.io.sockets.sockets.get(p.socketId);
         if (old) {
-          old.emit("replaced", { message: "你已在其他分頁或裝置開啟遊戲" });
+          old.emit("replaced", { messageKey: "msg.playerReplaced", message: "你已在其他分頁或裝置開啟遊戲" });
           old.data.code = null;
           old.data.playerId = null;
         }
@@ -318,7 +329,8 @@ class RoomManager {
     socket.on("player:resume", (data, ack) => {
       const room = this.get(data && data.code);
       const p = room && room.getPlayer(data && data.playerId);
-      if (!room || !p) return reply(ack, { ok: false, error: "需要重新加入" });
+      if (!room || !p) return reply(ack, errorPayload(new GameError("err.needRejoin", "需要重新加入")));
+      p.lang = cleanLang(data.lang) || p.lang;
       bindPlayer(room, p);
       reply(ack, { ok: true, code: room.code });
     });
@@ -326,25 +338,26 @@ class RoomManager {
     socket.on("player:join", (data, ack) => {
       try {
         const room = this.get(data && data.code);
-        if (!room) throw new Error("找不到這個房間，請確認房號");
+        if (!room) throw new GameError("err.roomNotFound", "找不到這個房間，請確認房號");
         const playerId = String((data && data.playerId) || "");
-        if (!/^[A-Za-z0-9_-]{8,64}$/.test(playerId)) throw new Error("玩家識別碼錯誤，請重新整理頁面");
+        if (!/^[A-Za-z0-9_-]{8,64}$/.test(playerId)) throw new GameError("err.badPlayerId", "玩家識別碼錯誤，請重新整理頁面");
         const name = String((data && data.name) || "").trim().replace(/\s+/g, " ").slice(0, 12);
-        if (!name) throw new Error("請輸入暱稱");
+        if (!name) throw new GameError("err.needName", "請輸入暱稱");
         const avatar = String((data && data.avatar) || "🙂").slice(0, 8);
 
         let p = room.getPlayer(playerId);
         const dup = [...room.players.values()].find(
           (o) => o.id !== playerId && o.name.toLowerCase() === name.toLowerCase()
         );
-        if (dup) throw new Error("這個暱稱已經有人用了，換一個吧");
+        if (dup) throw new GameError("err.nameTaken", "這個暱稱已經有人用了，換一個吧");
         if (!p) {
-          if (room.players.size >= MAX_PLAYERS) throw new Error(`房間已滿（最多 ${MAX_PLAYERS} 人）`);
-          p = { id: playerId, name, avatar, score: 0, socketId: null, visible: true, joinedAt: Date.now() };
+          if (room.players.size >= MAX_PLAYERS) throw new GameError("err.roomFull", `房間已滿（最多 ${MAX_PLAYERS} 人）`, { max: MAX_PLAYERS });
+          p = { id: playerId, name, avatar, score: 0, socketId: null, visible: true, joinedAt: Date.now(), lang: cleanLang(data.lang) };
           room.players.set(playerId, p);
         } else {
           p.name = name;
           p.avatar = avatar;
+          p.lang = cleanLang(data.lang) || p.lang;
         }
         bindPlayer(room, p);
         reply(ack, { ok: true, code: room.code });
