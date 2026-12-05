@@ -151,17 +151,32 @@
     .ans-avatars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 1.2vh; min-height: 3em; }
     .ans-avatars .avatar { animation: pop .3s ease-out both; }
     .explain { text-align: center; font-size: clamp(1.1rem, 2.8vh, 1.7rem); background: var(--note-bg); border-radius: var(--r-md); padding: .5em 1em; }
-    .reveal-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
-    .reveal-body .card { overflow: hidden; display: flex; flex-direction: column; padding: 14px 18px; }
-    .reveal-body h3 { margin: 0 0 10px; }
-    .res-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; align-content: start; overflow: hidden; }
-    .res-row, .board-row { text-align: left; display: flex; align-items: center; gap: 10px; font-size: clamp(.95rem, 2.2vh, 1.25rem); animation: fadeUp .35s ease-out both; }
-    .res-row .avatar, .board-row .avatar { font-size: 1.1rem; }
+    /* 公布：A 這一題 → B 總分排名，兩段疊在同一格，用 data-show 左右滑動切換 */
+    .rv { flex: 1; min-height: 0; display: grid; grid-template: 1fr / 1fr; overflow: hidden; }
+    .rv-pane { grid-area: 1 / 1; min-height: 0; display: flex; flex-direction: column; gap: 2vh; transition: transform .4s cubic-bezier(.3,.8,.3,1), opacity .4s, visibility .4s; }
+    .rv[data-show="a"] .rv-b { transform: translateX(60%); opacity: 0; visibility: hidden; }
+    .rv[data-show="b"] .rv-a { transform: translateX(-60%); opacity: 0; visibility: hidden; }
+    .rv.no-tr .rv-pane { transition: none; }
+    .rv-a .q-lead.small { font-size: clamp(1.3rem, 3.8vh, 2.6rem); }
+    .rv-a .options.small .opt { min-height: 8vh; font-size: clamp(1.2rem, 3.6vh, 2.4rem); }
+    .rv-a .explain { padding: .3em 1em; }
+    .rv-title { font-size: clamp(1.4rem, 4vh, 2.4rem); font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rv-title .muted { font-size: .6em; font-weight: 700; }
+    .rv-card { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 22px; }
+    .rv-card h3 { margin: 0 0 6px; }
+    .scroller { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+    .scroller::-webkit-scrollbar { display: none; }
+    .res-list { display: grid; gap: 6px 40px; align-content: start; }
+    .res-list.cols2 { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); }
+    .res-row, .board-row { text-align: left; display: flex; align-items: center; gap: 12px; font-size: clamp(1.05rem, 2.8vh, 1.6rem); animation: fadeUp .35s ease-out both; }
+    .res-row .avatar, .board-row .avatar { font-size: 1em; width: 1.75em; height: 1.75em; }
     .res-row .nm, .board-row .nm { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .res-row .tm { color: var(--muted); font-size: .9em; }
+    .res-row .tm { color: var(--muted); font-size: .9em; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
     .res-row .sc, .board-row .sc { min-width: 3.6em; text-align: right; font-family: var(--font-num); font-weight: 900; font-variant-numeric: tabular-nums; }
-    .board-row .rk { width: 1.8em; font-family: var(--font-num); font-weight: 900; color: var(--muted); }
-    .missing { margin-top: auto; padding-top: 8px; color: var(--muted); font-size: .95rem; }
+    .res-row .rk, .board-row .rk { width: 1.8em; font-family: var(--font-num); font-weight: 900; color: var(--muted); }
+    .res-row.none { color: var(--muted); }
+    .res-row.none .nm { font-weight: 500; }
+    .rv-b .board, .res-list:not(.cols2) { max-width: 1000px; margin: 0 auto; width: 100%; }
 
     .podium { display: flex; align-items: flex-end; justify-content: center; gap: 3vw; margin-top: 2vh; }
     .pod { display: flex; flex-direction: column; align-items: center; gap: 8px; width: clamp(140px, 18vw, 240px); }
@@ -231,7 +246,7 @@
       body { overflow: auto; }
       .screen { height: auto; min-height: 100vh; }
       #main { overflow: visible; }
-      .reveal-body { grid-template-columns: 1fr; }
+      .res-list.cols2 { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
       .tb-counts { display: none; }
       .topbar { grid-template-columns: 1fr auto; }
       .tb-steps { display: none; }

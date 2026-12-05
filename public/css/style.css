@@ -258,6 +258,8 @@ button, input { font: inherit; color: inherit; }
 .confetti i { position: absolute; top: -14px; width: 9px; height: 13px; border-radius: 2px; animation: fall 1.6s cubic-bezier(.25,.6,.4,1) forwards; }
 @keyframes fall { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .9; } }
 /* 提示文字：刻意「平」的（沒有方塊、陰影、外框），才不會被當成按鈕 */
+/* ⚡最快：這題答對最快的人（共用標記，之後手機結果卡、最快手獎也用它） */
+.badge-fast { display: inline-flex; align-items: center; padding: .1em .55em; border-radius: 999px; background: var(--gold); color: var(--accent-ink); border: 2px solid var(--edge); box-shadow: var(--pop-1); font-size: .72em; font-weight: 900; vertical-align: middle; white-space: nowrap; animation: pop .4s ease-out .5s both; }
 .tip { margin: 0; padding: 0 8px; font-size: .88rem; line-height: 1.55; color: var(--muted); font-weight: 700; }
 /* 系統開「減少動態效果」：動畫縮到幾乎 0，數字直接到位（countUp 也會略過） */
 @media (prefers-reduced-motion: reduce) {

@@ -44,7 +44,7 @@
 | `qIndex` | 目前第幾題（0 起算） |
 | `current` | `{ lead, options: [A, B], correct: 0或1, explanation }`，正確答案隨機放 A 或 B |
 | `answers` | Map<playerId, { choice, reactionMs }>，每題每人一筆 |
-| `results` | 公布時算好的成績列表 |
+| `results` | 公布時算好的成績列表，排序：答對（反應時間快 → 慢）→ 答錯（快 → 慢）；未作答不在列表裡 |
 | `sessionScores` | Map<playerId, number>，本局分數 |
 | `openAt` | 開放作答的伺服器時間（暫停會往後推） |
 | `answerMs` | 作答時間 |

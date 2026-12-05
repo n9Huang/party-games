@@ -162,7 +162,8 @@ class QuizGame {
         score,
       });
     }
-    results.sort((a, b) => b.score - a.score);
+    // 排序：答對（快 → 慢）→ 答錯（快 → 慢）；未作答由畫面接在最後
+    results.sort((a, b) => b.correct - a.correct || a.reactionMs - b.reactionMs);
     this.results = results;
     this.phase = "reveal";
     const isLast = this.qIndex >= this.questions.length - 1;

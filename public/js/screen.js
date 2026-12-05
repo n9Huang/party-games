@@ -198,6 +198,7 @@
     if (key !== lastKey) {
       lastKey = key;
       clearAnims();
+      rv = null;
       main.innerHTML = g ? quizHtml(g) : lobbyStep === 1 ? lobbyStage1Html() : lobbyStage2Html();
       if (g) quizEnter(g);
     }
@@ -430,42 +431,55 @@
       const answered = new Set(results.map((r) => r.id));
       const missing = state.room.players.filter((p) => !answered.has(p.id));
       const isLast = g.qIndex >= g.total - 1;
+      // A 段列表：答對（快→慢）→ 答錯（快→慢）→ 未作答；伺服器已排好前兩組
+      const rows = [
+        ...results.map((r, i) => {
+          const fast = i === 0 && r.correct;
+          return `<div class="res-row ${r.correct ? "ok" : "ng"}" style="animation-delay:${Math.min(i * 0.08, 1.6)}s">
+            <span class="rk">${i + 1}</span><span class="avatar">${esc(r.avatar)}</span>
+            <span class="nm">${r.correct ? "✅" : "❌"} ${esc(r.name)}${fast ? ` <span class="badge-fast">⚡最快</span>` : ""}</span>
+            <span class="tm">${fmtSec(r.reactionMs)}</span>
+            <span class="sc ${r.score >= 0 ? "score-pos" : "score-neg"}" data-score="${r.score}">${fmtScore(r.score)}</span></div>`;
+        }),
+        ...missing.map(
+          (p, j) => `<div class="res-row none" style="animation-delay:${Math.min((results.length + j) * 0.08, 1.6)}s">
+            <span class="rk">–</span><span class="avatar">${esc(p.avatar)}</span>
+            <span class="nm">⏰ ${esc(p.name)}</span><span class="tm">未作答</span><span class="sc">0</span></div>`
+        ),
+      ];
+      const half = Math.ceil(rows.length / 2);
       return `
-        <section class="stage">
+        <section class="stage reveal-stage">
           <div class="q-row">${meta}<div class="q-meta">${isLast ? "公布最終排名" : "下一題"}：<span id="cd"></span> 秒</div></div>
-          <div class="q-lead small">${esc(q.lead)}</div>
-          <div class="options small">
-            ${[0, 1]
-              .map(
-                (i) => `<div class="opt ${i === 0 ? "a" : "b"} ${q.correct === i ? "correct" : "wrong"}">
-                  <span class="tag">${i === 0 ? "A" : "B"}</span>${q.correct === i ? "✅ " : ""}${esc(q.options[i])}
-                  <span class="cnt">${i === 0 ? countA : countB} 人</span></div>`
-              )
-              .join("")}
-          </div>
-          ${q.explanation ? `<div class="explain">💡 ${esc(q.explanation)}</div>` : ""}
-          <div class="reveal-body">
-            <div class="card">
-              <h3>這題成績</h3>
-              <div class="res-list">
-                ${
-                  results.length
-                    ? results
-                        .map(
-                          (r, i) => `<div class="res-row" style="animation-delay:${i * 0.05}s">
-                    <span class="avatar">${esc(r.avatar)}</span><span class="nm">${r.correct ? "✅" : "❌"} ${esc(r.name)}</span>
-                    <span class="tm">${fmtSec(r.reactionMs)}</span>
-                    <span class="sc ${r.score >= 0 ? "score-pos" : "score-neg"}">${fmtScore(r.score)}</span></div>`
-                        )
-                        .join("")
-                    : `<div class="muted">沒有人作答</div>`
-                }
+          <div class="rv" id="rv" data-show="a">
+            <div class="rv-pane rv-a">
+              <div class="q-lead small">${esc(q.lead)}</div>
+              <div class="options small">
+                ${[0, 1]
+                  .map(
+                    (i) => `<div class="opt ${i === 0 ? "a" : "b"} ${q.correct === i ? "correct" : "wrong"}">
+                      <span class="tag">${i === 0 ? "A" : "B"}</span>${q.correct === i ? "✅ " : ""}${esc(q.options[i])}
+                      <span class="cnt">${i === 0 ? countA : countB} 人</span></div>`
+                  )
+                  .join("")}
               </div>
-              ${missing.length ? `<div class="missing">⏰ 未作答：${missing.map((p) => esc(p.name)).join("、")}</div>` : ""}
+              ${q.explanation ? `<div class="explain">💡 ${esc(q.explanation)}</div>` : ""}
+              <div class="card rv-card">
+                <h3>這題成績</h3>
+                <div class="scroller" id="scrollA">
+                  ${
+                    rows.length
+                      ? `<div class="res-list ${rows.length > 8 ? "cols2" : ""}" style="--rows:${half}">${rows.join("")}</div>`
+                      : `<div class="muted">沒有人作答</div>`
+                  }
+                </div>
+              </div>
             </div>
-            <div class="card">
-              <h3>本局排名</h3>
-              <div class="board" id="board">${boardRows(g.leaderboard, 8)}</div>
+            <div class="rv-pane rv-b">
+              <div class="rv-title">📊 總分排名 <span class="muted">· ${esc(q.lead)}</span></div>
+              <div class="card rv-card">
+                <div class="scroller" id="scrollB"><div class="board" id="board">${boardRows(g.leaderboard)}</div></div>
+              </div>
             </div>
           </div>
         </section>`;
@@ -505,14 +519,13 @@
     if (!fresh) {
       const sec = main.querySelector(".stage");
       if (sec && (g.phase === "reveal" || g.phase === "final")) sec.classList.add("still"); // 重連：直接顯示結果
-      if (g.phase === "reveal") boardArrows(g, false);
-      return;
     }
+    if (g.phase === "reveal") return revealEnter(g, fresh);
+    if (!fresh) return;
     if (g.phase === "intro") {
       const cd = document.getElementById("cd");
       if (cd) new MutationObserver(() => fx.restart(cd, "tick")).observe(cd, { childList: true, characterData: true, subtree: true });
     }
-    if (g.phase === "reveal") revealBoardAnim(g);
     if (g.phase === "final") {
       main.querySelectorAll(".pod-sc").forEach((el) => {
         const d = parseFloat(getComputedStyle(el.parentElement).getPropertyValue("--d")) || 0;
@@ -524,12 +537,77 @@
     }
   }
 
+  // ----- 公布分兩段：A 這一題（剩餘 > 6 秒）→ B 總分排名 -----
+  // 段落看「伺服器剩餘時間」：暫停就停在當下那段；重整／重連直接顯示該段結果、不重播、不自動捲
+  const RV_B_AT = 6000; // 剩餘 ≤ 6 秒切到 B 段
+  let rv = null; // { q, fresh, show, liveB, user:{scrollA,scrollB} }
+  function revealEnter(g, fresh) {
+    rv = { q: g.qIndex, fresh, show: null, liveB: false, user: {} };
+    ["scrollA", "scrollB"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const stop = () => (rv.user[id] = true); // 主持人自己用手指捲 → 不再自動捲
+      ["pointerdown", "wheel", "touchstart"].forEach((ev) => el.addEventListener(ev, stop, { passive: true }));
+    });
+    revealFrame(true);
+  }
+  function revealRemain(g) {
+    return g.paused ? g.pausedRemaining || 0 : Math.max(0, (g.timerDue || 0) - PG.serverNow());
+  }
+  // 剩餘時間從 from 減到 to 的期間，等速捲到最底（超出畫面才捲）
+  function autoScroll(id, remain, from, to) {
+    const el = document.getElementById(id);
+    if (!el || rv.user[id]) return;
+    const max = el.scrollHeight - el.clientHeight;
+    if (max <= 0) return;
+    el.scrollTop = max * Math.min(1, Math.max(0, (from - remain) / (from - to)));
+  }
+  function revealFrame(once) {
+    if (!once) requestAnimationFrame(() => revealFrame());
+    const g = state && state.game;
+    const box = document.getElementById("rv");
+    if (!rv || !box || !g || g.phase !== "reveal" || g.qIndex !== rv.q) return;
+    const remain = revealRemain(g);
+    const want = remain > RV_B_AT ? "a" : "b";
+    if (rv.show !== want) {
+      const first = rv.show === null;
+      rv.show = want;
+      if (first) {
+        box.classList.add("no-tr"); // 第一次直接定位，不滑
+        requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove("no-tr")));
+      }
+      box.dataset.show = want;
+      if (want === "a" && rv.fresh) revealRowsAnim();
+      if (want === "b") {
+        if (!first) {
+          // 看著它從 A 切過來：播加分＋名次移動（重連後才切過來也播）
+          main.querySelector(".stage").classList.remove("still");
+          rv.liveB = true;
+          revealBoardAnim(g);
+        } else boardArrows(g, false);
+      }
+    }
+    if (rv.fresh) autoScroll("scrollA", remain, 8500, RV_B_AT + 400); // A 段第 1.5 秒起捲
+    if (rv.liveB) autoScroll("scrollB", remain, RV_B_AT - 2600, 400); // B 段第 2.6 秒起捲，結束前 0.4 秒捲完
+  }
+  requestAnimationFrame(() => revealFrame());
+  // A 段：每列依序彈出，得分從 0 跳到該分
+  function revealRowsAnim() {
+    main.querySelectorAll(".res-row .sc[data-score]").forEach((sc) => {
+      const row = sc.closest(".res-row");
+      const d = parseFloat(row.style.animationDelay) || 0;
+      const to = Number(sc.dataset.score);
+      sc.textContent = 0;
+      later(() => fx.countUp(sc, 0, to, 600, fmtScore), d * 1000 + 200);
+    });
+  }
+
   // 本局排名：先照「上一題名次」排、顯示舊分數 → 分數跳動＋飛字 → 滑到新名次＋↑↓
   function revealBoardAnim(g) {
     const board = document.getElementById("board");
     const lb = g.leaderboard || [];
     if (!board || !lb.length) return;
-    const MAX = 8;
+    const MAX = Infinity; // 全部的人（放不下由 autoScroll 往上捲）
     const byId = new Map(lb.map((r) => [r.id, r]));
     const old = lb.filter((r) => r.prevRank && r.prevRank <= MAX).sort((a, b) => a.prevRank - b.prevRank);
     board.innerHTML = boardRows(
@@ -548,7 +626,7 @@
         sc.classList.toggle("score-neg", r.score < 0);
         sc.classList.toggle("score-pos", r.score >= 0);
       });
-    }, 300);
+    }, 500); // 等 B 段滑進來（0.4 秒）
     later(() => {
       fx.flip(board, () => {
         const want = lb.slice(0, MAX);
@@ -556,7 +634,7 @@
         want.forEach((r) => {
           let el = rows.get(r.id);
           if (!el) {
-            // 從第 9 名以外爬進來的人：沒有舊位置，從下方淡入
+            // 這局新加入的人：沒有舊位置，從下方淡入
             const tmp = document.createElement("div");
             tmp.innerHTML = boardRows([r], 1);
             el = tmp.firstElementChild;
@@ -565,11 +643,11 @@
           board.appendChild(el);
           rows.delete(r.id);
         });
-        rows.forEach((el) => el.remove()); // 掉出前 8 名的
+        rows.forEach((el) => el.remove()); // 已經不在排名裡的
         [...board.children].forEach((el, i) => (el.querySelector(".rk").textContent = i + 1));
       });
       boardArrows(g, true);
-    }, 1200);
+    }, 1400);
   }
   function boardArrows(g, animate) {
     const byId = new Map((g.leaderboard || []).map((r, i) => [r.id, { ...r, rank: i + 1 }]));
