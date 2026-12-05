@@ -74,6 +74,36 @@
 
 **開始遊戲人數檢查**（`room.startGame()`，伺服器把關）：在線＋暫離人數為 0 → 「還沒有玩家加入」；少於 `minPlayers` → 「這款遊戲至少要 N 人」。大螢幕人數不夠時也會停用「開始遊戲」並顯示「還差 N 人」。
 
+## 三之二、功能牌賓果 BingoGame（`server/games/bingo/`，M2：輔助牌＋大富豪；攻擊／防禦 M3、全場事件 M4）
+
+規則檔（純邏輯，模擬程式 `tools/bingo-sim.js` 共用）：`board.js` 盤面、`deck.js` 牌堆、`cards.js` 共用狀態與功能牌效果；`index.js` 管流程、計時、畫面資料。
+
+**盤面格子**（25 格陣列，索引 12 是 FREE）：`n` 號碼（FREE 為 null）、`stamped` 已蓋章、`wild` 外卡／偷來的章。「有效格」＝FREE、已叫到、外卡章（聽牌和偷取用）；「已蓋章」才算能不能喊賓果。
+
+**共用狀態 `s`（`cards.createState`）**：`deck`（`Deck`：`cards` 陣列尾端是牌堆頂、`discard`）、`called` Set、`calls` [{ n, by, source }]（source：draw／pick3／callNum／tycoon）、`players` [{ id, board, hand, done, rank, stats }]、`targetLines`。
+
+**功能牌**（`deck.js` 的 `CARDS`）：`count` 目前張數（決定 A：規格 ×2，共 40 張）、`spec` 規格原本張數；`cat`：attack／defense／assist／instant；`icon`、`desc` 畫面用（`cardInfo(kind)` 回傳 `{ kind, name, icon, desc, cat }`）。M2 牌堆用 `M2_COMPOSITION`（指定數字 4、預言 4、連抽 2、超級外卡 4、大富豪 2 = 16 張），開局每人發 1 張（`dealStart`）。手牌 `hand` 最多 1 張（kind 字串）。用過／捨棄的牌進 `deck.discard`，不回牌堆。
+
+| 欄位（`BingoGame`） | 說明 |
+|---|---|
+| `phase` | `deal` 排盤（60 秒）→ `turn` 輪流 → `final` |
+| `step` | `turn` 裡的小步驟：`draw` 等抽牌（15 秒，逾時棄權）／`choose` 選擇中（見 `pending`）／`reveal` 叫號（3.5 秒，多個號碼每個 +0.8 秒）／`action` 行動階段（有可用的牌 15 秒、沒有隨機 3–5 秒）／`used` 用牌演出（外卡 2.5 秒、預言 5 秒）／`forfeit` 棄權（2 秒）／`empty` 75 個號碼叫完 |
+| `pending` | 輪到的人要做的選擇：`{ type, card, old, nums, k, after }`；type：`keep` 保留／捨棄（5 秒，逾時保留）、`conflict` 手牌衝突（5 秒，逾時留舊牌）、`pick3` 三選一（5 秒，逾時隨機）、`tycoon` 大富豪 5 選 3（10 秒，逾時隨機）；`after`：叫號後接 `action` 或 `next`（連抽抽完直接換人） |
+| `fnNote` / `used` / `prophecy` | 公開「抽到一張功能牌」`{ tycoon }`（不說哪張）／公開「誰用了什麼牌」`{ kind, by, n }`（外卡不說位置）／預言結果，只給本人 |
+| `lastCalls` | 這一次叫的號碼（大富豪一次 4 個） |
+| `order` / `turnIndex` / `turnPid` | 抽牌順序（開局隨機）／目前第幾位／輪到誰 |
+| `ready` | Set<playerId> 排盤已確認 |
+| `locks` | Map<playerId, 時間> 按錯鎖到什麼時候（3 秒） |
+| `lastCall` / `round` | 最近一次叫號 `{ n, by }`／叫號次數（畫面判斷「新的叫號」） |
+| `winner` | `{ id, line: [格子索引] }`，先按「賓果！」的人 |
+
+- 參加者＝開局時在場的人；之後加入的人 `playerView` 只有 `{ spectator: true }`（當觀眾，可按表情）。
+- 斷線／暫離的人輪到時 1.5 秒就棄權。贏家房間總分 +10。
+- `screenView()`：`players`[{ id, name, avatar, ready, active }]、`order`、`notReady`、`calls`[{ n, by }]、`deckLeft`、`listening`（聽牌人數，不說是誰）、`current`、`lastCall`、`lastCalls`、`fnNote`、`used`、`winner`、`winnerBoard`（**結束才有**，格子 `{ n, s, w }`）、`reactOK`。**不含任何人的盤面號碼和手牌；`action` 時不給 `timerDue`（看倒數就知道有沒有牌）。**
+- `playerView(pid)`：`board`[{ n, s, w }]（只有自己的）、`called`（已叫號碼，公開）、`ready`、`readyCount`、`total`、`myTurn`、`hand`（`cardInfo`）、`canUse`、`pending`（只有輪到的人：`{ type, card, old, nums, k }`）、`prophecy`、`lockUntil`、`canBingo`、`listeningMe`、`won`、`winScore`。別人的 `action` 也不給 `timerDue`。
+- `player:action` 的 type：排盤 `swap {a,b}`、`shuffle`、`ready {on}`；遊戲中 `draw`、`choose`（`{keep: bool}`／`{keepNew: bool}`／`{n}`／`{picks:[3 個]}`，型別不對就忽略）、`use`（外卡 `{cell}`、指定數字 `{n}`、預言／連抽 `{}`）、`endAction`、`stamp {i}`、`bingo`。主持人 `screen:cmd game`：`pause`、`resume`、`next`（排盤中＝直接開始；其他＝立刻做計時器到了會做的事：等抽牌→棄權、選擇中→用預設值、叫號→下一步、行動→下一位）、`finish`。
+- 測試：`npm test`（`test/bingo-rules`、`bingo-game`、`bingo-cards`；壓力測試會檢查不會卡住、牌數守恆、號碼不重複）。
+
 ## 四、Socket 事件
 
 ### 大螢幕 → 伺服器
@@ -99,10 +129,10 @@
 |---|---|---|
 | `player:join` | `{ code, playerId, name, avatar }` | `{ ok, code }` 或 `{ ok:false, error }` |
 | `player:resume` | `{ code, playerId }` | `{ ok, code }` |
-| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }` |
+| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }`；賓果見「三之二」 |
 | `player:leave` | （無） | `{ ok }` |
 | `presence` | `{ visible }` | （不回覆） |
-| `player:react` | `{ kind:"emoji", emoji }` 或 `{ kind:"poke" }` | （不回覆、不存）互動按鈕。伺服器把關：表情只收 👏😂🔥❤️🎉😱、每人 0.6 秒 1 個；戳一下每人 2 秒 1 次、只在大廳 STAGE 1；只在「沒有遊戲」或遊戲 `final` 時收；大螢幕沒連著就丟掉 |
+| `player:react` | `{ kind:"emoji", emoji }` 或 `{ kind:"poke" }` | （不回覆、不存）互動按鈕。伺服器把關：表情只收 👏😂🔥❤️🎉😱、每人 0.6 秒 1 個；戳一下每人 2 秒 1 次、只在大廳 STAGE 1；只在「沒有遊戲」或遊戲 `final` 時收（遊戲有 `allowReact(playerId)` 就照它，例如賓果觀眾）；大螢幕沒連著就丟掉 |
 | `room:check` | `{ code }` | `{ ok, exists }`：手動輸入房號時先檢查房間在不在（任何連線都能問） |
 
 ### 共用

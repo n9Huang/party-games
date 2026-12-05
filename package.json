@@ -1,13 +1,15 @@
 {
   "name": "party-games",
   "version": "0.1.0",
-  "appVersion": "ZQ.05-4",
+  "appVersion": "ZQ.05-6",
   "private": true,
   "description": "多人派對遊戲平台：大螢幕 + 手機，支援區網與網際網路",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "dev": "node --watch server/index.js"
+    "dev": "node --watch server/index.js",
+    "test": "node --test \"test/*.test.js\"",
+    "sim:bingo": "node tools/bingo-sim.js"
   },
   "engines": {
     "node": ">=18"

@@ -207,5 +207,34 @@
     },
   };
 
-  window.PG = { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx };
+  // ---------- 遊戲畫面模組：用到哪款遊戲才載入那款的 js／css（首頁、大廳不會變肥）----------
+  // 檔案：js/games/<遊戲>-<screen|play>.js、css/games/<遊戲>.css；模組載入後自己登記到 PG.games["<遊戲>:<角色>"]
+  const games = {};
+  const loading = {};
+  function loadGame(id, role) {
+    const key = id + ":" + role;
+    if (games[key]) return Promise.resolve(games[key]);
+    if (loading[key]) return loading[key];
+    if (!/^[a-z0-9-]+$/.test(id)) return Promise.reject(new Error("bad game id"));
+    if (!document.querySelector(`link[data-game-css="${id}"]`)) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = `css/games/${id}.css`;
+      link.dataset.gameCss = id;
+      document.head.appendChild(link);
+    }
+    loading[key] = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = `js/games/${id}-${role}.js`;
+      s.onload = () => (games[key] ? resolve(games[key]) : reject(new Error("模組沒有登記：" + key)));
+      s.onerror = () => {
+        delete loading[key];
+        reject(new Error("載入失敗：" + s.src));
+      };
+      document.body.appendChild(s);
+    });
+    return loading[key];
+  }
+
+  window.PG = { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame };
 })();

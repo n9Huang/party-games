@@ -295,17 +295,36 @@
     const g = state.game;
     const choice = g && g.myChoice != null ? g.myChoice : pending && g && pending.q === g.qIndex ? pending.choice : null;
     const lb = state.room.lobby || { step: 1 };
+    // 搶答寫在這個檔案裡；其他遊戲的畫面放在 js/games/<遊戲>-play.js，用到才載入（見 頁面架構規範.md 第五章）
+    const mod = g && g.id !== "quiz" ? PG.games[g.id + ":play"] : null;
+    if (g && g.id !== "quiz" && !mod) {
+      if (lastKey !== "loading:" + g.id) {
+        lastKey = "loading:" + g.id;
+        clearAnims();
+        app.innerHTML = `${meBar()}<div class="ph-main"><div class="card stage-card wait-card"><div class="huge">⏳</div><div class="big-text">載入中…</div></div></div>`;
+        PG.loadGame(g.id, "play")
+          .then(() => {
+            lastKey = null;
+            render();
+          })
+          .catch((e) => PG.toast(e.message));
+      }
+      return;
+    }
     // 畫面內容有變才重畫，避免按鈕閃爍、動畫重播；數字類的小變化用 update 函式就地更新
     const key = g
-      ? `quiz:${g.phase}:${g.qIndex}:${choice}:${g.paused}:${g.lateJoin}`
+      ? mod
+        ? `${g.id}:${mod.key(g, ctx)}`
+        : `quiz:${g.phase}:${g.qIndex}:${choice}:${g.paused}:${g.lateJoin}`
       : `lobby:${lb.step}:${lb.game ? lb.game.id : ""}:${state.me.name}:${state.me.avatar}:${state.room.screenConnected}`;
     const changed = key !== lastKey;
     if (changed) {
       lastKey = key;
       clearAnims();
-      app.innerHTML = g ? quizView(g, choice) : lobbyView();
+      app.innerHTML = mod ? mod.view(g, ctx) : g ? quizView(g, choice) : lobbyView();
     }
-    if (g) updateQuiz(g, changed);
+    if (mod) mod.update(g, changed, ctx);
+    else if (g) updateQuiz(g, changed);
     else updateLobby(changed);
     freshConnect = false;
   }
@@ -495,9 +514,42 @@
     }, r.missed ? 400 : 1700);
   }
 
+  // ---------- 給遊戲畫面模組用的工具（js/games/<遊戲>-play.js）----------
+  const ctx = {
+    get state() {
+      return state;
+    },
+    app,
+    esc,
+    fx,
+    setDue,
+    later,
+    meBar,
+    ptsPill,
+    reactCard,
+    send(type, data) {
+      socket.emit("player:action", { type, data: data || {} });
+    },
+    // 這個揭曉是不是「新的」：重連／重整後第一次畫面一律 false（不重播動畫）
+    firstTime(key) {
+      const fresh = !freshConnect && !played.has(key);
+      played.add(key);
+      return fresh;
+    },
+    rerender() {
+      lastKey = null;
+      render();
+    },
+    pausedHtml(g) {
+      return g.paused ? `<div class="scrim"><div class="big">⏸ 暫停中</div><div class="muted">主持人按了暫停，等一下</div></div>` : "";
+    },
+  };
+
   // ---------- 按鈕 ----------
   let lastReact = 0;
   app.addEventListener("click", async (e) => {
+    const mod = state && state.game ? PG.games[state.game.id + ":play"] : null;
+    if (mod && mod.onClick && mod.onClick(e, ctx)) return;
     const ans = e.target.closest("[data-choice]");
     if (ans && !ans.disabled && state && state.game && state.game.phase === "open" && !state.game.paused) {
       const g = state.game;

@@ -94,7 +94,8 @@ class Room {
   react(p, data) {
     const kind = data && data.kind;
     const inLobby = !this.game;
-    const inFinal = this.game && this.game.phase === "final";
+    // 遊戲可以自己決定誰能按表情（例如賓果的觀眾）；沒寫就只有最終排名能按
+    const inFinal = this.game && (this.game.allowReact ? this.game.allowReact(p.id) : this.game.phase === "final");
     if (!this.screenSocketId) return;
     const last = this.reactAt.get(p.id) || { emoji: 0, poke: 0 };
     const now = Date.now();

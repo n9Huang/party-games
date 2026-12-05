@@ -94,7 +94,7 @@
   socket.on("react", (d) => {
     if (!state || !d) return;
     const g = state.game;
-    if (g && g.phase !== "final") return; // 伺服器也會擋，作答中不顯示
+    if (g && g.phase !== "final" && !g.reactOK) return; // 伺服器也會擋，作答中不顯示（遊戲可用 reactOK 開放，例如賓果觀眾）
     if (d.kind === "poke") {
       const card = main.querySelector(`.pc[data-id="${CSS.escape(d.playerId)}"]`);
       if (card && !card.classList.contains("bump")) {
@@ -194,19 +194,40 @@
       if (lb.gameId) selectedGame = lb.gameId;
     }
     renderTopbar();
-    const key = g ? `${g.id}:${g.phase}:${g.qIndex}` : "lobby:" + lobbyStep;
+    // 搶答寫在這個檔案裡；其他遊戲的畫面放在 js/games/<遊戲>-screen.js，用到才載入（見 頁面架構規範.md 第五章）
+    const mod = g && g.id !== "quiz" ? PG.games[g.id + ":screen"] : null;
+    if (g && g.id !== "quiz" && !mod) {
+      if (lastKey !== "loading:" + g.id) {
+        lastKey = "loading:" + g.id;
+        main.innerHTML = `<section class="stage center"><div class="big-icon pop">⏳</div><h1 class="title">載入中…</h1></section>`;
+        PG.loadGame(g.id, "screen")
+          .then(() => {
+            lastKey = null;
+            render();
+          })
+          .catch((e) => toast(e.message));
+      }
+      renderHostBar(g);
+      return;
+    }
+    const key = g ? (mod ? `${g.id}:${mod.key(g)}` : `${g.id}:${g.phase}:${g.qIndex}`) : "lobby:" + lobbyStep;
     if (key !== lastKey) {
       lastKey = key;
       clearAnims();
       rv = null;
-      main.innerHTML = g ? quizHtml(g) : lobbyStep === 1 ? lobbyStage1Html() : lobbyStage2Html();
-      if (g) quizEnter(g);
+      main.innerHTML = mod ? mod.html(g, ctx) : g ? quizHtml(g) : lobbyStep === 1 ? lobbyStage1Html() : lobbyStage2Html();
+      if (mod) mod.enter && mod.enter(g, ctx);
+      else if (g) quizEnter(g);
     }
-    if (g) updateQuiz(g);
+    if (mod) {
+      mod.update(g, ctx);
+      pausedBanner(g);
+    } else if (g) updateQuiz(g);
     else if (lobbyStep === 1) updateStage1();
     else updateStage2();
-    renderHostBar(g);
-    if (g) handleSpeech(g);
+    renderHostBar(g, mod);
+    if (mod) mod.speak && mod.speak(g, ctx);
+    else if (g) handleSpeech(g);
     screenFresh = false;
   }
 
@@ -691,6 +712,9 @@
         box.appendChild(el);
       }
     }
+    pausedBanner(g);
+  }
+  function pausedBanner(g) {
     const stage = main.querySelector(".stage");
     let banner = stage && stage.querySelector(".paused-banner");
     if (g.paused && stage && !banner) {
@@ -718,12 +742,12 @@
     }
   }
 
-  function renderHostBar(g) {
+  function renderHostBar(g, mod) {
     if (!g || g.phase === "final") {
       hostBar.classList.add("hidden");
       return;
     }
-    const nextLabel = {
+    const nextLabel = mod && mod.nextLabel ? mod.nextLabel(g) : {
       intro: "⏭ 跳過",
       reading: "⏭ 開放作答",
       open: "⏭ 立即公布",
@@ -732,9 +756,31 @@
     hostBar.classList.remove("hidden");
     hostBar.innerHTML = `
       <button class="btn secondary" data-action="${g.paused ? "resume" : "pause"}">${g.paused ? "▶ 繼續" : "⏸ 暫停"}</button>
-      <button class="btn go" data-action="next">${nextLabel}</button>
+      ${nextLabel ? `<button class="btn go" data-action="next">${nextLabel}</button>` : ""}
       <button class="btn danger" data-action="end">⏹ 結束</button>`;
   }
+
+  // ---------- 給遊戲畫面模組用的工具（js/games/<遊戲>-screen.js）----------
+  const ctx = {
+    get state() {
+      return state;
+    },
+    cmd,
+    esc,
+    fx,
+    toast,
+    setDue,
+    setBar,
+    speech,
+    later,
+    playerById,
+    // 這個揭曉是不是「新的」：重連／重整後第一次畫面一律 false（不重播動畫），同一個 key 只播一次
+    firstTime(key) {
+      const fresh = !screenFresh && !played.has(key);
+      played.add(key);
+      return fresh;
+    },
+  };
 
   // ---------- 按鈕 ----------
   async function onAction(el) {

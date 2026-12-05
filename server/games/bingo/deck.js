@@ -8,18 +8,24 @@ const { shuffle } = require("./board");
 // count = 目前使用的張數（決定 A：規格 ×2）；spec = 規格第 1 頁原本的張數（模擬程式 --classic 用）
 // cat：attack 攻擊（自己回合用、指定別人）／defense 防禦（被攻擊時）／assist 輔助（自己回合用）／instant 抽到立即發動
 const CARDS = {
-  steal:    { name: "指定偷取", cat: "attack",  count: 6, spec: 3 },
-  reset:    { name: "重置格子", cat: "attack",  count: 4, spec: 2 },
-  block:    { name: "抵擋",     cat: "defense", count: 8, spec: 4 },
-  counter:  { name: "反制",     cat: "defense", count: 2, spec: 1 },
-  callNum:  { name: "指定數字", cat: "assist",  count: 4, spec: 2 },
-  prophecy: { name: "預言",     cat: "assist",  count: 4, spec: 2 },
-  peek:     { name: "透視",     cat: "attack",  count: 2, spec: 1 }, // 規格歸類「輔助」，但算攻擊、可被擋
-  double:   { name: "連抽",     cat: "assist",  count: 2, spec: 1 },
-  wild:     { name: "超級外卡", cat: "assist",  count: 4, spec: 2 },
-  tycoon:   { name: "大富豪",   cat: "instant", count: 2, spec: 1 },
-  event:    { name: "全場事件", cat: "instant", count: 2, spec: 1 },
+  steal:    { name: "指定偷取", cat: "attack",  count: 6, spec: 3, icon: "🫳", desc: "偷走別人一格有效格，蓋到自己盤上" },
+  reset:    { name: "重置格子", cat: "attack",  count: 4, spec: 2, icon: "🔀", desc: "把某人的盤面整個打亂" },
+  block:    { name: "抵擋",     cat: "defense", count: 8, spec: 4, icon: "🛡️", desc: "被攻擊時擋下一次" },
+  counter:  { name: "反制",     cat: "defense", count: 2, spec: 1, icon: "🔁", desc: "被攻擊時擋下，並反偷對方一格" },
+  callNum:  { name: "指定數字", cat: "assist",  count: 4, spec: 2, icon: "🎯", desc: "指定一個還沒叫過的號碼，全場叫號" },
+  prophecy: { name: "預言",     cat: "assist",  count: 4, spec: 2, icon: "🔮", desc: "偷看牌堆最上面 3 張（只有你看得到）" },
+  peek:     { name: "透視",     cat: "attack",  count: 2, spec: 1, icon: "👁️", desc: "偷看某人的盤面" }, // 規格歸類「輔助」，但算攻擊、可被擋
+  double:   { name: "連抽",     cat: "assist",  count: 2, spec: 1, icon: "⏩", desc: "再抽一張牌，抽完回合結束" },
+  wild:     { name: "超級外卡", cat: "assist",  count: 4, spec: 2, icon: "⭐", desc: "在自己任一格蓋外卡章（算已蓋章）" },
+  tycoon:   { name: "大富豪",   cat: "instant", count: 2, spec: 1, icon: "💰", desc: "抽到立刻發動：翻 5 個號碼，選 3 個叫號" },
+  event:    { name: "全場事件", cat: "instant", count: 2, spec: 1, icon: "🎡", desc: "抽到立刻發動：轉輪盤決定全場事件" },
 };
+// M2 開放的牌（攻擊／防禦 M3、全場事件 M4 再加）
+const M2_COMPOSITION = { callNum: 4, prophecy: 4, double: 2, wild: 4, tycoon: 2 };
+function cardInfo(kind) {
+  const c = CARDS[kind];
+  return c ? { kind, name: c.name, icon: c.icon, desc: c.desc, cat: c.cat } : null;
+}
 
 function isActiveCard(kind) {
   const c = CARDS[kind];
@@ -40,7 +46,7 @@ class Deck {
       for (let i = 0; i < count; i++) this.cards.push({ type: "fn", kind });
     }
     shuffle(this.cards, rng);
-    this.discard = []; // 用過／丟掉的功能牌（不回牌堆，決定 #10 待確認）
+    this.discard = []; // 用過／丟掉的功能牌（不回牌堆，決定 #10）
   }
 
   get size() {
@@ -111,4 +117,4 @@ class Deck {
   }
 }
 
-module.exports = { CARDS, Deck, isActiveCard, isDefenseCard };
+module.exports = { CARDS, M2_COMPOSITION, cardInfo, Deck, isActiveCard, isDefenseCard };
