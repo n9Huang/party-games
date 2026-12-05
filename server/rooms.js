@@ -1,7 +1,7 @@
 // 房間系統：建立/加入房間、玩家在線狀態、斷線重連、把狀態個別推送給每支手機。
 // 遊戲本身的邏輯放在 games/ 底下，房間只負責「人」和「連線」。
 const crypto = require("crypto");
-const { createGame, hasGame } = require("./games");
+const { createGame, hasGame, gameMeta } = require("./games");
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // 去掉 I、O，避免跟 1、0 搞混
 const MAX_PLAYERS = 30;
@@ -110,7 +110,10 @@ class Room {
   startGame(gameId, options) {
     if (this.game) throw new Error("已經有遊戲在進行中");
     if (!hasGame(gameId)) throw new Error("沒有這個遊戲");
-    if (this.activePlayerIds().length === 0) throw new Error("還沒有玩家加入");
+    const active = this.activePlayerIds().length;
+    if (active === 0) throw new Error("還沒有玩家加入");
+    const min = gameMeta(gameId).minPlayers || 1; // 伺服器把關，不只靠大螢幕停用按鈕
+    if (active < min) throw new Error(`這款遊戲至少要 ${min} 人`);
     this.game = createGame(gameId, this, options || {});
     this.game.start();
     this.requestSync();

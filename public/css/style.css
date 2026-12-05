@@ -153,7 +153,6 @@ button, input { font: inherit; color: inherit; }
   .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 0 0 var(--ink); }
 }
 .btn:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 0 0 0 var(--ink); }
-.btn:disabled { background: var(--surface-3); color: var(--muted); box-shadow: none; cursor: not-allowed; }
 .btn.go { background: var(--accent); color: var(--accent-ink); }          /* 前進／下一步 */
 .btn.blue { background: var(--secondary); color: var(--on-color); }       /* 選擇、次要動作 */
 .btn.secondary, .btn.ghost { background: var(--surface); color: var(--text); box-shadow: var(--pop-2), inset 0 0 0 2px var(--edge); }
@@ -161,6 +160,8 @@ button, input { font: inherit; color: inherit; }
 .btn.big { font-size: 1.3rem; padding: .9em 1.9em; }
 .btn.small { font-size: .9rem; padding: .5em 1em; box-shadow: var(--pop-1); }
 .btn.small:active:not(:disabled) { transform: translateY(3px); }
+/* 停用放在所有顏色變體後面，才蓋得過 .go／.blue 等底色 */
+.btn:disabled, .btn.go:disabled, .btn.blue:disabled, .btn.danger:disabled, .btn.secondary:disabled { background: var(--surface-3); color: var(--muted); box-shadow: none; cursor: not-allowed; }
 
 /* 糖果方塊 */
 .card {

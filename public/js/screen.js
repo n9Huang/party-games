@@ -135,118 +135,191 @@
   }
 
   // ---------- 畫面 ----------
+  let lobbyStep = 1; // 大廳步驟：1 掃碼集結、2 選擇遊戲（只存在大螢幕，重新整理回到 1）
+  let hadGame = false;
   function render() {
     if (!state) return;
-    renderTopbar();
     const g = state.game;
-    const key = g ? `${g.id}:${g.phase}:${g.qIndex}` : "lobby";
+    if (hadGame && !g) lobbyStep = 2; // 一局結束回到大廳 → 直接到選遊戲（同一批人通常接著玩）
+    hadGame = !!g;
+    renderTopbar();
+    const key = g ? `${g.id}:${g.phase}:${g.qIndex}` : "lobby:" + lobbyStep;
     if (key !== lastKey) {
       lastKey = key;
-      main.innerHTML = g ? quizHtml(g) : lobbyHtml();
+      main.innerHTML = g ? quizHtml(g) : lobbyStep === 1 ? lobbyStage1Html() : lobbyStage2Html();
     }
     if (g) updateQuiz(g);
-    else updateLobby();
+    else if (lobbyStep === 1) updateStage1();
+    else updateStage2();
     renderHostBar(g);
     if (g) handleSpeech(g);
   }
 
+  function qrSrc() {
+    return "/api/qr.svg?text=" + encodeURIComponent(joinUrl());
+  }
+  function setSrc(el, src) {
+    if (el && el.getAttribute("src") !== src) el.setAttribute("src", src);
+  }
+
   function renderTopbar() {
+    const g = state.game;
     document.getElementById("tbCode").textContent = state.room.code;
     const c = state.room.counts;
     document.getElementById("tbCounts").innerHTML =
       `<span><i class="dot online"></i>在線 ${c.online}</span>` +
       (c.away ? `<span><i class="dot away"></i>暫離 ${c.away}</span>` : "") +
       (c.offline ? `<span><i class="dot offline"></i>斷線 ${c.offline}</span>` : "");
+    // 小 QR：STAGE 2 和遊戲中給晚到的人掃（STAGE 1 已經有大 QR）
+    const mini = document.getElementById("tbQr");
+    const showMini = !!g || lobbyStep === 2;
+    mini.classList.toggle("hidden", !showMini);
+    if (showMini) setSrc(mini, qrSrc());
+    // 步驟列：遊戲中隱藏
+    const steps = document.getElementById("tbSteps");
+    steps.classList.toggle("hidden", !!g);
+    if (!g) {
+      document.getElementById("step1").className = lobbyStep === 1 ? "on" : "done";
+      document.getElementById("step1").textContent = lobbyStep === 1 ? "1 掃碼集結" : "✓ 掃碼集結";
+      document.getElementById("step2").className = lobbyStep === 2 ? "on" : "";
+    }
     const vb = document.getElementById("voiceBtn");
     vb.textContent = state.room.voice ? "🔊" : "🔇";
     vb.classList.toggle("off", !state.room.voice);
   }
 
-  // ----- 大廳 -----
-  function lobbyHtml() {
+  function activeCount() {
+    return state.room.counts.online + state.room.counts.away;
+  }
+
+  // ----- 大廳 STAGE 1：掃碼集結 -----
+  function lobbyStage1Html() {
     const multi = info && !info.publicUrl && info.lanUrls.length > 1 && /^(localhost|127\.)/.test(location.hostname);
     return `
-      <section class="lobby">
-        <div class="card join-card stage-card">
-          <h2>📱 手機掃描加入</h2>
-          <img id="qrImg" alt="QR Code">
-          <div class="join-code">房號<span>${esc(state.room.code)}</span></div>
-          <div class="join-url" id="joinUrl"></div>
-          ${multi ? `<button class="btn small secondary" data-action="switch-url">手機連不上？換一個網址</button>` : ""}
-        </div>
-        <div class="lobby-right">
-          <div class="card players-card">
-            <div class="players-head"><h2>玩家 <span id="pCount"></span></h2><span class="muted">點玩家可以移出房間</span></div>
-            <div class="player-grid" id="playerGrid"></div>
+      <section class="lobby-wrap">
+        <div class="s1">
+          <div class="card stage-card join">
+            <div class="join-lbl">📱 手機掃描，或輸入房號加入</div>
+            <div class="code-big">${esc(state.room.code)}</div>
+            <img class="qr-big" id="qrImg" alt="QR Code">
+            <div class="url-pill"><span id="joinUrl"></span>
+              ${multi ? `<button class="btn small blue" data-action="switch-url">換一個網址</button>` : ""}</div>
           </div>
-          <div class="card games-card">
-            <h2>選擇遊戲</h2>
-            <div class="game-cards" id="gameCards"></div>
-            <div class="game-options" id="gameOptions"></div>
-            <div class="start-row">
-              <button class="btn big" data-action="start" id="startBtn">開始遊戲 ▶</button>
-              <span class="muted" id="startHint"></span>
-              <button class="btn small secondary" data-action="reset-scores" style="margin-left:auto">總分歸零</button>
-            </div>
+          <div class="card players">
+            <div class="p-head"><h2>已加入 <b class="num" id="pCount">0</b> 人</h2>
+              <span id="pStatus" class="p-status"></span>
+              <span class="muted p-tip">點玩家可以移出房間</span></div>
+            <div class="p-grid" id="playerGrid"></div>
+          </div>
+        </div>
+        <div class="card host-strip">
+          <div class="guide"><span class="ic">📺</span><div><b>房主導引</b><span id="guideText"></span></div></div>
+          <button class="btn big go" data-action="step" data-step="2" id="nextStepBtn">下一步：選擇遊戲 →</button>
+        </div>
+      </section>`;
+  }
+
+  function updateStage1() {
+    setSrc(document.getElementById("qrImg"), qrSrc());
+    const ju = document.getElementById("joinUrl");
+    if (ju) ju.textContent = "🔗 " + joinUrl().replace(/^https?:\/\//, "");
+
+    const players = state.room.players;
+    const c = state.room.counts;
+    document.getElementById("pCount").textContent = players.length;
+    document.getElementById("pStatus").innerHTML =
+      `<span class="pill"><i class="dot online"></i>在線 ${c.online}</span>` +
+      (c.away ? `<span class="pill"><i class="dot away"></i>暫離 ${c.away}</span>` : "") +
+      (c.offline ? `<span class="pill"><i class="dot offline"></i>斷線 ${c.offline}</span>` : "");
+    const label = { online: "在線", away: "暫離", offline: "斷線" };
+    const grid = document.getElementById("playerGrid");
+    grid.className = "p-grid " + (players.length > 12 ? "small" : "big"); // 13 人以上換小卡
+    grid.innerHTML = players.length
+      ? players
+          .map(
+            (p, i) => `
+          <button class="pc ${p.status}" data-action="kick" data-id="${esc(p.id)}">
+            <span class="pill no">P${i + 1}</span><span class="pill st"><i class="dot ${p.status}"></i>${label[p.status] || ""}</span>
+            <span class="av">${esc(p.avatar)}</span><span class="nm">${esc(p.name)}</span><i class="dot ${p.status} sm-dot"></i>
+          </button>`
+          )
+          .join("")
+      : `<div class="empty-players">請大家用手機相機掃描左邊的 QR Code</div>`;
+
+    document.getElementById("guideText").textContent = players.length
+      ? "人到齊了就按「下一步」選遊戲；晚到的人之後也能掃碼加入"
+      : "還沒有人加入，請大家用手機相機掃描左邊的 QR Code";
+    document.getElementById("nextStepBtn").disabled = players.length === 0;
+  }
+
+  // ----- 大廳 STAGE 2：選擇遊戲 -----
+  function lobbyStage2Html() {
+    return `
+      <section class="lobby-wrap">
+        <div class="s2-title"><span class="sticker">STAGE 2</span><h1>今晚玩哪一款？</h1>
+          <button class="btn small secondary reset-btn" data-action="reset-scores">總分歸零</button></div>
+        <div class="g-area"><div class="g-grid" id="gameCards"></div></div>
+        <div class="card host-strip">
+          <div class="opts" id="gameOptions"></div>
+          <div class="acts">
+            <span id="startHint"></span>
+            <button class="btn secondary" data-action="step" data-step="1">← 回到集結</button>
+            <button class="btn big" data-action="start" id="startBtn">開始遊戲 ▶</button>
           </div>
         </div>
       </section>`;
   }
 
-  function updateLobby() {
-    const url = joinUrl();
-    const qr = document.getElementById("qrImg");
-    const qrSrc = "/api/qr.svg?text=" + encodeURIComponent(url);
-    if (qr && qr.getAttribute("src") !== qrSrc) qr.setAttribute("src", qrSrc);
-    const ju = document.getElementById("joinUrl");
-    if (ju) ju.textContent = url.replace(/^https?:\/\//, "");
+  function playersText(gm) {
+    const min = gm.minPlayers || 1;
+    const max = gm.maxPlayers || 30;
+    return `${min}–${max} 人`;
+  }
 
-    const players = state.room.players;
-    document.getElementById("pCount").textContent = `${players.length} 人`;
-    document.getElementById("playerGrid").innerHTML = players.length
-      ? players
-          .map(
-            (p) => `
-          <button class="player-tile ${p.status}" data-action="kick" data-id="${esc(p.id)}">
-            <span class="avatar">${esc(p.avatar)}</span><i class="dot ${p.status}"></i>
-            <span class="name">${esc(p.name)}</span>
-            ${p.score ? `<span class="pts">${p.score}</span>` : ""}
-          </button>`
-          )
-          .join("")
-      : `<div class="empty-players">還沒有人加入，請用手機掃描左邊的 QR Code</div>`;
-
+  function updateStage2() {
     const games = (info && info.games) || [];
     document.getElementById("gameCards").innerHTML = games
-      .map(
-        (gm) => `
-        <button class="game-card ${gm.id === selectedGame ? "active" : ""}" data-action="pick-game" data-game="${gm.id}" ${gm.available ? "" : "disabled"}>
-          <span class="gi">${gm.icon}</span><span class="gn">${esc(gm.name)}</span>
-          <span class="gd">${esc(gm.description)}</span>
-          ${gm.available ? "" : `<span class="soon">即將推出</span>`}
-        </button>`
-      )
+      .map((gm) => {
+        const sel = gm.id === selectedGame;
+        const col = gm.color || ["#4b8eff", "#8b3dff"];
+        const lv = Math.max(0, Math.min(5, gm.level || 0));
+        return `
+        <button class="gc ${sel ? "is-picked" : ""} ${gm.available ? "" : "soon"}" data-action="pick-game" data-game="${gm.id}" ${gm.available ? "" : "disabled"}>
+          <span class="ban" style="background:linear-gradient(135deg, ${col[0]}, ${col[1]})">
+            ${gm.tag ? `<span class="pill tag">${esc(gm.tag)}</span>` : ""}
+            ${sel ? `<span class="pill picked">✓ 已選定</span>` : ""}
+            ${gm.available ? "" : `<span class="pill soon-pill">即將推出</span>`}
+            <span class="emoji">${gm.icon}</span></span>
+          <span class="body"><span class="gn">${esc(gm.name)}</span><span class="gd">${esc(gm.description)}</span>
+            <span class="stats"><span>人數<b>${playersText(gm)}</b></span><span>一局<b>${gm.minutes ? `約 ${gm.minutes} 分` : "—"}</b></span>
+              <span>難度<b class="stars">${"★".repeat(lv)}${"☆".repeat(5 - lv)}</b></span></span></span>
+        </button>`;
+      })
       .join("");
 
     const gm = games.find((x) => x.id === selectedGame);
     const opts = (gameOptions[selectedGame] = gameOptions[selectedGame] || {});
-    document.getElementById("gameOptions").innerHTML = gm && gm.options
-      ? gm.options
-          .map((o) => {
-            if (opts[o.key] === undefined) opts[o.key] = o.default;
-            return `<div><div class="label">${esc(o.label)}</div><div class="chip-row">${o.choices
-              .map(
-                (c) =>
-                  `<button class="chip ${opts[o.key] === c.value ? "active" : ""}" data-action="opt" data-key="${o.key}" data-value="${c.value}">${esc(c.label)}</button>`
-              )
-              .join("")}</div></div>`;
-          })
-          .join("")
-      : "";
+    document.getElementById("gameOptions").innerHTML =
+      gm && gm.options
+        ? gm.options
+            .map((o) => {
+              if (opts[o.key] === undefined) opts[o.key] = o.default;
+              return `<div class="o"><span>${esc(o.label)}</span><div class="chip-row">${o.choices
+                .map(
+                  (c) =>
+                    `<button class="chip ${opts[o.key] === c.value ? "active" : ""}" data-action="opt" data-key="${o.key}" data-value="${c.value}">${esc(c.label)}</button>`
+                )
+                .join("")}</div></div>`;
+            })
+            .join("")
+        : "";
 
-    const active = state.room.counts.online + state.room.counts.away;
-    document.getElementById("startBtn").disabled = !gm || !gm.available || active === 0;
-    document.getElementById("startHint").textContent = active === 0 ? "等待玩家加入…" : `${active} 位玩家準備好了`;
+    const active = activeCount();
+    const short = gm ? Math.max(0, (gm.minPlayers || 1) - active) : 0;
+    const hint = document.getElementById("startHint");
+    hint.className = short ? "need" : "muted";
+    hint.textContent = !gm ? "" : active === 0 ? "等待玩家加入…" : short ? `還差 ${short} 人` : `${active} 人可以開始`;
+    document.getElementById("startBtn").disabled = !gm || !gm.available || active === 0 || short > 0;
   }
 
   // ----- 搶答 -----
@@ -443,10 +516,10 @@
     if (a === "pick-game") {
       selectedGame = el.dataset.game;
       store("pg:screen:game", selectedGame);
-      updateLobby();
+      updateStage2();
     } else if (a === "opt") {
       gameOptions[selectedGame][el.dataset.key] = Number(el.dataset.value);
-      updateLobby();
+      updateStage2();
     } else if (a === "start") {
       speech.unlock();
       cmd("start", { gameId: selectedGame, options: gameOptions[selectedGame] || {} });
@@ -455,9 +528,12 @@
       if (p && confirm(`要把「${p.name}」移出房間嗎？`)) cmd("kick", { playerId: p.id });
     } else if (a === "switch-url") {
       urlIndex++;
-      updateLobby();
+      render();
     } else if (a === "reset-scores") {
       if (confirm("要把所有人的總分歸零嗎？")) cmd("resetScores");
+    } else if (a === "step") {
+      lobbyStep = Number(el.dataset.step) === 2 ? 2 : 1;
+      render();
     } else if (a === "pause" || a === "resume" || a === "next") {
       cmd("game", { type: a });
     } else if (a === "end") {

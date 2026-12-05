@@ -303,6 +303,11 @@ QuizGame.meta = {
   name: "搶答",
   icon: "⚡",
   description: "題目出現後二選一，越快答對分數越高，答錯會扣分",
+  // 大廳遊戲卡顯示用（之後會有後台可以調整）；minPlayers／maxPlayers 沒寫＝1／房間上限
+  tag: "⚡ 反應類",
+  minutes: 5,
+  level: 2,
+  color: ["#ffe600", "#ff7a00"],
   options: [
     { key: "count", label: "題數", choices: [{ value: 5, label: "5 題" }, { value: 10, label: "10 題" }, { value: 15, label: "15 題" }, { value: 0, label: "全部" }], default: 10 },
     { key: "answerSec", label: "作答時間", choices: [{ value: 5, label: "5 秒" }, { value: 8, label: "8 秒" }, { value: 10, label: "10 秒" }, { value: 15, label: "15 秒" }], default: 8 },

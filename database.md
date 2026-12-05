@@ -50,6 +50,24 @@
 
 **反應時間** = 伺服器收到答案的時間 − `openAt` − 該手機 RTT（上限 400ms），最小 0、最大 `answerMs`。
 
+## 三之一、遊戲資訊 meta（`server/games/<遊戲>.js` 的 `XxxGame.meta`；`games/index.js` 的 `COMING_SOON` 同格式）
+
+大螢幕大廳 STAGE 2 的遊戲卡用這些欄位（之後預計做後台調整）。`listGames()` 送給大螢幕時另外加 `available`（false＝即將推出：卡片灰階、不能選）。
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `id` / `name` / `icon` / `description` | string | 代號、名稱、卡片大圖示（emoji）、說明（卡片最多 2 行） |
+| `tag` | string | 卡片左上角標籤，例「⚡ 反應類」 |
+| `minPlayers` | number（選填） | 最少人數，沒寫＝1。**只有需要的遊戲才設** |
+| `maxPlayers` | number（選填） | 最多人數，沒寫＝房間上限 30（目前只顯示用） |
+| `minutes` | number | 一局大約幾分鐘 |
+| `level` | number 1–5 | 難度，卡片顯示 ★ |
+| `color` | [string, string] | 卡片上半漸層的兩個顏色 |
+| `theme` | `"dark"`（選填） | 整局深色（見 `state.theme`） |
+| `options` | array | 開局選項 `{ key, label, choices:[{value,label}], default }`，STAGE 2 底部自動產生分段切換 |
+
+**開始遊戲人數檢查**（`room.startGame()`，伺服器把關）：在線＋暫離人數為 0 → 「還沒有玩家加入」；少於 `minPlayers` → 「這款遊戲至少要 N 人」。大螢幕人數不夠時也會停用「開始遊戲」並顯示「還差 N 人」。
+
 ## 四、Socket 事件
 
 ### 大螢幕 → 伺服器
