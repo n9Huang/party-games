@@ -27,13 +27,13 @@ function toAction(g, tick) {
 }
 const totalCards = (g) => g.s.deck.size + g.s.called.size + g.s.deck.discard.length + g.s.players.filter((p) => p.hand).length;
 
-test("開局：每人發 1 張 M2 的輔助牌（不會發大富豪）；牌堆 75 + 16 張", (t) => {
+test("開局：每人發 1 張主動／防禦牌（不會發大富豪、全場事件）；牌堆 75 + 40 張", (t) => {
   const { g } = setup(t, ["a", "b", "c"]);
   for (const p of g.s.players) {
     assert.ok(p.hand, "每人都有 1 張");
-    assert.equal(D.CARDS[p.hand].cat, "assist");
+    assert.notEqual(D.CARDS[p.hand].cat, "instant");
   }
-  assert.equal(totalCards(g), 91);
+  assert.equal(totalCards(g), 115);
 });
 
 test("抽到數字：叫號 → 行動階段；沒有可用的牌只給 3–5 秒", (t) => {
@@ -164,7 +164,7 @@ test("大富豪：翻 5 選 3 叫號，再補抽 1 個（共 4 個）；大螢�
   assert.equal(g.lastCalls.length, 4);
   for (const n of [p.nums[0], p.nums[2], p.nums[4]]) assert.ok(g.s.called.has(n));
   assert.equal(g.s.calls.filter((c) => c.source === "tycoon").length, 3);
-  assert.equal(totalCards(g), 91); // 大富豪進棄牌堆，總數不變
+  assert.equal(totalCards(g), 115); // 大富豪進棄牌堆，總數不變
 });
 
 test("超級外卡：蓋在未蓋章的格子；大螢幕顯示用了什麼牌、不顯示位置", (t) => {

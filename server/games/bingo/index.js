@@ -1,18 +1,21 @@
-// 1+N 功能牌賓果（M2：手牌、三選一、大富豪、行動階段；攻擊／防禦 M3、全場事件 M4）
+// 1+N 功能牌賓果（M2：手牌、三選一、大富豪、行動階段；M3：攻擊／防禦（流程在 attack.js）；M4a：全場事件、設定選單、玩到最後）
 // 流程：deal 排盤 60 秒 → turn 輪流：
 //   draw 抽牌（15 秒，逾時棄權）
 //     ├ 數字牌 → reveal 叫號 → action 行動階段
 //     ├ 大富豪 → choose 翻 5 選 3 → 補抽 1 個號碼 → reveal → action
+//     ├ 全場事件 → event 輪盤 3 秒 → 套用、停留 3 秒 → 補抽 1 個號碼 → reveal → action
 //     └ 主動牌 → choose 手上沒牌「保留／捨棄」、有牌「手牌衝突」
 //          保留新牌 → 補抽 → reveal → action；捨棄 → choose 三選一 → reveal → action
 //   action 行動階段：有可用的牌最多 15 秒，沒有就隨機 3–5 秒（大螢幕不顯示倒數，看不出誰有牌）
 //     用牌：外卡 → used；指定數字 → reveal；預言 → used（只有自己看到）；連抽 → 再走一次抽牌流程，之後換人
-// → 有人按「賓果！」→ final
+//           攻擊牌（偷取／重置／透視）→ attack（見 attack.js）；防禦牌 → 用掉換一次三選一（M3-6），之後換人
+// → 有人按「賓果！」→ final（玩到最後：贏的人退出輪流，剩 1 人才 final）
 // 規則本體在 board.js／deck.js／cards.js（純邏輯，模擬程式 tools/bingo-sim.js 也用同一份）。
 // 秘密資訊：盤面號碼、手牌只送給自己的手機；大螢幕只拿得到「叫過的號碼」「聽牌人數」「誰用了什麼牌」，遊戲結束才公開贏家的盤面。
 const B = require("./board");
 const D = require("./deck");
 const E = require("./cards");
+const { attackMethods, ATTACKS, RESPOND_MS } = require("./attack");
 
 const DEAL_MS = 60000; // 開局排盤
 const DEAL_WARN_MS = 10000; // 最後 10 秒大螢幕提醒「還有 N 人沒準備好」
@@ -31,15 +34,27 @@ const ACTION_MAX_MS = 5000;
 const PROPHECY_MS = 5000; // 預言：偷看 5 秒
 const USED_MS = 2500; // 大螢幕顯示「○○ 使用了 ⭐ 超級外卡」
 const WIN_SCORE = 10; // 房間總分：第 1 名 +10（決定 #14）
+const RANK_SCORES = [10, 6, 3]; // 玩到最後：第 1／2／3 名 +10／+6／+3，第 4 名起不加分（決定 #14）
+const WHEEL_MS = 3000; // 全場事件輪盤轉動（M4 #22）
+const EVENT_HOLD_MS = 3000; // 輪盤停下後結果停留（M4 #22）
+const HINT_MS = 10000; // 提示模式：叫號後 10 秒還沒蓋才發光（規格第 6 頁）
 
 class BingoGame {
   constructor(room, options) {
     this.room = room;
-    this.targetLines = 1; // 2 條線、玩到最後：M4 設定選單
+    // 設定選單（M4-3，大螢幕選遊戲時選；伺服器自己檢查數值，不信任傳進來的）
+    const o = options || {};
+    this.targetLines = Number(o.lines) === 2 ? 2 : 1; // 勝利條件 1／2 條線
+    // 玩到最後（規格第 7 頁，預設關 #12）：直到最後一個人也連線才結束、依序記名次；已連線的人繼續輪抽，
+    // 但不能用功能牌（抽到一律捨棄並三選一），盤面鎖定、不能被攻擊（done 的人本來就不能被選、不受全場事件影響）
+    this.toEnd = Number(o.toEnd) === 1;
+    this.respondMs = Number(o.respond) === 3 ? 3000 : RESPOND_MS; // 被攻擊回應時間 5／3 秒
+    this.hint = o.hint === undefined ? true : Number(o.hint) === 1; // 提示模式：叫號 10 秒後還沒蓋的格子發光（預設開，#24）
+    this.callAt = new Map(); // 號碼 → 叫號時間（提示模式用）
     // 開局在場的人才發盤面；之後加入的當觀眾（決定 #9）
     const ids = room.activePlayerIds();
-    // M2：只放輔助牌＋大富豪；開局每人發 1 張（決定 A）
-    this.s = E.createState(Math.random, ids, { composition: D.M2_COMPOSITION, targetLines: this.targetLines, dealStart: true });
+    // M4：40 張功能牌全部（含全場事件）；開局每人發 1 張（決定 A）
+    this.s = E.createState(Math.random, ids, { composition: D.M4_COMPOSITION, targetLines: this.targetLines, dealStart: true });
     this.order = B.shuffle([...ids], Math.random); // 抽牌順序（開局隨機）
     this.ready = new Set();
     this.locks = new Map(); // playerId -> 鎖到什麼時候（按錯）
@@ -51,10 +66,14 @@ class BingoGame {
     this.fnNote = null; // 公開：「抽到一張功能牌」{ tycoon }（不公開是哪張）
     this.used = null; // 公開：{ kind, by, n }（外卡不公開位置）
     this.prophecy = null; // 預言結果，只給本人 { pid, cards }
+    this.attack = null; // 進行中的攻擊（attack.js）
     this.lastCall = null; // { n, by }
     this.lastCalls = []; // 這一次叫的號碼（大富豪一次會叫好幾個）
     this.round = 0; // 第幾次叫號（畫面判斷「新的叫號」用）
-    this.winner = null; // { id, line: [格子索引] }
+    this.winner = null; // 第 1 名 { id, line: [格子索引] }（結束畫面公開他的盤面）
+    this.winners = []; // 所有賓果的人 { id, rank, score }（玩到最後才會有第 2 名以後）
+    this.lastWin = null; // 玩到最後：剛剛賓果的人 { id, rank, score }（大螢幕跳通知）
+    this.event = null; // 全場事件 { key, by, done }
 
     this.phase = "deal";
     this.timer = null;
@@ -143,10 +162,13 @@ class BingoGame {
 
   nextTurn() {
     if (this.phase !== "turn") return;
+    if (this.turnPid) E.countListening(this.s); // 上一回合結束時還在聽牌的人 +1（最慘獎）
     this.abandonPending();
     this.used = null;
     this.prophecy = null;
     this.fnNote = null;
+    this.attack = null;
+    this.event = null;
     if (!this.order.length) return this.finish();
     if (this.s.deck.numbersLeft() === 0) {
       // 75 個號碼都叫完：每個人都一定有連線，等大家按賓果
@@ -184,6 +206,11 @@ class BingoGame {
     if (!card) return this.nextTurn();
     if (card.type === "num") return this.reveal([{ n: card.n, source: "draw" }], after);
     const me = E.player(this.s, this.turnPid);
+    if (me.done) {
+      // 玩到最後：已連線的人抽到功能牌一律捨棄、三選一（大富豪、全場事件也一樣）
+      deck.discard.push(card);
+      return this.startPick3(after);
+    }
     if (card.kind === "tycoon") {
       deck.discard.push(card);
       this.fnNote = { tycoon: true };
@@ -191,10 +218,14 @@ class BingoGame {
       if (nums.length <= 3) return this.finishTycoon(nums, [], after);
       return this.ask({ type: "tycoon", nums, k: 3, after }, TYCOON_MS);
     }
-    if (D.CARDS[card.kind].cat === "instant") {
-      // 全場事件：M4 才做，先當沒抽到、補抽一個號碼
+    if (card.kind === "event") {
+      // 全場事件（M4-2）：大螢幕轉輪盤 → 停下套用 → 結果停留 → 抽到的人補抽 1 個號碼；防禦牌擋不了（#23）
       deck.discard.push(card);
-      return this.refill(after);
+      this.event = { key: E.EVENTS[Math.floor(Math.random() * E.EVENTS.length)], by: this.turnPid, done: false };
+      this.step = "event";
+      this.schedule(WHEEL_MS, () => this.applyEventNow(after));
+      this.room.requestSync();
+      return;
     }
     this.fnNote = { tycoon: false };
     if (!me.hand) return this.ask({ type: "keep", card: card.kind, after }, CHOOSE_MS);
@@ -217,7 +248,8 @@ class BingoGame {
     const timeout = data === null;
     if (p.type === "keep") {
       if (!timeout && typeof data.keep !== "boolean") return;
-      const keep = timeout ? true : data.keep; // 決定 #11：逾時保留
+      // 決定 #11：逾時保留；玩到最後已連線的人不能留牌（選擇中途賓果了）
+      const keep = me.done ? false : timeout ? true : data.keep;
       this.pending = null;
       if (keep) {
         me.hand = p.card;
@@ -228,7 +260,7 @@ class BingoGame {
     }
     if (p.type === "conflict") {
       if (!timeout && typeof data.keepNew !== "boolean") return;
-      const keepNew = timeout ? false : data.keepNew; // 決定 #6：逾時留舊牌
+      const keepNew = me.done ? false : timeout ? false : data.keepNew; // 決定 #6：逾時留舊牌
       this.pending = null;
       if (keepNew) {
         deck.discard.push({ type: "fn", kind: me.hand });
@@ -271,6 +303,16 @@ class BingoGame {
     return this.reveal(entries, after);
   }
 
+  // 輪盤停下：套用事件（手機這時才看到盤面／手牌變了）
+  applyEventNow(after) {
+    const ev = this.event;
+    if (this.phase !== "turn" || this.step !== "event" || !ev || ev.done) return;
+    E.applyEvent(this.s, ev.key);
+    ev.done = true;
+    this.schedule(EVENT_HOLD_MS, () => this.refill(after));
+    this.room.requestSync();
+  }
+
   // 補抽 1 個號碼（遇到功能牌洗回，決定 #1）
   refill(after) {
     const c = this.s.deck.drawNumber();
@@ -291,6 +333,7 @@ class BingoGame {
     const ns = entries.filter((e) => E.callNumber(this.s, e.n, by, e.source)).map((e) => e.n);
     if (!ns.length) return this.goAfter(after);
     this.lastCalls = ns;
+    for (const n of ns) this.callAt.set(n, Date.now());
     this.lastCall = { n: ns[ns.length - 1], by };
     this.round++;
     this.step = "reveal";
@@ -315,10 +358,12 @@ class BingoGame {
     this.room.requestSync();
   }
 
-  // 手上的牌現在能不能用（M2 只有輔助牌；攻擊牌 M3）
+  // 手上的牌現在能不能用
   usable(me) {
-    if (!me || !me.hand) return false;
+    if (!me || me.done || !me.hand) return false;
     const s = this.s;
+    if (ATTACKS.includes(me.hand)) return this.attackUsable(me);
+    if (D.isDefenseCard(me.hand)) return s.deck.numbersLeft() > 0; // M3-6：防禦牌可以用掉換三選一
     switch (me.hand) {
       case "wild":
         return me.board.some((c) => !c.stamped);
@@ -366,6 +411,14 @@ class BingoGame {
       this.consume(me);
       this.used = { kind, by: pid };
       this.drawCard("next"); // 連抽：再抽一張，抽完換人（不會再有行動階段）
+    } else if (ATTACKS.includes(kind)) {
+      this.startAttack(me, String(d.target || ""));
+    } else if (D.isDefenseCard(kind)) {
+      // M3-6：防禦牌用掉換一次三選一；大螢幕公開，大家會知道他手上沒牌了
+      this.consume(me);
+      this.used = { kind, by: pid, trade: true };
+      this.fnNote = { trade: true };
+      this.startPick3("next");
     }
   }
 
@@ -403,16 +456,52 @@ class BingoGame {
     if (!me || me.done) return;
     if (B.stampedLines(me.board) < this.targetLines) return;
     me.done = true;
-    me.rank = 1;
-    this.winner = { id: pid, line: B.LINES.find((line) => line.every((i) => me.board[i].stamped)) || [] };
-    this.room.addScore(pid, WIN_SCORE);
-    this.finish();
+    const rank = this.winners.length + 1;
+    me.rank = rank;
+    const score = this.toEnd ? RANK_SCORES[rank - 1] || 0 : WIN_SCORE;
+    this.winners.push({ id: pid, rank, score });
+    if (!this.winner) this.winner = { id: pid, line: B.LINES.find((line) => line.every((i) => me.board[i].stamped)) || [] };
+    if (score) this.room.addScore(pid, score);
+    // 沒開「玩到最後」，或最後一個人也連線了 → 結束
+    if (!this.toEnd || this.order.every((id) => E.player(this.s, id).done)) return this.finish();
+    // 玩到最後：繼續輪抽，但手牌作廢、不能再用功能牌（規格）
+    this.lastWin = { id: pid, rank, score };
+    if (me.hand) this.consume(me);
+    if (this.turnPid === pid && this.step === "action") this.nextTurn(); // 行動階段沒牌可用了，直接換人
+    else this.room.requestSync();
+  }
+
+  // 有人離開輪流（被移出）：順序、手牌、正在進行的事收好
+  leaveOrder(pid) {
+    const i = this.order.indexOf(pid);
+    if (i < 0) return;
+    const wasTurn = this.turnPid === pid;
+    this.order.splice(i, 1);
+    if (i <= this.turnIndex) this.turnIndex--;
+    this.ready.delete(pid);
+    if (!wasTurn) this.attackPlayerRemoved(pid); // 被攻擊者中途離開：攻擊作廢
+    const p = E.player(this.s, pid);
+    if (p) {
+      p.done = true;
+      if (p.hand) this.consume(p); // 手牌進棄牌堆
+    }
+    if (this.phase === "deal") this.checkAllReady();
+    else if (this.phase === "turn" && wasTurn && this.paused) {
+      // 暫停中：繼續後直接換下一位
+      this.abandonPending();
+      this.timerFn = () => this.nextTurn();
+      this.pausedRemaining = 0;
+    } else if (this.phase === "turn" && wasTurn && ["draw", "choose", "action"].includes(this.step)) this.nextTurn();
+    if (this.phase === "turn" && !this.order.length) this.finish();
+    // 玩到最後：剩下的人都連線了 → 結束
+    else if (this.phase === "turn" && this.toEnd && this.winners.length && this.order.every((id) => E.player(this.s, id).done)) this.finish();
   }
 
   finish() {
     this.clearTimer();
     this.timerFn = null;
     this.abandonPending();
+    this.attack = null; // 攻擊進行中有人賓果：直接結束，攻擊作廢
     this.phase = "final";
     this.step = null;
     this.room.requestSync();
@@ -445,7 +534,10 @@ class BingoGame {
     else if (type === "use") this.use(pid, d);
     else if (type === "endAction") {
       if (this.phase === "turn" && this.step === "action" && pid === this.turnPid) this.nextTurn();
-    } else if (type === "stamp") this.stamp(pid, d.i);
+    } else if (type === "defend") this.defend(pid, d);
+    else if (type === "pickCells") this.pickCells(pid, d);
+    else if (type === "place") this.placeStolen(pid, d);
+    else if (type === "stamp") this.stamp(pid, d.i);
     else if (type === "bingo") this.bingo(pid);
   }
 
@@ -467,29 +559,25 @@ class BingoGame {
       const left = this.timerDue ? this.timerDue - Date.now() : 0;
       if (left > OFFLINE_FORFEIT_MS && this.timerFn) this.schedule(OFFLINE_FORFEIT_MS, this.timerFn);
     }
+    // 攻擊中要等的人（回應、挑格、放章）剛斷線：一樣縮短（M3-1）
+    const actor = this.phase === "turn" && !this.paused && this.step === "attack" ? this.attackActor() : null;
+    if (actor && !this.isActive(actor)) {
+      const left = this.timerDue ? this.timerDue - Date.now() : 0;
+      if (left > OFFLINE_FORFEIT_MS && this.timerFn) this.schedule(OFFLINE_FORFEIT_MS, this.timerFn);
+    }
   }
 
   onPlayerRemoved(pid) {
     const i = this.order.indexOf(pid);
     if (i < 0) return;
     const wasTurn = this.turnPid === pid;
-    this.order.splice(i, 1);
-    if (i <= this.turnIndex) this.turnIndex--;
-    this.ready.delete(pid);
-    const p = E.player(this.s, pid);
-    if (p) {
-      p.done = true;
-      if (p.hand) this.consume(p); // 手牌進棄牌堆
+    if (wasTurn && this.phase === "turn" && !this.paused) {
+      // 被移出的人正在輪：不論進行到哪都直接換人（跟以前一樣）
+      this.leaveOrder(pid);
+      if (this.phase === "turn" && this.turnPid === pid) this.nextTurn();
+      return;
     }
-    if (this.phase === "deal") this.checkAllReady();
-    else if (this.phase === "turn" && wasTurn && !this.paused) this.nextTurn();
-    else if (this.phase === "turn" && wasTurn && this.paused) {
-      // 暫停中被移出：繼續後直接換下一位
-      this.abandonPending();
-      this.timerFn = () => this.nextTurn();
-      this.pausedRemaining = 0;
-    }
-    if (this.phase === "turn" && !this.order.length) this.finish();
+    this.leaveOrder(pid);
   }
 
   // 互動表情：觀眾、最終畫面可以按（rooms.js 會問）
@@ -526,12 +614,21 @@ class BingoGame {
       lastCall: this.lastCall ? { n: this.lastCall.n, ...this.who(this.lastCall.by) } : null,
       lastCalls: this.lastCalls,
       fnNote: this.step === "choose" ? this.fnNote : null,
+      attack: this.attackPublic(),
       used: this.used ? { ...D.cardInfo(this.used.kind), n: this.used.n ?? null, by: this.who(this.used.by) } : null,
+      // 全場事件：輪盤停在哪一格大家同時知道（3 秒後就公開，不算秘密）；done＝已經套用
+      event: this.step === "event" && this.event ? { key: this.event.key, done: this.event.done, by: this.who(this.event.by) } : null,
+      events: E.EVENTS,
       targetLines: this.targetLines,
+      toEnd: this.toEnd,
+      hint: this.hint,
       listening: this.phase === "turn" ? E.listeningCount(this.s) : 0,
       winner: this.winner ? this.who(this.winner.id) : null,
+      winners: this.winners.map((w) => ({ ...this.who(w.id), rank: w.rank, score: w.score })),
+      lastWin: this.lastWin ? { ...this.who(this.lastWin.id), rank: this.lastWin.rank, score: this.lastWin.score } : null,
       dealMs: DEAL_MS,
       drawMs: DRAW_MS,
+      respondMs: this.respondMs,
     };
   }
 
@@ -550,6 +647,8 @@ class BingoGame {
       calls: this.s.calls.map((c) => ({ n: c.n, by: c.by })), // 已叫號碼紀錄（含誰抽的）
       deckLeft: this.s.deck.numbersLeft(),
       // 遊戲結束才公開贏家的盤面
+      // 賽後頒獎（結束才有）：[{ key, n, id, name, avatar }]
+      awards: this.phase === "final" ? E.awards(this.s).map((a) => ({ key: a.key, n: a.n, ...this.who(a.id) })) : null,
       winnerBoard: w ? { cells: w.board.map((c) => ({ n: c.n, s: c.stamped, w: !!c.wild })), line: this.winner.line } : null,
       reactOK: true, // 觀眾的表情可以飄（伺服器已把關誰能送）
     };
@@ -573,6 +672,12 @@ class BingoGame {
       myTurn,
       hand: me.hand ? D.cardInfo(me.hand) : null,
       canUse: this.phase === "turn" && this.step === "action" && myTurn && this.usable(me),
+      // 攻擊牌可以選的對象（不能偷的人 ok:false 顯示灰色）
+      targets:
+        this.phase === "turn" && this.step === "action" && myTurn && ATTACKS.includes(me.hand)
+          ? this.attackTargets(pid, me.hand).map((t) => ({ ...this.who(t.id), ok: t.ok, self: !!t.self }))
+          : null,
+      attackMe: this.attackPrivate(pid),
       pending: p
         ? {
             type: p.type,
@@ -584,10 +689,15 @@ class BingoGame {
         : null,
       prophecy: this.prophecy && this.prophecy.pid === pid ? this.prophecy.cards : null,
       lockUntil: lockUntil > Date.now() ? lockUntil : 0,
+      // 提示模式：自己盤上「叫到了還沒蓋」的格子叫號時間（伺服器時間；手機算 10 秒後發光）
+      hintAt: this.hint && !me.done ? me.board.map((c) => (!c.stamped && c.n !== null && this.callAt.get(c.n)) || 0) : null,
+      hintMs: HINT_MS,
       canBingo: this.phase === "turn" && !me.done && B.stampedLines(me.board) >= this.targetLines,
       listeningMe: this.phase === "turn" && B.isListening(me.board, this.s.called, this.targetLines),
-      won: this.winner && this.winner.id === pid,
-      winScore: WIN_SCORE,
+      won: me.rank > 0,
+      myRank: me.rank,
+      myAwards: this.phase === "final" ? E.awards(this.s).filter((a) => a.id === pid).map((a) => a.key) : null,
+      winScore: (this.winners.find((w) => w.id === pid) || {}).score ?? WIN_SCORE,
     };
   }
 }
@@ -603,7 +713,15 @@ BingoGame.meta = {
   minutes: 6,
   level: 2,
   color: ["#4b8eff", "#8b3dff"],
-  options: [],
+  // 設定選單（M4-3）：大螢幕顯示用 i18n game.bingo.opt.<key>.<value>；伺服器在 constructor 再檢查一次
+  options: [
+    { key: "lines", label: "獲勝條件", choices: [{ value: 1, label: "1 條線" }, { value: 2, label: "2 條線" }], default: 1 },
+    { key: "toEnd", label: "玩到最後", choices: [{ value: 0, label: "關" }, { value: 1, label: "開" }], default: 0 },
+    { key: "respond", label: "被攻擊回應", choices: [{ value: 5, label: "5 秒" }, { value: 3, label: "3 秒" }], default: 5 },
+    { key: "hint", label: "提示模式", choices: [{ value: 1, label: "開" }, { value: 0, label: "關" }], default: 1 },
+  ],
 };
+
+Object.assign(BingoGame.prototype, attackMethods);
 
 module.exports = BingoGame;

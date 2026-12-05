@@ -75,35 +75,42 @@
 
 **開始遊戲人數檢查**（`room.startGame()`，伺服器把關）：在線＋暫離人數為 0 → 「還沒有玩家加入」；少於 `minPlayers` → 「這款遊戲至少要 N 人」。大螢幕人數不夠時也會停用「開始遊戲」並顯示「還差 N 人」。
 
-## 三之二、功能牌賓果 BingoGame（`server/games/bingo/`，M2：輔助牌＋大富豪；攻擊／防禦 M3、全場事件 M4）
+## 三之二、功能牌賓果 BingoGame（`server/games/bingo/`，M4：40 張功能牌全部、全場事件、設定選單、玩到最後、賽後頒獎）
 
-規則檔（純邏輯，模擬程式 `tools/bingo-sim.js` 共用）：`board.js` 盤面、`deck.js` 牌堆、`cards.js` 共用狀態與功能牌效果；`index.js` 管流程、計時、畫面資料。
+規則檔（純邏輯，模擬程式 `tools/bingo-sim.js` 共用）：`board.js` 盤面、`deck.js` 牌堆、`cards.js` 共用狀態與功能牌效果；`index.js` 管流程、計時、畫面資料；`attack.js` 攻擊流程（mixin，`Object.assign(BingoGame.prototype, attackMethods)`）。
 
 **盤面格子**（25 格陣列，索引 12 是 FREE）：`n` 號碼（FREE 為 null）、`stamped` 已蓋章、`wild` 外卡／偷來的章。「有效格」＝FREE、已叫到、外卡章（聽牌和偷取用）；「已蓋章」才算能不能喊賓果。
 
-**共用狀態 `s`（`cards.createState`）**：`deck`（`Deck`：`cards` 陣列尾端是牌堆頂、`discard`）、`called` Set、`calls` [{ n, by, source }]（source：draw／pick3／callNum／tycoon）、`players` [{ id, board, hand, done, rank, stats }]、`targetLines`。
+**共用狀態 `s`（`cards.createState`）**：`deck`（`Deck`：`cards` 陣列尾端是牌堆頂、`discard`）、`called` Set、`calls` [{ n, by, source }]（source：draw／pick3／callNum／tycoon）、`players` [{ id, board, hand, done, rank, stats, statAt }]（`stats`：steals 偷到幾格／attacked 被攻擊幾次／defended 防禦成功幾次／luckyCells 三選一或大富豪湊到幾格／listenTurns 回合結束時還在聽牌的次數；一律用 `cards.bump()` 加，`statAt` 記第幾次事件達到，同分給先達到的人）、`statSeq`、`targetLines`。
 
-**功能牌**（`deck.js` 的 `CARDS`）：`count` 目前張數（決定 A：規格 ×2，共 40 張）、`spec` 規格原本張數；`cat`：attack／defense／assist／instant；`icon`、`desc` 畫面用（`cardInfo(kind)` 回傳 `{ kind, name, icon, desc, cat }`）。M2 牌堆用 `M2_COMPOSITION`（指定數字 4、預言 4、連抽 2、超級外卡 4、大富豪 2 = 16 張），開局每人發 1 張（`dealStart`）。手牌 `hand` 最多 1 張（kind 字串）。用過／捨棄的牌進 `deck.discard`，不回牌堆。
+**功能牌**（`deck.js` 的 `CARDS`）：`count` 目前張數（決定 A：規格 ×2，共 40 張）、`spec` 規格原本張數；`cat`：attack／defense／assist／instant；`icon`、`desc` 畫面用（`cardInfo(kind)` 回傳 `{ kind, name, icon, desc, cat, img }`；`img`＝牌面圖網址 `img/bingo/cards/<kind>.webp?v=<檔案時間>`，伺服器啟動時檢查檔案，沒有圖是 null、前端用 emoji）。牌堆用 `M4_COMPOSITION`＝`M2_COMPOSITION`（指定數字 4、預言 4、連抽 2、超級外卡 4、大富豪 2 = 16 張）＋偷取 6、重置 4、抵擋 8、反制 2、透視 2（`M3_COMPOSITION`，38 張）＋全場事件 2 = 40 張功能牌（牌堆 75＋40），開局每人發 1 張（`dealStart`，只發主動／防禦牌）。手牌 `hand` 最多 1 張（kind 字串）。用過／捨棄的牌進 `deck.discard`，不回牌堆。
 
 | 欄位（`BingoGame`） | 說明 |
 |---|---|
+| 設定（`options`） | `lines` 1／2 條線 → `targetLines`；`toEnd` 0／1 玩到最後 → `toEnd`；`respond` 5／3 秒 → `respondMs`；`hint` 1／0 提示模式 → `hint`（預設 1、關、5 秒、開；伺服器自己檢查，亂傳用預設） |
 | `phase` | `deal` 排盤（60 秒）→ `turn` 輪流 → `final` |
-| `step` | `turn` 裡的小步驟：`draw` 等抽牌（15 秒，逾時棄權）／`choose` 選擇中（見 `pending`）／`reveal` 叫號（3.5 秒，多個號碼每個 +0.8 秒）／`action` 行動階段（有可用的牌 15 秒、沒有隨機 3–5 秒）／`used` 用牌演出（外卡 2.5 秒、預言 5 秒）／`forfeit` 棄權（2 秒）／`empty` 75 個號碼叫完 |
+| `step` | `turn` 裡的小步驟：`draw` 等抽牌（15 秒，逾時棄權）／`choose` 選擇中（見 `pending`）／`reveal` 叫號（3.5 秒，多個號碼每個 +0.8 秒）／`action` 行動階段（有可用的牌 15 秒、沒有隨機 3–5 秒）／`used` 用牌演出（外卡 2.5 秒、預言 5 秒）／`forfeit` 棄權（2 秒）／`attack` 攻擊進行中（見 `attack`）／`event` 全場事件（輪盤 3 秒 → 套用、停留 3 秒 → 補抽 1 個號碼）／`empty` 75 個號碼叫完 |
+| `event` | 全場事件 `{ key, by, done }`；key：`swapHands` 交換手牌／`shuffleAll` 全員打亂／`reshuffleDeck` 牌堆重洗（`cards.EVENTS`、`applyEvent`）；`done`＝輪盤停了、已套用。防禦牌擋不了 |
 | `pending` | 輪到的人要做的選擇：`{ type, card, old, nums, k, after }`；type：`keep` 保留／捨棄（5 秒，逾時保留）、`conflict` 手牌衝突（5 秒，逾時留舊牌）、`pick3` 三選一（5 秒，逾時隨機）、`tycoon` 大富豪 5 選 3（10 秒，逾時隨機）；`after`：叫號後接 `action` 或 `next`（連抽抽完直接換人） |
-| `fnNote` / `used` / `prophecy` | 公開「抽到一張功能牌」`{ tycoon }`（不說哪張）／公開「誰用了什麼牌」`{ kind, by, n }`（外卡不說位置）／預言結果，只給本人 |
+| `fnNote` / `used` / `prophecy` | 公開「抽到一張功能牌」`{ tycoon }`（不說哪張）或「用防禦牌換三選一」`{ trade: true }`／公開「誰用了什麼牌」`{ kind, by, n, trade }`（外卡不說位置）／預言結果，只給本人 |
+| `attack` | 攻擊進行中（`attack.js`）：`{ kind, by, target, self, step, choice, defense, result, picks, placeLeft, cells }`。`step`：`respond` 回應（5 秒；被攻擊者斷線／暫離 1.5 秒；不能提早結束）→ `pick` 挑格（偷取 15 秒、反制偷兩格 10 秒，逾時隨機）→ `place` 放章（每個 10 秒，逾時隨機）／`peek` 透視（5 秒）→ `result` 結果（3 秒）。`result`：`blocked`／`countered`／`hit`／`miss`（沒格子可偷）／`gone`（有人離開） |
 | `lastCalls` | 這一次叫的號碼（大富豪一次 4 個） |
 | `order` / `turnIndex` / `turnPid` | 抽牌順序（開局隨機）／目前第幾位／輪到誰 |
 | `ready` | Set<playerId> 排盤已確認 |
 | `locks` | Map<playerId, 時間> 按錯鎖到什麼時候（3 秒） |
 | `lastCall` / `round` | 最近一次叫號 `{ n, by }`／叫號次數（畫面判斷「新的叫號」） |
-| `winner` | `{ id, line: [格子索引] }`，先按「賓果！」的人 |
+| `winner` | `{ id, line: [格子索引] }`，第 1 個按「賓果！」的人（結束公開他的盤面） |
+| `winners` / `lastWin` | 所有連線的人 `[{ id, rank, score }]`／剛連線的人（大螢幕跳通知）。沒開玩到最後：第 1 名就結束、+10；玩到最後：第 1／2／3 名 +10／+6／+3，第 4 名起 0 |
+| `callAt` | Map<號碼, 叫號時間>（提示模式：叫號 10 秒後還沒蓋才發光） |
 
 - 參加者＝開局時在場的人；之後加入的人 `playerView` 只有 `{ spectator: true }`（當觀眾，可按表情）。
-- 斷線／暫離的人輪到時 1.5 秒就棄權。贏家房間總分 +10。
-- `screenView()`：`players`[{ id, name, avatar, ready, active }]、`order`、`notReady`、`calls`[{ n, by }]、`deckLeft`、`listening`（聽牌人數，不說是誰）、`current`、`lastCall`、`lastCalls`、`fnNote`、`used`、`winner`、`winnerBoard`（**結束才有**，格子 `{ n, s, w }`）、`reactOK`。**不含任何人的盤面號碼和手牌；`action` 時不給 `timerDue`（看倒數就知道有沒有牌）。**
-- `playerView(pid)`：`board`[{ n, s, w }]（只有自己的）、`called`（已叫號碼，公開）、`ready`、`readyCount`、`total`、`myTurn`、`hand`（`cardInfo`）、`canUse`、`pending`（只有輪到的人：`{ type, card, old, nums, k }`）、`prophecy`、`lockUntil`、`canBingo`、`listeningMe`、`won`、`winScore`。別人的 `action` 也不給 `timerDue`。
-- `player:action` 的 type：排盤 `swap {a,b}`、`shuffle`、`ready {on}`；遊戲中 `draw`、`choose`（`{keep: bool}`／`{keepNew: bool}`／`{n}`／`{picks:[3 個]}`，型別不對就忽略）、`use`（外卡 `{cell}`、指定數字 `{n}`、預言／連抽 `{}`）、`endAction`、`stamp {i}`、`bingo`。主持人 `screen:cmd game`：`pause`、`resume`、`next`（排盤中＝直接開始；其他＝立刻做計時器到了會做的事：等抽牌→棄權、選擇中→用預設值、叫號→下一步、行動→下一位）、`finish`。
-- 測試：`npm test`（`test/bingo-rules`、`bingo-game`、`bingo-cards`；壓力測試會檢查不會卡住、牌數守恆、號碼不重複）。
+- 斷線／暫離的人輪到時 1.5 秒就棄權。贏家房間總分 +10（玩到最後見 `winners`）。
+- **玩到最後**（規格第 7 頁）：已連線的人（`done`）繼續輪抽，但手牌作廢、抽到功能牌一律捨棄並三選一（含大富豪、全場事件），盤面鎖定（不能蓋章、不能被攻擊、不受全場事件影響）；最後一個人也連線才 `final`。
+- `screenView()`：`players`[{ id, name, avatar, ready, active }]、`order`、`notReady`、`calls`[{ n, by }]、`deckLeft`、`listening`（聽牌人數，不說是誰）、`current`、`lastCall`、`lastCalls`、`fnNote`、`used`、`winner`、`winners`、`lastWin`、`awards`（**結束才有**：`[{ key, n, id, name, avatar }]`，key：thief 神偷／target 頭號目標／wall 銅牆鐵壁／lucky 天選之人／unlucky 最慘（只給沒連線的人）；數字 0 不頒）、`event`、`events`（輪盤上的事件順序）、`targetLines`、`toEnd`、`hint`、`winnerBoard`（**結束才有**，格子 `{ n, s, w }`）、`reactOK`、`respondMs`、`attack`（公開版：`{ card, by, target, self, step, actor, victim, outcome, result, defense（有結果才給）, gotStamps, board }`；`board` 只在結果時給被偷／被打亂的人 `{ who, stamps: ["f"|"w"|"s"|""], cells: [被偷格] }`，**只有章、沒有數字**）。**不含任何人的盤面號碼和手牌；`action` 時不給 `timerDue`（看倒數就知道有沒有牌）。**
+- `playerView(pid)`：`board`[{ n, s, w }]（只有自己的）、`called`（已叫號碼，公開）、`ready`、`readyCount`、`total`、`myTurn`、`hand`（`cardInfo`）、`canUse`、`pending`（只有輪到的人：`{ type, card, old, nums, k }`）、`prophecy`、`lockUntil`、`canBingo`、`listeningMe`、`won`（有名次）、`myRank`、`myAwards`（結束才有：自己得的獎 key 陣列）、`winScore`（自己得的分）、`hintAt`（提示模式：自己盤上 25 格「叫到還沒蓋」的叫號時間，沒有是 0；提示關或已連線是 null）、`hintMs`（10000）、`targets`（行動階段手上是攻擊牌才有：`[{ id, name, avatar, ok, self }]`，`ok=false` 沒格子可偷）、`attackMe`（只給這一步要動作的人：回應 `{ role:"respond", hand, canDefend, choice }`／挑格 `{ role:"pick", k, cells:[{ n|null, s, w, ok, free }] }`（**沒叫到、不是外卡的格子 `n` 是 null，號碼不送到手機**）／放章 `{ role:"place", left }`／透視 `{ role:"peek", cells }`）。別人的 `action` 也不給 `timerDue`。
+- `player:action` 的 type：排盤 `swap {a,b}`、`shuffle`、`ready {on}`；遊戲中 `draw`、`choose`（`{keep: bool}`／`{keepNew: bool}`／`{n}`／`{picks:[3 個]}`，型別不對就忽略）、`use`（外卡 `{cell}`、指定數字 `{n}`、預言／連抽 `{}`、攻擊牌 `{target}`、防禦牌 `{}`＝換三選一）、`defend {card}`（`"none"` 或手上的防禦牌，只記第一次）、`pickCells {cells:[格子索引]}`、`place {cell}`、`endAction`、`stamp {i}`、`bingo`。主持人 `screen:cmd game`：`pause`、`resume`、`next`（排盤中＝直接開始；其他＝立刻做計時器到了會做的事：等抽牌→棄權、選擇中→用預設值、叫號→下一步、行動→下一位）、`finish`。
+- 攻擊中途有人按「賓果！」成立 → 直接結束、攻擊取消；攻擊者／被攻擊者被移出 → 結果 `gone`、回合往下走。
+- 測試：`npm test`（`test/bingo-rules`、`bingo-game`、`bingo-cards`、`bingo-attack`、`bingo-m4`；壓力測試會檢查不會卡住、牌數守恆、號碼不重複）。
 
 ## 四、Socket 事件
 
@@ -119,7 +126,7 @@
 `screen:cmd` 的 `cmd`：
 | cmd | payload | 說明 |
 |---|---|---|
-| `start` | `{ gameId, options }` | 開始遊戲（搶答 options：`count` 題數 0=全部、`answerSec` 秒） |
+| `start` | `{ gameId, options }` | 開始遊戲（搶答 options：`count` 題數 0=全部、`answerSec` 秒；賓果 options：`lines`、`toEnd`、`respond`、`hint`，見三之二） |
 | `end` | — | 結束遊戲回大廳 |
 | `game` | `{ type, data }` | 轉給遊戲：`next`、`pause`、`resume`、`finish`、`readDone {q}` |
 | `voice` | `{ on }` | 語音開關 |
@@ -162,6 +169,7 @@
 | `pg:host:<房號>` | 大螢幕 | 該房間的 hostKey |
 | `pg:screen:game` | 大螢幕 | 上次選的遊戲 |
 | `pg:debug` | 全部 | `"1"` = 除錯面板開啟 |
+| `pg:sfx` | 大螢幕 | `"0"` = 音效關（右上 🎵／🔕；`public/js/sfx.js` 的 `PG.sfx`），沒有或 `"1"` = 開 |
 | `pg:lang` | 全部 | 介面語言（`"zh-TW"`／`"en"`）；沒有就照瀏覽器語言（中文 → 繁中，其他 → 英文）。同一個網址的大螢幕和手機共用（同一台裝置開兩種才會互相影響） |
 
 ## 五之一、語言檔（`public/i18n/`）

@@ -1,0 +1,264 @@
+// 賓果 M4a：設定選單、全場事件、玩到最後、牌面圖片欄位
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const BingoGame = require("../server/games/bingo");
+const B = require("../server/games/bingo/board");
+const D = require("../server/games/bingo/deck");
+const E = require("../server/games/bingo/cards");
+const { fakeRoom, topCard } = require("./helpers");
+
+function setup(t, options = {}, ids = ["a", "b", "c"]) {
+  t.mock.timers.enable({ apis: ["setTimeout", "setImmediate", "Date"], now: 1_000_000 });
+  const room = fakeRoom(ids);
+  const g = new BingoGame(room, options);
+  g.start();
+  for (const id of ids) g.onPlayerAction(id, "ready", { on: true });
+  t.mock.timers.tick(0);
+  assert.equal(g.step, "draw");
+  return { g, room, tick: (ms) => t.mock.timers.tick(ms) };
+}
+const totalCards = (g) => g.s.deck.size + g.s.called.size + g.s.deck.discard.length + g.s.players.filter((p) => p.hand).length;
+// 讓某人直接連成一條線（第一列全部叫號＋蓋章）
+function makeLine(g, pid) {
+  const p = E.player(g.s, pid);
+  for (const i of B.LINES[0]) {
+    const c = p.board[i];
+    if (c.n !== null) {
+      g.s.called.add(c.n);
+      g.s.deck.removeNumber(c.n);
+    }
+    c.stamped = true;
+  }
+}
+
+test("設定：預設 1 條線、不玩到最後、回應 5 秒、提示開；亂傳的值用預設", (t) => {
+  const { g } = setup(t, { lines: 9, toEnd: "x", respond: 7, hint: undefined });
+  assert.equal(g.targetLines, 1);
+  assert.equal(g.toEnd, false);
+  assert.equal(g.respondMs, 5000);
+  assert.equal(g.hint, true);
+  const v = g.screenView();
+  assert.equal(v.hint, true);
+  assert.equal(v.respondMs, 5000);
+});
+
+test("設定：2 條線、玩到最後、回應 3 秒、提示關", (t) => {
+  const { g } = setup(t, { lines: 2, toEnd: 1, respond: 3, hint: 0 });
+  assert.equal(g.targetLines, 2);
+  assert.equal(g.s.targetLines, 2);
+  assert.equal(g.toEnd, true);
+  assert.equal(g.respondMs, 3000);
+  assert.equal(g.playerView("a").hint, false);
+});
+
+test("回應 3 秒：被攻擊 3 秒就結算", (t) => {
+  const { g, tick } = setup(t, { respond: 3 });
+  const me = E.player(g.s, g.turnPid);
+  const target = g.s.players.find((p) => p.id !== me.id).id;
+  me.hand = "peek";
+  topCard(g, { type: "num" });
+  g.onPlayerAction(me.id, "draw", {});
+  for (let k = 0; k < 40 && g.step !== "action"; k++) tick(250);
+  g.onPlayerAction(me.id, "use", { target });
+  assert.equal(g.attack.step, "respond");
+  tick(2999);
+  assert.equal(g.attack.step, "respond");
+  tick(1);
+  assert.notEqual(g.attack.step, "respond");
+});
+
+test("全場事件：輪盤 3 秒 → 套用 → 停留 3 秒 → 補抽 1 個號碼；牌數不變", (t) => {
+  const { g, tick } = setup(t);
+  const by = g.turnPid;
+  const hands = g.s.players.map((p) => p.hand);
+  const random = Math.random;
+  t.after(() => (Math.random = random));
+  Math.random = () => 0; // 輪盤停在第一格：交換手牌
+  topCard(g, { type: "fn", kind: "event" });
+  g.onPlayerAction(by, "draw", {});
+  Math.random = random;
+  assert.equal(g.step, "event");
+  const v = g.screenView();
+  assert.equal(v.event.key, "swapHands");
+  assert.equal(v.event.done, false);
+  assert.equal(v.event.by.id, by);
+  assert.deepEqual(g.s.players.map((p) => p.hand), hands, "輪盤轉動中還沒套用");
+  tick(3000);
+  assert.equal(g.screenView().event.done, true);
+  assert.deepEqual([...g.s.players.map((p) => p.hand)].sort(), [...hands].sort(), "手牌只是換人拿");
+  assert.equal(g.step, "event");
+  tick(3000);
+  assert.equal(g.step, "reveal");
+  assert.equal(g.screenView().event, null);
+  assert.equal(totalCards(g), 115);
+});
+
+test("全場事件：主持人「下一步」可以跳過輪盤", (t) => {
+  const { g } = setup(t);
+  topCard(g, { type: "fn", kind: "event" });
+  g.onPlayerAction(g.turnPid, "draw", {});
+  assert.equal(g.step, "event");
+  g.onHostAction("next");
+  assert.equal(g.event.done, true);
+  g.onHostAction("next");
+  assert.equal(g.step, "reveal");
+});
+
+test("全場事件：每一種都能套用", () => {
+  for (const key of E.EVENTS) {
+    const s = E.createState(Math.random, ["a", "b", "c"], {});
+    assert.doesNotThrow(() => E.applyEvent(s, key), key);
+  }
+});
+
+test("不玩到最後：第一個賓果就結束，+10", (t) => {
+  const { g, room } = setup(t);
+  makeLine(g, "b");
+  g.onPlayerAction("b", "bingo", {});
+  assert.equal(g.phase, "final");
+  assert.equal(room.getPlayer("b").score, 10);
+  assert.equal(g.playerView("b").myRank, 1);
+});
+
+test("玩到最後：已連線的人繼續輪抽、手牌作廢、不能被攻擊；第 2、3 名 +6／+3，最後一人連線才結束", (t) => {
+  const { g, room } = setup(t, { toEnd: 1 }, ["a", "b", "c", "d"]);
+  E.player(g.s, "b").hand = "block";
+  makeLine(g, "b");
+  g.onPlayerAction("b", "bingo", {});
+  assert.equal(g.phase, "turn");
+  assert.ok(g.order.includes("b"), "繼續輪抽");
+  assert.equal(E.player(g.s, "b").hand, null, "手牌作廢");
+  assert.equal(room.getPlayer("b").score, 10);
+  assert.equal(g.screenView().lastWin.id, "b");
+  const vb = g.playerView("b");
+  assert.equal(vb.myRank, 1);
+  assert.equal(vb.canBingo, false);
+  assert.equal(vb.hintAt, null, "盤面鎖定：不給提示");
+  assert.ok(!g.attackTargets("a", "steal").some((x) => x.id === "b"), "不能被攻擊");
+  for (const id of ["c", "d"]) {
+    makeLine(g, id);
+    g.onPlayerAction(id, "bingo", {});
+  }
+  assert.equal(room.getPlayer("c").score, 6);
+  assert.equal(room.getPlayer("d").score, 3);
+  assert.equal(g.phase, "turn", "a 還沒連線");
+  makeLine(g, "a");
+  g.onPlayerAction("a", "bingo", {});
+  assert.equal(room.getPlayer("a").score, 0, "第 4 名不加分");
+  assert.equal(g.phase, "final");
+  assert.deepEqual(g.screenView().winners.map((w) => w.rank), [1, 2, 3, 4]);
+});
+
+test("玩到最後：已連線的人抽到功能牌（含大富豪、全場事件）一律捨棄、三選一", (t) => {
+  const { g } = setup(t, { toEnd: 1 });
+  const cur = g.turnPid;
+  makeLine(g, cur);
+  g.onPlayerAction(cur, "bingo", {});
+  assert.equal(g.turnPid, cur);
+  for (const kind of ["wild", "tycoon", "event"]) {
+    const before = g.s.deck.discard.length;
+    topCard(g, { type: "fn", kind });
+    g.step = "draw";
+    g.drawCard("next");
+    assert.equal(g.step, "choose", kind);
+    assert.equal(g.pending.type, "pick3", kind);
+    assert.equal(g.s.deck.discard.length, before + 1, kind);
+    g.abandonPending();
+  }
+  assert.equal(E.player(g.s, cur).hand, null);
+});
+
+test("玩到最後：選擇保留／衝突的途中連線了，牌不能留", (t) => {
+  const { g } = setup(t, { toEnd: 1 });
+  const cur = g.turnPid;
+  E.player(g.s, cur).hand = null;
+  topCard(g, { type: "fn", kind: "wild" });
+  g.onPlayerAction(cur, "draw", {});
+  assert.equal(g.pending.type, "keep");
+  makeLine(g, cur);
+  g.onPlayerAction(cur, "bingo", {});
+  g.onPlayerAction(cur, "choose", { keep: true });
+  assert.equal(E.player(g.s, cur).hand, null);
+  assert.equal(g.pending && g.pending.type, "pick3");
+});
+
+test("提示模式：送叫號時間（伺服器時間），蓋章後就不送；關掉就不送", (t) => {
+  const { g, tick } = setup(t);
+  const cur = g.turnPid;
+  const p = E.player(g.s, cur);
+  const cell = p.board.findIndex((c) => c.n !== null);
+  topCard(g, { type: "num", n: p.board[cell].n });
+  g.onPlayerAction(cur, "draw", {});
+  const v = g.playerView(cur);
+  assert.equal(v.hintMs, 10000);
+  assert.equal(v.hintAt[cell], Date.now());
+  g.onPlayerAction(cur, "stamp", { i: cell });
+  assert.equal(g.playerView(cur).hintAt[cell], 0);
+  tick(0);
+  const { g: g2 } = (() => {
+    const room = fakeRoom(["x", "y"]);
+    const gg = new BingoGame(room, { hint: 0 });
+    return { g: gg };
+  })();
+  assert.equal(g2.playerView("x").hintAt, null);
+});
+
+test("牌面圖片：cardInfo 有 img 欄位（沒有圖是 null）", () => {
+  for (const kind of Object.keys(D.CARDS)) {
+    const c = D.cardInfo(kind);
+    assert.ok("img" in c);
+    assert.ok(c.img === null || /^img\/bingo\/cards\/\w+\.webp\?v=\d+$/.test(c.img), c.img);
+  }
+});
+
+test("設定選單：meta.options 每個 key 都有預設值，而且預設值在選項裡", () => {
+  for (const o of BingoGame.meta.options) assert.ok(o.choices.some((c) => c.value === o.default), o.key);
+});
+
+// ---- M4b：賽後頒獎 ----
+test("頒獎：最高的人得獎；同分給先達到的人；0 不頒；最慘只給沒連線的人", () => {
+  const s = E.createState(Math.random, ["a", "b", "c"], {});
+  const [a, b, c] = s.players;
+  E.bump(s, b, "steals", 2); // b 先到 2
+  E.bump(s, a, "steals", 2); // a 後到 2 → 給 b
+  E.bump(s, c, "attacked", 3);
+  E.bump(s, a, "listenTurns", 5);
+  E.bump(s, b, "listenTurns", 2);
+  a.rank = 1; // a 贏了：最慘不能給他
+  const aw = Object.fromEntries(E.awards(s).map((x) => [x.key, x]));
+  assert.equal(aw.thief.id, "b");
+  assert.equal(aw.thief.n, 2);
+  assert.equal(aw.target.id, "c");
+  assert.equal(aw.unlucky.id, "b");
+  assert.equal(aw.wall, undefined, "沒人防禦成功：不頒");
+  assert.equal(aw.lucky, undefined);
+});
+
+test("頒獎：遊戲中統計會累積，結束才送 awards／myAwards", (t) => {
+  const { g } = setup(t, {}, ["a", "b"]);
+  const me = E.player(g.s, g.turnPid);
+  topCard(g, { type: "num", n: me.board.find((c) => c.n !== null).n });
+  g.onPlayerAction(me.id, "draw", {});
+  // 三選一湊到自己的格子 → 天選之人
+  E.callNumber(g.s, me.board.find((c) => c.n !== null && !g.s.called.has(c.n)).n, me.id, "pick3");
+  assert.equal(g.screenView().awards, null);
+  g.onHostAction("finish");
+  const aw = g.screenView().awards;
+  assert.ok(aw.some((x) => x.key === "lucky" && x.id === me.id && x.n === 1));
+  assert.deepEqual(g.playerView(me.id).myAwards, ["lucky"]);
+});
+
+test("頒獎：每回合結束還在聽牌 → 聽牌回合數 +1", (t) => {
+  const { g, tick } = setup(t, {}, ["a", "b"]);
+  const p = E.player(g.s, "a");
+  // 讓 a 第一列差 1 格（聽牌）
+  for (const i of B.LINES[0].slice(0, 4)) {
+    const c = p.board[i];
+    if (c.n !== null) E.callNumber(g.s, c.n, "a", "draw");
+  }
+  assert.ok(B.isListening(p.board, g.s.called, 1));
+  const before = p.stats.listenTurns;
+  g.onHostAction("next"); // 等抽牌 → 棄權
+  tick(3000); // 棄權演出 → 換人
+  assert.ok(p.stats.listenTurns > before);
+});

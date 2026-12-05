@@ -35,7 +35,7 @@
 .bg-cell.stamped:not(.free) { background: var(--primary); color: var(--primary-ink); }
 .bg-cell .stamp {
   position: absolute; inset: 14%; border-radius: 50%; border: 3px solid var(--primary-ink); opacity: .55;
-  animation: pop .3s ease-out both; pointer-events: none;
+  pointer-events: none;
 }
 .bg-cell.sel { outline: 3px solid var(--sel); outline-offset: -1px; transform: translateY(-3px); box-shadow: var(--pop-2); }
 .bg-cell.over { outline: 3px dashed var(--secondary); outline-offset: -1px; }
@@ -233,3 +233,217 @@
 
 /* 排盤底部按鈕：外文比較長，左右內距縮小、不換行（i18n） */
 .btn[data-bg="shuffle"], .btn[data-bg="ready"], .btn[data-bg="unready"] { padding-inline: .8em; white-space: nowrap; }
+
+/* ================= M3 攻擊／防禦 ================= */
+/* 手機：被攻擊的狀態列、回應面板用紅色 */
+.bg-st.alert { background: var(--primary-soft); color: var(--primary-soft-ink); border-radius: var(--r-md); padding: 6px 10px; animation: shake .4s ease-out both; }
+.bg-sheet-in.alert .bg-sh-head { color: var(--primary); }
+.bg-sheet:has(.bg-sheet-in.alert) { box-shadow: 0 -8px 0 0 var(--primary); }
+/* 選目標 */
+.bg-targets { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.bg-tg {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 2px solid var(--edge); border-radius: var(--r-md);
+  background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; box-shadow: var(--pop-1); text-align: left;
+}
+.bg-tg:active { transform: translateY(2px); box-shadow: none; }
+.bg-tg[disabled] { opacity: .45; cursor: default; box-shadow: none; }
+.bg-tg .av { font-size: 1.6rem; line-height: 1; }
+.bg-tg b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-chosen { text-align: center; font-weight: 900; padding: 10px; border-radius: var(--r-md); background: var(--surface-3); }
+/* 偷取挑格／透視盤面 */
+.bg-atk-board { width: min(78%, 36vh); margin: 0 auto; gap: 4px; padding: 6px; }
+.bg-atk-board .bg-cell { font-size: clamp(.8rem, 4vw, 1.1rem); }
+.bg-atk-board .bg-cell.sel { outline: 3px solid var(--primary); outline-offset: -3px; }
+
+/* 大螢幕：紅色警報 */
+.bg-atk { display: flex; flex-direction: column; align-items: center; gap: 1.4vh; width: 100%; text-align: center; }
+.bg-atk.alert { padding: 2vh 1vw; border-radius: var(--r-lg); background: var(--primary-soft); color: var(--primary-soft-ink); box-shadow: 0 0 0 4px var(--primary); }
+.bg-atk .lb { font-size: clamp(1.1rem, 2.6vh, 1.6rem); font-weight: 800; }
+.bg-atk-card {
+  font-size: clamp(1.4rem, 3.6vh, 2.4rem); font-weight: 900; padding: .3em .9em; border-radius: var(--r-pill);
+  background: var(--primary); color: var(--primary-ink); box-shadow: var(--pop-2);
+}
+.bg-vs-row { display: flex; align-items: center; justify-content: center; gap: 2vw; }
+.bg-vs-row .vs { font-family: var(--font-num); font-weight: 900; font-size: clamp(1.6rem, 4vh, 2.6rem); color: var(--primary); }
+.bg-vs-p { display: flex; flex-direction: column; align-items: center; gap: .6vh; }
+.bg-vs-p .avatar.big { width: clamp(70px, 12vh, 120px); height: clamp(70px, 12vh, 120px); font-size: clamp(2.4rem, 7vh, 4rem); box-shadow: var(--pop-2); }
+.bg-vs-p .nm { font-size: clamp(1.2rem, 3vh, 2rem); font-weight: 900; }
+.bg-vs-p.def.shake { animation: shake .5s ease-out .3s 3 both; }
+.bg-atk-ic { font-size: clamp(5rem, 16vh, 9rem); line-height: 1; }
+.bg-atk.result.blocked .bg-atk-ic, .bg-atk.result.countered .bg-atk-ic { animation: pop .4s ease-out both, pulse 1s .4s 2; }
+.bg-atk-txt { font-size: clamp(1.4rem, 3.6vh, 2.4rem); font-weight: 900; line-height: 1.4; }
+/* 被偷／被打亂的盤面：只有章、沒有數字 */
+.bg-atk-stamps {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: .5vh; width: clamp(160px, 26vh, 280px); padding: .8vh;
+  background: var(--surface); border: 2px solid var(--edge); border-radius: var(--r-md); box-shadow: var(--pop-1);
+}
+.bg-atk-stamps span {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 6px;
+  background: var(--surface-2); color: var(--muted); font-size: clamp(.8rem, 2vh, 1.2rem);
+}
+.bg-atk-stamps span.s { background: var(--secondary); }
+.bg-atk-stamps span.w { background: var(--accent); color: var(--accent-ink); }
+.bg-atk-stamps span.f { background: var(--surface-3); }
+.bg-atk-stamps span.hit { outline: 3px solid var(--primary); outline-offset: -3px; animation: pulse .6s ease-out 3; }
+.bg-atk-stamps.shuffle span { animation: pop .4s ease-out both; }
+
+/* ===== M4a：牌面圖片、提示模式、全場事件輪盤、玩到最後名次 ===== */
+/* 牌面圖：高度跟著字級走（放在 emoji 原本的位置）；載入失敗退回 emoji */
+.bg-art { display: inline-flex; vertical-align: middle; }
+.bg-art img { height: 1.35em; aspect-ratio: 5 / 7; width: auto; object-fit: cover; border-radius: .12em; box-shadow: var(--pop-1); }
+.bg-art i { display: none; font-style: normal; }
+.bg-art.noimg img { display: none; }
+.bg-art.noimg i { display: inline; }
+.bg-fcard .ic .bg-art img { height: 1.9em; }
+.bg-used-ic .bg-art img { height: 1.6em; border-radius: .08em; }
+
+/* 提示模式：叫到還沒蓋的格子 */
+.bg-board.play .bg-cell.hint { outline: 3px solid var(--warn); outline-offset: -3px; animation: hintGlow 1.6s ease-in-out infinite; }
+@keyframes hintGlow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 14px 2px var(--warn); } }
+.bg-board.picking .bg-cell.hint { animation: none; }
+
+/* 全場事件輪盤（大螢幕） */
+.bg-event { display: flex; flex-direction: column; align-items: center; gap: 1.6vh; width: 100%; }
+.bg-wheel-box { position: relative; width: clamp(170px, 32vh, 400px); aspect-ratio: 1; flex-shrink: 0; }
+.bg-event { gap: 1.2vh; }
+.bg-event .bg-fn-note { font-size: clamp(1rem, 2.6vh, 1.6rem); }
+.bg-wheel-ptr { position: absolute; top: -.2em; left: 50%; transform: translateX(-50%); z-index: 2; font-size: clamp(2rem, 5vh, 3.2rem); line-height: 1; color: var(--text); text-shadow: 0 3px 0 var(--ink); }
+.bg-wheel { position: absolute; inset: 0; border-radius: 50%; border: 6px solid var(--ink); box-shadow: var(--pop-2); overflow: hidden; }
+.bg-wheel.spin { animation: bgSpin 3s cubic-bezier(.12, .65, .18, 1) forwards; }
+.bg-wheel.stop { transform: rotate(var(--to)); }
+@keyframes bgSpin { from { transform: rotate(0deg); } to { transform: rotate(var(--to)); } }
+.bg-wseg { position: absolute; inset: 0; transform: rotate(var(--a)); display: flex; flex-direction: column; align-items: center; padding-top: 9%; gap: .2em; color: var(--on-color); pointer-events: none; }
+.bg-wseg i { font-style: normal; font-size: clamp(1.6rem, 4.5vh, 2.8rem); line-height: 1; }
+.bg-wseg b { font-size: clamp(.9rem, 2.2vh, 1.3rem); font-weight: 900; text-shadow: 0 2px 0 var(--ink); }
+.bg-ev-res { text-align: center; }
+.bg-ev-res b { font-size: clamp(1.8rem, 4.6vh, 3rem); font-weight: 900; }
+.bg-ev-res .muted { font-size: clamp(1rem, 2.4vh, 1.5rem); font-weight: 800; }
+.bg-event.done .bg-wheel { box-shadow: 0 0 0 6px var(--accent), var(--pop-2); }
+
+/* 玩到最後：已賓果的人（大螢幕上方）、剛賓果的通知、結束排名 */
+.bg-win-pill .avatar { width: 1.6em; height: 1.6em; font-size: .9em; }
+.bg-turn { position: relative; }
+.bg-rank-pop {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 5;
+  display: flex; align-items: center; gap: 1.2vw; padding: 2vh 3vw; border-radius: var(--r-lg);
+  background: var(--accent); color: var(--accent-ink); box-shadow: var(--pop-3); border: 3px solid var(--ink);
+  font-size: clamp(1.6rem, 4.4vh, 2.8rem); white-space: nowrap;
+}
+.bg-rank-pop.pop { animation: pop .45s ease-out both; }
+.bg-rank-pop .md { font-size: 1.5em; }
+.bg-rank-pop .avatar.big { width: 2.4em; height: 2.4em; font-size: 1em; }
+.bg-rank-pop .sc { font-family: var(--font-num); font-weight: 900; }
+.bg-ranks { display: flex; flex-direction: column; gap: 1vh; min-width: min(560px, 80vw); }
+.bg-rk { display: flex; align-items: center; gap: 1.2vw; padding: 1vh 1.6vw; border-radius: var(--r-md); background: var(--surface); border: 2px solid var(--edge); box-shadow: var(--pop-1); font-size: clamp(1.1rem, 2.8vh, 1.7rem); }
+.bg-rk .md { font-size: 1.4em; }
+.bg-rk b { flex: 1; }
+.bg-rk .sc { font-family: var(--font-num); font-weight: 900; color: var(--ok); }
+/* 玩到最後：已連線的人（手機底部） */
+.bg-myrank { text-align: center; font-size: 1.1rem; }
+.bg-myrank .sc { font-family: var(--font-num); font-weight: 900; color: var(--ok); }
+.bg-myrank .muted { font-size: .82rem; font-weight: 700; }
+/* 結束：有名次時盤面和排名左右並排，排名太長就捲動（20 人也放得下） */
+.bg-final-row { display: flex; align-items: center; justify-content: center; gap: 3vw; min-height: 0; }
+.bg-final-row.two .bg-win-board { width: min(40vh, 34vw); }
+.bg-final-row .bg-ranks { min-width: min(420px, 40vw); max-height: 46vh; overflow-y: auto; padding: 4px; }
+
+/* ===== M4b：賽後頒獎 ===== */
+.bg-fin-res { display: flex; flex-direction: column; align-items: center; gap: 2.4vh; }
+.bg-awards { display: flex; flex-direction: column; align-items: center; gap: 2vh; width: 100%; }
+.bg-aw-list { display: flex; flex-direction: column; gap: 1.2vh; width: min(760px, 90vw); }
+.bg-aw {
+  display: flex; align-items: center; gap: 1.4vw; padding: 1.2vh 1.8vw; border-radius: var(--r-md);
+  background: var(--surface); border: 2px solid var(--edge); box-shadow: var(--pop-1);
+  font-size: clamp(1.1rem, 2.8vh, 1.7rem); animation: pop .45s ease-out both;
+}
+.bg-aw .ic { font-size: 1.8em; line-height: 1; }
+.bg-aw .tx { flex: 1; display: flex; flex-direction: column; text-align: left; }
+.bg-aw .tx .muted { font-size: .7em; font-weight: 800; }
+.bg-aw .nm { font-weight: 900; }
+.still .bg-aw { animation: none; }
+/* 手機：自己得的獎 */
+.bg-my-aw { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; padding: 8px 12px; border-radius: var(--r-md); background: var(--note-bg); color: var(--accent-ink); font-weight: 800; }
+
+/* ---- 動態效果（12-06）：盤面換位、連線、手牌、叫號、全場事件 ---- */
+/* 手機：完成一條線，5 格依序亮（--d 由程式給） */
+.bg-cell.line-flash { animation: lineFlash .55s ease-out var(--d, 0ms) both; }
+@keyframes lineFlash {
+  0% { transform: none; }
+  40% { transform: scale(1.14); box-shadow: 0 0 0 4px var(--accent), 0 0 18px 4px var(--accent); }
+  100% { transform: none; }
+}
+/* 手機：拿到新牌翻進來 */
+.flip-in { animation: flipIn .5s cubic-bezier(.2, .8, .3, 1.2) both; transform-origin: center; }
+@keyframes flipIn { 0% { transform: perspective(600px) rotateY(90deg) scale(.85); opacity: .3; } 100% { transform: none; opacity: 1; } }
+/* 手機：最近叫號，新球滾進來、舊的往後推 */
+.bg-recent .ball.roll-in { animation: rollIn .55s cubic-bezier(.2, .8, .3, 1.1) both; }
+@keyframes rollIn { 0% { transform: translateX(-60px) rotate(-300deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.bg-recent .ball.slide-in { animation: slideIn .4s ease-out both; }
+@keyframes slideIn { 0% { transform: translateX(-24px); } 100% { transform: none; } }
+
+/* 大螢幕：號碼球從上面掉下來彈兩下 */
+.bg-ball.drop { animation: ballDrop .8s cubic-bezier(.3, .6, .4, 1) both; }
+@keyframes ballDrop {
+  0% { transform: translateY(-70vh) rotate(-200deg); opacity: 0; }
+  45% { transform: translateY(0) rotate(0); opacity: 1; }
+  62% { transform: translateY(-9%) scale(1.03, .97); }
+  78% { transform: translateY(0) scale(1.04, .94); }
+  88% { transform: translateY(-2%); }
+  100% { transform: none; }
+}
+/* 大螢幕：1–75 剛叫到的格子放出光圈 */
+.bg-75 span { position: relative; }
+.bg-75 span.last::after {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 3px solid var(--accent);
+  animation: ringOut 1.4s ease-out .2s 3 both; pointer-events: none;
+}
+@keyframes ringOut { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+/* 大螢幕：輪到誰、輪流順序的目前玩家，外圈脈動 */
+.bg-ring { position: relative; }
+.bg-ring::after, .bg-o.now .avatar::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--accent);
+  animation: ringOut 1.6s ease-out infinite; pointer-events: none;
+}
+.bg-o.now .avatar { position: relative; }
+
+/* 大螢幕：全場事件動畫（輪盤停下後換上） */
+.bg-evfx { position: absolute; inset: 0; animation: pop .35s ease-out both; }
+.bg-event.done .bg-wheel-ptr { display: none; }
+/* 全員打亂：25 格亂飛再落定 */
+.bg-evfx.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5%; padding: 8%; background: var(--surface); border: 4px solid var(--ink); border-radius: var(--r-lg); box-shadow: var(--pop-2); }
+.bg-evfx.grid span {
+  border-radius: var(--r-sm); background: var(--surface-3); box-shadow: var(--pop-1);
+  display: flex; align-items: center; justify-content: center; font-size: clamp(.8rem, 2.4vh, 1.4rem); color: var(--accent-ink);
+  animation: tileFly 1.8s cubic-bezier(.4, 0, .2, 1) var(--d) both;
+}
+.bg-evfx.grid span.s { background: var(--primary); }
+.bg-evfx.grid span.f { background: var(--accent); }
+@keyframes tileFly {
+  0% { transform: none; }
+  40% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(.8); }
+  75% { transform: translate(calc(var(--dx) * -.15), calc(var(--dy) * -.15)) rotate(calc(var(--r) * -.1)); }
+  100% { transform: none; }
+}
+/* 牌堆重洗：兩疊交錯洗兩次 */
+.bg-evfx.deck span {
+  position: absolute; left: 32%; top: 22%; width: 36%; height: 52%; border-radius: var(--r-md);
+  background: repeating-linear-gradient(45deg, var(--secondary) 0 10px, var(--secondary-2) 10px 20px);
+  border: 3px solid var(--ink); box-shadow: var(--pop-1);
+  transform: translateY(calc(var(--i) * -3px));
+  animation: riffle 1.2s ease-in-out calc(var(--i) * 40ms) 2 both;
+}
+@keyframes riffle {
+  0%, 100% { transform: translateY(calc(var(--i) * -3px)); }
+  30% { transform: translateX(calc(var(--side) * 62%)) rotate(calc(var(--side) * 14deg)); }
+  55% { transform: translateX(calc(var(--side) * 62%)) translateY(-10%) rotate(calc(var(--side) * -6deg)); }
+}
+/* 交換手牌：玩家圍一圈，牌傳給下一位 */
+.bg-evfx.ring { border-radius: 50%; background: var(--surface); border: 4px solid var(--ink); box-shadow: var(--pop-2); }
+.bg-evfx.ring .avatar { position: absolute; transform: translate(-50%, -50%); width: 2em; height: 2em; font-size: clamp(1rem, 3vh, 1.8rem); box-shadow: var(--pop-1); z-index: 1; }
+.bg-evfx.ring .cd {
+  position: absolute; left: var(--x0); top: var(--y0); width: 9%; height: 13%; margin: -6.5% 0 0 -4.5%; z-index: 2;
+  border-radius: 4px; border: 2px solid var(--ink); background: var(--accent); box-shadow: var(--pop-1);
+  animation: passCard 1.3s ease-in-out .3s 2 both;
+}
+@keyframes passCard { 0% { left: var(--x0); top: var(--y0); } 70%, 100% { left: var(--x1); top: var(--y1); } }
+.bg-evfx.ring .mid { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(2rem, 7vh, 4rem); animation: spin 2s linear infinite; }

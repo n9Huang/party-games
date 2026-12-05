@@ -8,6 +8,25 @@
   const cDesc = (c) => tOr(`bingo.card.${c.kind}.desc`, c.desc);
   const pName = (p) => (p.left ? t("common.leftPlayer") : p.name);
   const STAMP_LOCK_MS = 3000;
+  // 牌面：有圖用圖、沒圖或載入失敗用 emoji（M4-1）
+  const art = (c) =>
+    c.img ? `<span class="bg-art"><img src="${esc(c.img)}" alt="" onerror="this.parentNode.classList.add('noimg')"><i>${c.icon}</i></span>` : c.icon;
+  // 全場事件名稱、說明（key 寫死，i18n 檢查才抓得到）
+  const EV = {
+    swapHands: () => ({ ic: "🔄", name: t("bingo.ev.swapHands.name"), desc: t("bingo.ev.swapHands.desc") }),
+    shuffleAll: () => ({ ic: "🌀", name: t("bingo.ev.shuffleAll.name"), desc: t("bingo.ev.shuffleAll.desc") }),
+    reshuffleDeck: () => ({ ic: "🃏", name: t("bingo.ev.reshuffleDeck.name"), desc: t("bingo.ev.reshuffleDeck.desc") }),
+  };
+  const evInfo = (k) => (EV[k] ? EV[k]() : { ic: "🎡", name: k, desc: "" });
+  const MEDAL = ["🥇", "🥈", "🥉"];
+  // 賽後頒獎：自己得的獎（key 寫死，i18n 檢查才抓得到）
+  const AW = {
+    thief: () => "🦹 " + t("bingo.aw.thief"),
+    target: () => "🎯 " + t("bingo.aw.target"),
+    wall: () => "🧱 " + t("bingo.aw.wall"),
+    lucky: () => "🍀 " + t("bingo.aw.lucky"),
+    unlucky: () => "😭 " + t("bingo.aw.unlucky"),
+  };
 
   let sel = null; // 排盤：點了第一格（等第二格互換）
   let localLock = 0; // 按錯：本機先鎖（伺服器也會鎖）
@@ -19,9 +38,89 @@
   let lastRound = 0;
   let board = []; // 目前顯示的盤面（伺服器狀態＋還沒確認的本機操作）
   let pendingStamp = new Set(); // 已送出、等伺服器確認的蓋章
-  let mode = null; // 行動階段用牌：wild 選格子／callNum 選號碼
+  let mode = null; // 行動階段用牌：wild 選格子／callNum 選號碼／target 選攻擊對象；攻擊中 place 放偷來的章
   let tyPicks = new Set(); // 大富豪：選了哪些號碼
+  let atkPicks = new Set(); // 反制挑兩格：選了哪幾格
   let sent = false; // 選擇已送出（防連點）
+  let lastPhase = null;
+
+  // ---- 盤面動畫：跟上一次畫的盤面比 ----
+  // 換位（打亂／重置）：每格從舊位置滑到新位置（FLIP，用格子的「位置編號」算，整頁重畫也算得出來）
+  // 新號碼（被偷換上的）：翻牌出現；伺服器蓋上的章：章彈出；新完成的線：5 格依序亮一下
+  const LINES = (() => {
+    const L = [];
+    for (let r = 0; r < 5; r++) L.push([0, 1, 2, 3, 4].map((c) => r * 5 + c));
+    for (let c = 0; c < 5; c++) L.push([0, 1, 2, 3, 4].map((r) => r * 5 + c));
+    L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+    return L;
+  })();
+  const anim = {
+    idx: null, // 號碼 → 位置
+    stamped: null, // 蓋了章的號碼
+    lines: null, // 完成的線（用 5 個號碼當 key，打亂後同一條線不會重播）
+    reset() {
+      this.idx = this.stamped = this.lines = null;
+    },
+    read(el) {
+      const cells = [...el.querySelectorAll("[data-cell]")];
+      const idx = new Map(cells.map((c, i) => [c.dataset.k, i]));
+      const st = new Set(cells.filter((c) => c.classList.contains("stamped")).map((c) => c.dataset.k));
+      const lines = new Set(LINES.filter((l) => l.every((i) => cells[i] && cells[i].classList.contains("stamped"))).map((l) => l.map((i) => cells[i].dataset.k).sort().join(",")));
+      return { cells, idx, st, lines };
+    },
+    snap(el, phase) {
+      const r = this.read(el);
+      this.idx = r.idx;
+      this.stamped = r.st;
+      this.lines = r.lines;
+      this.phase = phase;
+    },
+    after(el, phase) {
+      const r = this.read(el);
+      const ok = this.idx && this.phase === phase && r.cells.length === 25 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const fresh = ok ? r.cells.filter((c) => !this.idx.has(c.dataset.k)).length : 0;
+      if (ok && fresh <= 6) {
+        const rects = r.cells.map((c) => c.getBoundingClientRect());
+        let moved = 0;
+        r.cells.forEach((c, j) => {
+          const i = this.idx.get(c.dataset.k);
+          if (i === undefined) {
+            c.animate([{ transform: "rotateY(90deg) scale(.8)" }, { transform: "none" }], { duration: 500, delay: 250, easing: "ease-out", fill: "backwards" });
+          } else if (i !== j && rects[i]) {
+            const dx = rects[i].left - rects[j].left;
+            const dy = rects[i].top - rects[j].top;
+            c.style.zIndex = 2;
+            const a = c.animate(
+              [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: `translate(${dx * 0.4}px, ${dy * 0.4}px) scale(1.12) rotate(${moved % 2 ? 8 : -8}deg)`, offset: 0.4 }, { transform: "none" }],
+              { duration: 650, delay: (moved % 12) * 25, easing: "cubic-bezier(.3,.7,.2,1)", fill: "backwards" }
+            );
+            a.onfinish = () => (c.style.zIndex = "");
+            moved++;
+          }
+        });
+        // 伺服器蓋上的章（外卡、放偷來的章）彈出；自己點的已經在點的時候彈過
+        r.cells.forEach((c) => {
+          if (r.st.has(c.dataset.k) && !this.stamped.has(c.dataset.k)) c.querySelector(".stamp")?.classList.add("pop");
+        });
+        // 新完成的線：依序亮
+        let d = moved ? 700 : 0;
+        LINES.forEach((l) => {
+          const key = l.map((i) => r.cells[i].dataset.k).sort().join(",");
+          if (!r.lines.has(key) || this.lines.has(key)) return;
+          l.forEach((i, n) => {
+            const c = r.cells[i];
+            c.style.setProperty("--d", d + n * 80 + "ms");
+            fx.restart(c, "line-flash");
+          });
+          d += 450;
+        });
+      }
+      this.idx = r.idx;
+      this.stamped = r.st;
+      this.lines = r.lines;
+      this.phase = phase;
+    },
+  };
 
   function cellsHtml(g, m) {
     const called = new Set(g.called || []);
@@ -29,10 +128,13 @@
       .map((c, i) => {
         const free = c.n === null;
         const stamped = c.s || pendingStamp.has(i);
-        const pick = m === "play" && mode === "wild" && !stamped;
-        const cls = ["bg-cell", free ? "free" : "", stamped ? "stamped" : "", c.w ? "wild" : "", pick ? "pick" : "", m === "deal" && sel === i ? "sel" : ""].join(" ");
+        const pick = m === "play" && (mode === "wild" || mode === "place") && !stamped;
+        // 提示模式（M4-3）：叫號 10 秒後還沒蓋的格子微微發光（規格第 6 頁）
+        const at = m === "play" && g.hintAt ? g.hintAt[i] : 0;
+        const hint = !!at && !stamped && PG.serverNow() - at >= (g.hintMs || 10000);
+        const cls = ["bg-cell", free ? "free" : "", stamped ? "stamped" : "", c.w ? "wild" : "", pick ? "pick" : "", hint ? "hint" : "", m === "deal" && sel === i ? "sel" : ""].join(" ");
         const label = free ? "★" : c.n;
-        return `<button type="button" class="${cls}" data-cell="${i}" ${m === "view" ? "disabled" : ""}
+        return `<button type="button" class="${cls}" data-cell="${i}" data-k="${free ? "f" : c.n}" ${m === "view" ? "disabled" : ""}
           aria-label="${esc(free ? t("bingo.cell.free") : c.n + (c.w ? " " + t("bingo.cell.wild") : stamped ? " " + t("bingo.cell.stamped") : called.has(c.n) ? " " + t("bingo.cell.called") : ""))}">
           <span class="n">${label}</span>${stamped && !free ? `<span class="stamp" aria-hidden="true">${c.w ? "⭐" : ""}</span>` : ""}</button>`;
       })
@@ -48,13 +150,13 @@
     if (!called.length) return `<div class="bg-recent muted">${t("bingo.noCalls")}</div>`;
     const last = called.slice(-6).reverse();
     return `<div class="bg-recent"><span class="lb">${t("bingo.calledLb")}</span>${last
-      .map((n, i) => `<span class="ball ${i === 0 ? "now" : ""}">${n}</span>`)
+      .map((n, i) => `<span class="ball ${i === 0 ? "now roll-in" : "slide-in"}">${n}</span>`)
       .join("")}<span class="muted cnt">${t("bingo.totalN", { n: called.length })}</span></div>`;
   }
 
-  const cardChip = (c) => `<span class="bg-card-ic">${c.icon}</span><b>${esc(cName(c))}</b>`;
+  const cardChip = (c) => `<span class="bg-card-ic">${art(c)}</span><b>${esc(cName(c))}</b>`;
   function cardBig(c, extra = "", tag = "") {
-    return `<div class="bg-fcard ${extra}">${tag ? `<span class="tag">${tag}</span>` : ""}<div class="ic">${c.icon}</div><div class="nm">${esc(cName(c))}</div><div class="ds">${esc(cDesc(c))}</div></div>`;
+    return `<div class="bg-fcard ${extra}">${tag ? `<span class="tag">${tag}</span>` : ""}<div class="ic">${art(c)}</div><div class="nm">${esc(cName(c))}</div><div class="ds">${esc(cDesc(c))}</div></div>`;
   }
 
   function handHtml(g) {
@@ -67,6 +169,8 @@
     board = (g.board || []).map((c) => ({ ...c }));
     pendingStamp = new Set();
     statusKey = sheetKey = handKey = null;
+    if (g.phase === "deal" && lastPhase !== "deal") anim.reset(); // 新的一局：不拿上一局的盤面比
+    lastPhase = g.phase;
     if (g.spectator) {
       return `${ctx.meBar()}
         <div class="ph-main">
@@ -94,11 +198,13 @@
       return `${ctx.meBar(g.listeningMe ? `<span class="pill bg-listen">${t("bingo.listening")}</span>` : "")}
         <div class="card bg-status" id="bgStatus"></div>
         <div class="ph-main top bg-main">
-          <div class="bg-board-wrap">${boardHtml(g, "play")}<div class="bg-lock hidden" id="bgLock">🔒 ${t("common.secN", { n: `<span id="lockSec">3</span>` })}</div></div>
+          <div class="bg-board-wrap">${boardHtml(g, g.myRank ? "view" : "play")}<div class="bg-lock hidden" id="bgLock">🔒 ${t("common.secN", { n: `<span id="lockSec">3</span>` })}</div></div>
           <div id="bgRecent">${recentHtml(g)}</div>
           <div id="bgHand"></div>
         </div>
-        <div class="ph-foot">${g.canBingo
+        <div class="ph-foot">${g.myRank
+          ? `<div class="bg-myrank pop">${MEDAL[g.myRank - 1] || "🏅"} <b>${t("bingo.youRank", { n: g.myRank })}</b>${g.winScore ? ` <span class="sc">+${g.winScore}</span>` : ""}<div class="muted">${t("bingo.youRankWait")}</div></div>`
+          : g.canBingo
           ? `<button class="btn big go bg-bingo" data-bg="bingo">${t("bingo.bingoBtn")}</button>`
           : `<div class="tip">${t("bingo.stampTip")}</div>`}</div>
         <div id="bgSheet"></div>
@@ -106,7 +212,9 @@
     }
     if (g.phase === "final") {
       const w = g.winner;
-      const head = g.won
+      const head = g.won && g.myRank > 1
+        ? `<div class="result-card ok pop"><div class="mark">${MEDAL[g.myRank - 1] || "🏅"}</div><div class="big-text">${t("bingo.youRank", { n: g.myRank })}</div>${g.winScore ? `<div class="score">+${g.winScore}</div><div class="rt">${t("bingo.addedTotal")}</div>` : `<div class="rt">${t("bingo.youRankNoScore")}</div>`}</div>`
+        : g.won
         ? `<div class="result-card ok pop"><div class="mark">🎉</div><div class="big-text">${t("bingo.youWin")}</div><div class="score">+${g.winScore}</div><div class="rt">${t("bingo.addedTotal")}</div></div>`
         : w
           ? `<div class="card stage-card wait-card pop"><div class="huge">${esc(w.avatar)}</div><div class="big-text">${t("bingo.otherWin", { name: esc(pName(w)) })}</div>
@@ -114,6 +222,7 @@
           : `<div class="card stage-card wait-card pop"><div class="huge">🏁</div><div class="big-text">${t("bingo.roundOver")}</div></div>`;
       return `${ctx.meBar()}
         <div class="ph-main top bg-main">${head}
+          ${(g.myAwards || []).length ? `<div class="bg-my-aw pop"><span class="muted">${t("bingo.aw.mine")}</span>${g.myAwards.map((k) => `<b>${esc(AW[k] ? AW[k]() : k)}</b>`).join("")}</div>` : ""}
           <div class="bg-mini">${boardHtml(g, "view")}</div>
           ${ctx.reactCard(false)}
         </div>
@@ -126,7 +235,7 @@
   function key(g) {
     if (g.spectator) return `spec:${g.phase}:${g.paused}`;
     if (g.phase === "deal") return `deal:${g.ready}:${g.paused}`;
-    if (g.phase === "turn") return `turn:${g.canBingo}:${g.listeningMe}:${g.paused}`;
+    if (g.phase === "turn") return `turn:${g.canBingo}:${g.listeningMe}:${g.myRank || 0}:${g.paused}`;
     return `${g.phase}:${g.won}`;
   }
 
@@ -142,6 +251,14 @@
   function statusHtml(g) {
     const cur = g.current;
     const me = g.myTurn;
+    if (g.step === "attack" && g.attack) return attackStatus(g);
+    if (g.step === "event" && g.event) {
+      if (g.event.done) {
+        const e = evInfo(g.event.key);
+        return `<div class="bg-st alert"><b>${t("bingo.ev.result", { ev: `${e.ic} ${esc(e.name)}` })}</b><span class="muted">${esc(e.desc)}</span></div>`;
+      }
+      return `<div class="bg-st"><span>${me ? t("bingo.ev.mine") : t("bingo.ev.other", { name: esc(pName(g.event.by)) })}</span></div>`;
+    }
     if (g.step === "empty") return `<div class="bg-st"><b>${t("bingo.allCalled")}</b><span class="muted">${t("bingo.hurryBingo")}</span></div>`;
     if (g.step === "draw" && me) {
       return `<button class="btn big go bg-draw" data-bg="draw">${t("bingo.yourDraw")} <span class="timer-pill" id="stCd"></span></button>`;
@@ -149,8 +266,8 @@
     if (g.step === "draw" && cur) return `<div class="bg-st">${whoHtml(cur)}<span>${t("bingo.drawing")}</span><span class="timer-pill" id="stCd"></span></div>`;
     if (g.step === "forfeit" && cur) return `<div class="bg-st">${whoHtml(cur)}<b>${t("bingo.forfeit")}</b><span class="muted">${t("bingo.nextPlayer")}</span></div>`;
     if (g.step === "choose" && cur) {
-      if (me) return `<div class="bg-st"><b>${t("bingo.gotCard")}</b><span class="muted">${t("bingo.chooseBelow")}</span><span class="timer-pill" id="stCd"></span></div>`;
-      const what = g.fnNote && g.fnNote.tycoon ? t("bingo.otherTycoon") : t("bingo.otherChoosing");
+      if (me) return `<div class="bg-st"><b>${g.fnNote && g.fnNote.trade ? t("bingo.youTrade") : t("bingo.gotCard")}</b><span class="muted">${t("bingo.chooseBelow")}</span><span class="timer-pill" id="stCd"></span></div>`;
+      const what = g.fnNote && g.fnNote.trade ? t("bingo.otherTrade", { card: `${g.used.icon} ${esc(cName(g.used))}` }) : g.fnNote && g.fnNote.tycoon ? t("bingo.otherTycoon") : t("bingo.otherChoosing");
       return `<div class="bg-st">${whoHtml(cur)}<span>${what}</span><span class="timer-pill" id="stCd"></span></div>`;
     }
     if (g.step === "reveal" && g.lastCall) {
@@ -159,13 +276,17 @@
       return `<div class="bg-st call">${callsHtml(g)}<span>${u}</span></div>`;
     }
     if (g.step === "action" && me) {
+      if (mode === "target") {
+        return `<div class="bg-st"><b>${t("bingo.atk.pickTarget")}</b><span class="timer-pill" id="stCd"></span>
+          <button class="btn small secondary" data-bg="cancelUse">${t("common.cancel")}</button></div>`;
+      }
       if (mode === "wild") {
         return `<div class="bg-st"><b>${t("bingo.wildPick")}</b><span class="timer-pill" id="stCd"></span>
           <button class="btn small secondary" data-bg="cancelUse">${t("common.cancel")}</button></div>`;
       }
       if (g.canUse) {
         return `<div class="bg-act"><div class="bg-st"><b>${t("bingo.actionPhase")}</b><span class="muted">${t("bingo.useHand")}</span><span class="timer-pill" id="stCd"></span></div>
-          <div class="row"><button class="btn go" data-bg="use" style="flex:2">${g.hand.icon} ${t("bingo.useCard", { card: esc(cName(g.hand)) })}</button>
+          <div class="row"><button class="btn go" data-bg="use" style="flex:2">${g.hand.icon} ${g.hand.cat === "defense" ? t("bingo.tradeBtn") : t("bingo.useCard", { card: esc(cName(g.hand)) })}</button>
           <button class="btn secondary" data-bg="endAction" style="flex:1">${t("bingo.endTurn")}</button></div></div>`;
       }
       return `<div class="bg-st"><b>${t("bingo.actionPhase")}</b><span class="muted">${g.hand ? t("bingo.cantUse") : t("bingo.noUsable")}</span><span class="timer-pill" id="stCd"></span>
@@ -178,9 +299,17 @@
     return `<div class="bg-st muted">${t("common.preparing")}</div>`;
   }
 
-  // 底部面板：輪到自己要做的選擇、指定數字選號、預言結果
+  // 底部面板：輪到自己要做的選擇、指定數字選號、預言結果、攻擊（選對象、回應、挑格、透視）
   function sheetHtml(g) {
     const p = g.pending;
+    if (g.attackMe && g.attackMe.role !== "place") return attackSheet(g);
+    if (g.step === "action" && g.myTurn && mode === "target" && g.targets) {
+      return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${g.hand.icon} ${t("bingo.atk.pickTarget")}</b><span class="timer-pill" id="shCd"></span></div>
+        <div class="bg-targets">${g.targets
+          .map((x) => `<button class="bg-tg" data-target="${esc(x.id)}" ${x.ok ? "" : "disabled"}><span class="av">${esc(x.avatar)}</span><b>${x.self ? t("bingo.atk.self") : esc(pName(x))}</b>${x.ok ? "" : `<span class="muted">${t("bingo.atk.cantSteal")}</span>`}</button>`)
+          .join("")}</div>
+        <div class="row"><span class="muted tip" style="flex:1">${esc(cDesc(g.hand))}</span><button class="btn secondary" data-bg="cancelUse">${t("common.cancel")}</button></div></div>`;
+    }
     if (p && p.type === "keep") {
       return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.gotCard")}</b><span class="timer-pill" id="shCd"></span></div>
         ${cardBig(p.card, "pop")}
@@ -232,6 +361,84 @@
   }
   const onBoard = (n) => board.some((c) => c.n === n);
 
+  // ---- 攻擊（M3）----
+  const cardTxt = (c) => `${c.icon} ${esc(cName(c))}`;
+  // 攻擊結果一句話（大螢幕 bingo-screen.js 有同樣的寫法）
+  function attackResultText(a) {
+    const by = esc(pName(a.by));
+    const tg = esc(pName(a.target));
+    if (a.result === "blocked") return t("bingo.atk.blocked", { name: tg, card: cardTxt(a.defense) });
+    if (a.result === "countered") {
+      if (a.card.kind === "steal") return a.gotStamps ? t("bingo.atk.counterSteal", { name: tg, n: a.gotStamps }) : t("bingo.atk.counterNone", { name: tg });
+      if (a.card.kind === "reset") return t("bingo.atk.counterReset", { name: by });
+      return t("bingo.atk.counterPeek", { a: tg, b: by });
+    }
+    if (a.result === "hit") {
+      if (a.card.kind === "steal") return t("bingo.atk.stoleN", { name: by, n: a.gotStamps });
+      if (a.card.kind === "reset") return a.self ? t("bingo.atk.resetSelf", { name: by }) : t("bingo.atk.resetHit", { name: tg });
+      return t("bingo.atk.peekHit", { a: by, b: tg });
+    }
+    return t(a.result === "gone" ? "bingo.atk.gone" : "bingo.atk.miss");
+  }
+  function attackStatus(g) {
+    const a = g.attack;
+    const am = g.attackMe;
+    const tm = `<span class="timer-pill" id="stCd"></span>`;
+    const by = esc(pName(a.by));
+    const tg = esc(pName(a.target));
+    if (a.step === "respond") {
+      if (am) return `<div class="bg-st alert"><b>${t("bingo.atk.youAttacked", { name: by, card: cardTxt(a.card) })}</b>${tm}</div>`;
+      if (g.myTurn) return `<div class="bg-st"><span>${t("bingo.atk.waitRespond", { name: tg })}</span>${tm}</div>`;
+      return `<div class="bg-st"><span>${t("bingo.atk.attacking", { a: by, b: tg, card: cardTxt(a.card) })}</span>${tm}</div>`;
+    }
+    if (a.step === "result") return `<div class="bg-st"><b>${attackResultText(a)}</b></div>`;
+    if (am && am.role === "place") return `<div class="bg-st"><b>${t("bingo.atk.placeN", { n: am.left })}</b>${tm}</div>`;
+    if (am) return `<div class="bg-st"><b>${t(am.role === "pick" ? "bingo.atk.youPick" : "bingo.atk.youPeek")}</b>${tm}</div>`;
+    return `<div class="bg-st">${whoHtml(a.actor)}<span>${(a.step === "place" ? t("bingo.atk.other.place") : a.step === "peek" ? t("bingo.atk.other.peek") : t("bingo.atk.other.pick"))}</span>${tm}</div>`;
+  }
+  // 小盤面：挑格（沒叫到顯示 ?）、透視（完整號碼）
+  function miniCells(cells, pickable) {
+    return cells
+      .map((c, i) => {
+        if (c.free) return `<span class="bg-cell free"><span class="n">★</span></span>`;
+        const cls = ["bg-cell", c.s ? "stamped" : "", c.w ? "wild" : "", pickable && c.ok ? "pick" : "", atkPicks.has(i) ? "sel" : ""].join(" ");
+        const label = c.n === null ? "?" : c.n;
+        return pickable && c.ok
+          ? `<button type="button" class="${cls}" data-apick="${i}"><span class="n">${label}</span></button>`
+          : `<span class="${cls}"><span class="n">${label}</span>${c.s ? `<span class="stamp">${c.w ? "⭐" : ""}</span>` : ""}</span>`;
+      })
+      .join("");
+  }
+  function attackSheet(g) {
+    const a = g.attack;
+    const am = g.attackMe;
+    const head = (title) => `<div class="bg-sh-head"><b>${title}</b><span class="timer-pill" id="shCd"></span></div>`;
+    if (am.role === "respond") {
+      const body = am.choice
+        ? `<div class="bg-chosen pop">${am.choice === "none" ? t("bingo.atk.choseNone") : t("bingo.atk.chose", { card: cardTxt(am.hand || { icon: "", name: "", kind: am.choice }) })}</div>
+           <div class="muted tip">${t("bingo.atk.waitEnd")}</div>`
+        : am.canDefend
+          ? `<div class="row"><button class="btn big go" data-defend="${am.hand.kind}" style="flex:2">${am.hand.icon} ${t("bingo.useCard", { card: esc(cName(am.hand)) })}</button>
+              <button class="btn big secondary" data-defend="none" style="flex:1">${t("bingo.atk.noDefend")}</button></div>
+             <div class="muted tip">${esc(cDesc(am.hand))}</div>`
+          : `<div class="muted tip">${t("bingo.atk.noDefense")}</div>`;
+      return `<div class="bg-sheet-in alert">${head(t("bingo.atk.respondTitle", { name: esc(pName(a.by)) }))}${cardBig(a.card, "pop")}${body}</div>`;
+    }
+    if (am.role === "pick") {
+      const multi = am.k > 1;
+      return `<div class="bg-sheet-in">${head(t("bingo.atk.pickTitle", { n: am.k, name: esc(pName(a.victim)) }))}
+        <div class="bg-board view bg-atk-board">${miniCells(am.cells, true)}</div>
+        ${multi ? `<button class="btn big go" data-bg="apickGo" ${atkPicks.size === am.k ? "" : "disabled"} style="width:100%">${t("bingo.sh.confirmN", { a: atkPicks.size, k: am.k })}</button>` : ""}
+        <div class="muted tip">${t("bingo.atk.pickTip")}</div></div>`;
+    }
+    if (am.role === "peek") {
+      return `<div class="bg-sheet-in">${head(t("bingo.atk.peekTitle", { name: esc(pName(a.victim)) }))}
+        <div class="bg-board view bg-atk-board">${miniCells(am.cells, false)}</div>
+        <div class="muted tip">${t("bingo.atk.peekTip")}</div></div>`;
+    }
+    return "";
+  }
+
   function renderLock() {
     const el = document.getElementById("bgLock");
     if (!el) return;
@@ -248,18 +455,37 @@
     lockTimer = setTimeout(renderLock, Math.min(250, left));
   }
 
+  let hintTimer = null;
+  let lastG = null; // 最新的伺服器狀態（提示計時器重畫用）
   function renderBoard(g) {
     const el = document.getElementById("bgBoard");
     if (el) {
-      el.innerHTML = cellsHtml(g, el.dataset.mode);
-      el.classList.toggle("picking", mode === "wild");
+      const h = cellsHtml(g, el.dataset.mode);
+      // 一樣就不重畫：不然每次伺服器推狀態，正在跑的動畫（換位、連線）都會被打斷
+      if (h !== el._html) {
+        el.innerHTML = h;
+        el._html = h;
+        anim.after(el, g.phase);
+      }
+      el.classList.toggle("picking", mode === "wild" || mode === "place");
+    }
+    // 提示模式：下一格要發光的時間到了就重畫一次盤面
+    clearTimeout(hintTimer);
+    if (g.hintAt && el && el.dataset.mode === "play") {
+      const now = PG.serverNow();
+      const wait = g.hintAt.filter((at, i) => at && !pendingStamp.has(i)).map((at) => at + (g.hintMs || 10000) - now).filter((w) => w > 0);
+      if (wait.length) hintTimer = setTimeout(() => renderBoard(lastG || g), Math.min(...wait) + 50);
     }
   }
 
   function update(g, changed, ctx) {
+    lastG = g;
     if (g.spectator) return;
-    // 用牌模式只在「自己的行動階段、牌能用」時有效
-    if (!(g.phase === "turn" && g.step === "action" && g.myTurn && g.canUse)) mode = null;
+    // 用牌模式只在「自己的行動階段、牌能用」時有效；放偷來的章由伺服器決定（attackMe.role = place）
+    const am = g.attackMe;
+    if (am && am.role === "place") mode = "place";
+    else if (mode === "place" || !(g.phase === "turn" && g.step === "action" && g.myTurn && g.canUse)) mode = null;
+    if (!(am && am.role === "pick")) atkPicks = new Set();
     if (!(g.pending && g.pending.type === "tycoon")) tyPicks = new Set();
     if (!changed) {
       board = (g.board || []).map((c) => ({ ...c }));
@@ -276,7 +502,8 @@
     }
     if (g.phase === "turn") {
       const pk = g.pending ? `${g.pending.type}:${(g.pending.nums || []).join(",")}` : "";
-      const sk = `${g.step}:${g.round}:${g.current && g.current.id}:${g.myTurn}:${g.canUse}:${mode}:${g.used && g.used.kind}:${pk}`;
+      const ak = g.attack ? [g.attack.step, g.attack.result, am && am.role, am && am.choice, am && am.left].join("/") : "";
+      const sk = `${g.step}:${g.round}:${g.current && g.current.id}:${g.myTurn}:${g.canUse}:${mode}:${g.used && g.used.kind}:${pk}:${ak}:${g.event ? g.event.key + "/" + g.event.done : ""}`;
       if (sk !== statusKey) {
         statusKey = sk;
         sent = false;
@@ -284,10 +511,12 @@
         if (st) st.innerHTML = statusHtml(g);
         if (g.step === "draw" && g.myTurn && ctx.firstTime("turn:" + g.round + ":" + g.current.id)) fx.vibrate([30, 40, 30]);
         if (g.step === "choose" && g.myTurn) fx.vibrate([30, 40, 30]);
+        if (am && am.role === "respond" && !am.choice) fx.vibrate([80, 60, 80, 60, 80]); // 被攻擊了！
+        if (g.event && g.event.done) fx.vibrate([40, 30, 40]); // 全場事件套用了
       }
       ctx.setDue(document.getElementById("stCd"), g);
       // 底部面板
-      const shk = `${pk}:${[...tyPicks].join(",")}:${g.step === "action" && g.myTurn ? mode : ""}:${g.prophecy ? g.prophecy.map((c) => c.n || c.fn.kind).join(",") : ""}:${g.step === "action" ? (g.called || []).length : ""}`;
+      const shk = `${pk}:${[...tyPicks].join(",")}:${g.step === "action" && g.myTurn ? mode : ""}:${am ? [am.role, am.choice, am.left, [...atkPicks].join(","), (am.cells || []).map((c) => c.n).join(",")].join("/") : ""}:${g.prophecy ? g.prophecy.map((c) => c.n || c.fn.kind).join(",") : ""}:${g.step === "action" ? (g.called || []).length : ""}`;
       if (shk !== sheetKey) {
         sheetKey = shk;
         const sh = document.getElementById("bgSheet");
@@ -305,7 +534,7 @@
         const hd = document.getElementById("bgHand");
         if (hd) {
           hd.innerHTML = handHtml(g);
-          if (g.hand) fx.restart(hd.firstElementChild, "pop");
+          if (g.hand) fx.restart(hd.firstElementChild, "flip-in");
         }
       }
       const rc = document.getElementById("bgRecent");
@@ -379,7 +608,8 @@
           swapLocal(a, start, ctx);
         }
       }
-      el.innerHTML = cellsHtml(g, "deal");
+      el.innerHTML = el._html = cellsHtml(g, "deal");
+      anim.snap(el, g.phase); // 自己拖的不用再播換位
     });
     el.addEventListener("pointercancel", () => {
       from = null;
@@ -427,6 +657,32 @@
       refresh(ctx);
       return true;
     }
+    const tgb = e.target.closest("[data-target]");
+    if (tgb && mode === "target") {
+      mode = null;
+      sendOnce(ctx, "use", { target: tgb.dataset.target });
+      return true;
+    }
+    const df = e.target.closest("[data-defend]");
+    if (df && g.attackMe && g.attackMe.role === "respond") {
+      sendOnce(ctx, "defend", { card: df.dataset.defend });
+      return true;
+    }
+    const ap = e.target.closest("[data-apick]");
+    if (ap && g.attackMe && g.attackMe.role === "pick") {
+      const i = Number(ap.dataset.apick);
+      if (g.attackMe.k === 1) {
+        atkPicks = new Set([i]);
+        refresh(ctx);
+        sendOnce(ctx, "pickCells", { cells: [i] });
+      } else {
+        if (atkPicks.has(i)) atkPicks.delete(i);
+        else if (atkPicks.size < g.attackMe.k) atkPicks.add(i);
+        fx.vibrate(20);
+        refresh(ctx);
+      }
+      return true;
+    }
     const nb = e.target.closest("[data-num]");
     if (nb && mode === "callNum") {
       mode = null;
@@ -448,10 +704,15 @@
         ctx.send("draw");
       } else if (a === "use" && g.canUse && g.hand) {
         // 外卡、指定數字要先選位置／號碼；預言、連抽直接用
-        if (g.hand.kind === "wild" || g.hand.kind === "callNum") {
+        if (g.targets) {
+          mode = "target"; // 攻擊牌：先選對象
+          refresh(ctx);
+        } else if (g.hand.kind === "wild" || g.hand.kind === "callNum") {
           mode = g.hand.kind;
           refresh(ctx);
         } else sendOnce(ctx, "use", {});
+      } else if (a === "apickGo" && g.attackMe && atkPicks.size === g.attackMe.k) {
+        sendOnce(ctx, "pickCells", { cells: [...atkPicks] });
       } else if (a === "cancelUse") {
         mode = null;
         refresh(ctx);
@@ -481,6 +742,13 @@
         sendOnce(ctx, "use", { cell: i });
         return true;
       }
+      // 攻擊：放偷來的章（剩幾個由伺服器決定）
+      if (mode === "place") {
+        board[i] = { ...cell, s: true, w: true };
+        renderBoard(g);
+        sendOnce(ctx, "place", { cell: i });
+        return true;
+      }
       if (localLock > PG.serverNow()) {
         fx.restart(document.getElementById("bgLock"), "shake");
         return true;
@@ -489,9 +757,8 @@
       if ((g.called || []).includes(cell.n)) {
         // 按對：立刻蓋章（不等伺服器）；iPhone 不能震動，用動畫提示
         pendingStamp.add(i);
-        c.classList.add("stamped");
-        c.insertAdjacentHTML("beforeend", `<span class="stamp" aria-hidden="true"></span>`);
-        fx.restart(c, "pop");
+        renderBoard(g);
+        fx.restart(document.querySelector(`#bgBoard [data-cell="${i}"]`), "pop");
         fx.vibrate(40);
       } else {
         // 按錯：格子搖晃，鎖 3 秒

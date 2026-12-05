@@ -858,6 +858,18 @@
     cmd("voice", { on });
   });
 
+  // 音效開關（記在這台大螢幕的 localStorage）
+  const sfxBtn = document.getElementById("sfxBtn");
+  const showSfx = () => {
+    sfxBtn.classList.toggle("off", !PG.sfx.on);
+    sfxBtn.textContent = PG.sfx.on ? "🎵" : "🔕";
+  };
+  showSfx();
+  sfxBtn.addEventListener("click", () => {
+    PG.sfx.setOn(!PG.sfx.on);
+    showSfx();
+  });
+
   // 大螢幕語言：右上角按鈕，換了會重新整理（房間靠 hostKey 自動接回）
   const langBtn = document.getElementById("langBtn");
   langBtn.textContent = "🌐 " + PG.i18n.info(PG.i18n.nextLang()).label;

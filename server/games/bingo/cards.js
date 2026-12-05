@@ -34,6 +34,45 @@ function player(state, id) {
   return state.players.find((p) => p.id === id);
 }
 
+// 統計加分（頒獎用）：同時記「第幾次事件時達到這個數字」，同分時先達到的人得獎
+function bump(state, p, key, n = 1) {
+  if (!p || !n) return;
+  p.stats[key] += n;
+  p.statAt = p.statAt || {};
+  state.statSeq = (state.statSeq || 0) + 1;
+  p.statAt[key] = state.statSeq;
+}
+
+// 賽後頒獎（M4b）：每個獎只給最高的那位；同分給先達到的人；數字是 0 不頒。
+// 「最慘」只給沒連線的人（聽牌最久卻沒贏）。回傳 [{ key, id, n }]
+const AWARDS = [
+  { key: "thief", stat: "steals" },
+  { key: "target", stat: "attacked" },
+  { key: "wall", stat: "defended" },
+  { key: "lucky", stat: "luckyCells" },
+  { key: "unlucky", stat: "listenTurns", losersOnly: true },
+];
+function awards(state) {
+  const out = [];
+  for (const a of AWARDS) {
+    let best = null;
+    for (const p of state.players) {
+      if (a.losersOnly && p.rank > 0) continue;
+      const n = p.stats[a.stat];
+      if (!n) continue;
+      const at = (p.statAt && p.statAt[a.stat]) || 0;
+      if (!best || n > best.n || (n === best.n && at < best.at)) best = { id: p.id, n, at };
+    }
+    if (best) out.push({ key: a.key, id: best.id, n: best.n });
+  }
+  return out;
+}
+
+// 每回合結束：還在聽牌的人「聽牌回合數」+1（最慘獎）
+function countListening(state) {
+  for (const p of state.players) if (!p.done && B.isListening(p.board, state.called, state.targetLines)) bump(state, p, "listenTurns");
+}
+
 // 叫號：全場適用。從牌堆拿掉同號（指定數字時它還在牌堆裡）
 function callNumber(state, n, by, source) {
   if (state.called.has(n)) return false;
@@ -42,7 +81,7 @@ function callNumber(state, n, by, source) {
   state.deck.removeNumber(n);
   if (source === "pick3" || source === "tycoon") {
     const p = player(state, by);
-    if (p && p.board.some((c) => c.n === n)) p.stats.luckyCells++;
+    if (p && p.board.some((c) => c.n === n)) bump(state, p, "luckyCells");
   }
   return true;
 }
@@ -101,6 +140,12 @@ function eventShuffleAll(state) {
 function eventReshuffleDeck(state) {
   state.deck.reshuffle();
 }
+// 輪盤上的事件（M4-2）；順序＝輪盤上的位置
+const EVENTS = ["swapHands", "shuffleAll", "reshuffleDeck"];
+const EVENT_FN = { swapHands: eventSwapHands, shuffleAll: eventShuffleAll, reshuffleDeck: eventReshuffleDeck };
+function applyEvent(state, key) {
+  EVENT_FN[key](state);
+}
 
 // 玩家蓋章（叫到的號碼）。回傳 true＝蓋到；false＝按錯（還沒叫到，前端鎖 3 秒）
 function stampCell(state, pid, idx) {
@@ -122,6 +167,6 @@ function listeningCount(state) {
 }
 
 module.exports = {
-  createState, player, callNumber, replacementNumbers, canSteal, stealCell, placeWild, resetBoard,
-  eventSwapHands, eventShuffleAll, eventReshuffleDeck, stampCell, bingoReady, listeningCount,
+  createState, player, bump, awards, AWARDS, countListening, callNumber, replacementNumbers, canSteal, stealCell, placeWild, resetBoard,
+  eventSwapHands, eventShuffleAll, eventReshuffleDeck, EVENTS, applyEvent, stampCell, bingoReady, listeningCount,
 };

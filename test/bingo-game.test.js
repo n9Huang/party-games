@@ -225,13 +225,13 @@ test("移出玩家：輪到他時換下一位；人都走光就結束", (t) => {
 });
 
 // 防呆：隨便亂按＋時間一直走，遊戲一定會前進、不會卡住、不會丟錯，75 個號碼內一定有人能贏
-test("壓力測試：機器人亂玩 30 局都能正常結束", (t) => {
+test("壓力測試：機器人亂玩 30 局都能正常結束（輪流換設定：2 條線、玩到最後、回應 3 秒）", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setImmediate", "Date"], now: 1_000_000 });
   for (let round = 0; round < 30; round++) {
     const n = 2 + (round % 9);
     const ids = Array.from({ length: n }, (_, i) => "p" + i);
     const room = fakeRoom(ids);
-    const g = new BingoGame(room, {});
+    const g = new BingoGame(room, { lines: 1 + (round % 2), toEnd: Math.floor(round / 2) % 2, respond: round % 3 ? 5 : 3 });
     g.start();
     const tick = (ms) => t.mock.timers.tick(ms);
     let steps = 0;
@@ -243,7 +243,7 @@ test("壓力測試：機器人亂玩 30 局都能正常結束", (t) => {
       else if (r < 0.5 && g.turnPid) g.onPlayerAction(g.turnPid, "draw", {});
       else if (r < 0.8) g.onPlayerAction(pid, "stamp", { i: Math.floor(Math.random() * 25) });
       else if (r < 0.85) g.onPlayerAction(pid, "bingo", {});
-      else if (r < 0.86) room.setStatus(pid, Math.random() < 0.5 ? "away" : "online"), g.onPresenceChange();
+      else if (r < 0.86 && room.players.has(pid)) room.setStatus(pid, Math.random() < 0.5 ? "away" : "online"), g.onPresenceChange();
       // M2：輪到的人亂選、亂用牌（含不合法的資料）
       if (g.turnPid && Math.random() < 0.4) {
         const v = g.playerView(g.turnPid);
@@ -255,10 +255,29 @@ test("壓力測試：機器人亂玩 30 局都能正常結束", (t) => {
           else if (q < 0.75) g.onPlayerAction(g.turnPid, "choose", { picks: B.shuffle([...nums], Math.random).slice(0, 3) });
           else g.onPlayerAction(g.turnPid, "choose", { n: "x", picks: "bad" });
         } else if (v.canUse) {
-          if (q < 0.4) g.onPlayerAction(g.turnPid, "use", { cell: Math.floor(Math.random() * 25), n: 1 + Math.floor(Math.random() * 75) });
+          const tg = v.targets ? v.targets[Math.floor(Math.random() * v.targets.length)] : null;
+          if (q < 0.4) g.onPlayerAction(g.turnPid, "use", { cell: Math.floor(Math.random() * 25), n: 1 + Math.floor(Math.random() * 75), target: tg ? tg.id : "x" });
           else if (q < 0.6) g.onPlayerAction(g.turnPid, "endAction", {});
           else g.onPlayerAction(g.turnPid, "use", null);
         }
+      }
+      // M3：攻擊中要做事的人亂回應、亂挑格、亂放章（含不合法的資料）
+      if (g.step === "attack" && Math.random() < 0.5) {
+        for (const id of ids) {
+          const am = g.playerView(id).attackMe;
+          if (!am) continue;
+          const q = Math.random();
+          if (am.role === "respond") g.onPlayerAction(id, "defend", { card: q < 0.3 ? "none" : q < 0.6 ? "block" : q < 0.9 ? "counter" : "steal" });
+          else if (am.role === "pick") {
+            const ok = am.cells.map((c, i) => (c.ok ? i : -1)).filter((i) => i >= 0);
+            g.onPlayerAction(id, "pickCells", { cells: q < 0.8 ? B.shuffle(ok, Math.random).slice(0, am.k) : [12, 12] });
+          } else if (am.role === "place") g.onPlayerAction(id, "place", { cell: Math.floor(Math.random() * 25) });
+        }
+      }
+      // 偶爾有人在攻擊中被移出
+      if (g.phase === "turn" && g.order.length > 2 && Math.random() < 0.002) {
+        const out = ids.find((id) => g.order.includes(id) && id !== g.turnPid);
+        if (out) room.players.delete(out), g.onPlayerRemoved(out);
       }
       if (Math.random() < 0.01) g.onHostAction("next");
       // 有人能贏就按（模擬「看得快」的人）
@@ -274,10 +293,10 @@ test("壓力測試：機器人亂玩 30 局都能正常結束", (t) => {
     }
     assert.equal(g.phase, "final", `第 ${round} 局沒有結束`);
     assert.ok(g.winner);
-    // 牌不會憑空多出或消失：牌堆＋已叫號碼＋棄牌堆＋手牌 = 75 數字 + 16 張 M2 功能牌
+    // 牌不會憑空多出或消失：牌堆＋已叫號碼＋棄牌堆＋手牌 = 75 數字 + 40 張功能牌
     const hands = g.s.players.filter((p) => p.hand).length;
     const total = g.s.deck.size + g.s.called.size + g.s.deck.discard.length + hands;
-    assert.equal(total, 75 + 16, `第 ${round} 局牌數不對：${total}`);
+    assert.equal(total, 75 + 40, `第 ${round} 局牌數不對：${total}`);
     assert.equal(new Set(g.s.calls.map((c) => c.n)).size, g.s.calls.length, "同一個號碼叫了兩次");
     g.dispose();
   }
