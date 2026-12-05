@@ -63,6 +63,7 @@ class QuizGame {
     this.answers = new Map(); // playerId -> { choice, reactionMs }
     this.results = null;
     this.sessionScores = new Map();
+    this.prevRanks = null; // 公布前的名次（畫面做名次上下移動、↑↓ 箭頭用）
     this.openAt = 0;
 
     this.timer = null;
@@ -143,6 +144,7 @@ class QuizGame {
   reveal() {
     if (this.phase !== "open") return;
     this.clearTimer();
+    this.prevRanks = new Map(this.leaderboard().map((x, i) => [x.id, i + 1]));
     const results = [];
     for (const [pid, a] of this.answers) {
       const p = this.room.getPlayer(pid);
@@ -229,9 +231,19 @@ class QuizGame {
   }
 
   // ---- 畫面資料 ----
+  // 公布時每列多帶 prevRank（上一題名次）和 delta（這題得分），畫面才能做分數跳動和名次移動
   leaderboard() {
+    const reveal = this.phase === "reveal" && this.results;
+    const deltas = reveal ? new Map(this.results.map((r) => [r.id, r.score])) : null;
     return [...this.room.players.values()]
-      .map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, score: this.sessionScores.get(p.id) || 0 }))
+      .map((p) => {
+        const row = { id: p.id, name: p.name, avatar: p.avatar, score: this.sessionScores.get(p.id) || 0 };
+        if (reveal) {
+          row.delta = deltas.get(p.id) || 0;
+          row.prevRank = (this.prevRanks && this.prevRanks.get(p.id)) || null;
+        }
+        return row;
+      })
       .sort((a, b) => b.score - a.score);
   }
   timing() {
@@ -280,6 +292,9 @@ class QuizGame {
     }
     const board = this.leaderboard();
     const myRank = board.findIndex((x) => x.id === pid) + 1;
+    const p = this.room.getPlayer(pid);
+    // 這一題開放作答之後才加入、沒作答 → 手機顯示「下一題開始就能一起玩」，不算「沒作答」
+    const lateJoin = this.phase === "reveal" && !mine && !!p && p.joinedAt > this.openAt;
     return {
       id: "quiz",
       name: QuizGame.meta.name,
@@ -292,6 +307,8 @@ class QuizGame {
       myResult,
       sessionScore: this.sessionScores.get(pid) || 0,
       sessionRank: myRank || null,
+      prevRank: this.phase === "reveal" && this.prevRanks ? this.prevRanks.get(pid) || null : null,
+      lateJoin,
       playerCount: board.length,
       podium: this.phase === "final" ? board.slice(0, 3) : null,
     };

@@ -1,12 +1,16 @@
 // 房間系統：建立/加入房間、玩家在線狀態、斷線重連、把狀態個別推送給每支手機。
 // 遊戲本身的邏輯放在 games/ 底下，房間只負責「人」和「連線」。
 const crypto = require("crypto");
-const { createGame, hasGame, gameMeta } = require("./games");
+const { createGame, hasGame, gameMeta, listGames } = require("./games");
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // 去掉 I、O，避免跟 1、0 搞混
 const MAX_PLAYERS = 30;
 const ROOM_IDLE_MS = 60 * 60 * 1000; // 沒有任何人連著超過 1 小時，就把房間清掉
 const RTT_INTERVAL_MS = 4000;
+// 互動按鈕（手機按表情 → 大螢幕飄出來）
+const REACT_EMOJIS = ["👏", "😂", "🔥", "❤️", "🎉", "😱"];
+const REACT_GAP_MS = 600; // 表情：每人 0.6 秒最多 1 個
+const POKE_GAP_MS = 2000; // 戳一下：每人 2 秒 1 次
 
 class Room {
   constructor(manager, code) {
@@ -18,6 +22,9 @@ class Room {
     this.players = new Map(); // playerId -> player
     this.game = null;
     this.voice = true;
+    // 大廳步驟：1 掃碼集結、2 選擇遊戲；存伺服器，手機才知道主持人在做什麼，大螢幕重整也回到同一步
+    this.lobby = { step: 1, gameId: "quiz" };
+    this.reactAt = new Map(); // playerId -> { emoji: 上次時間, poke: 上次時間 }
     this.lastActive = Date.now();
     this.syncScheduled = false;
   }
@@ -75,6 +82,37 @@ class Room {
     if (t) return t;
     return role === "screen" ? "dark" : "light";
   }
+  // 手機大廳要顯示「主持人正在選：○○」的遊戲卡
+  lobbyForPlayer() {
+    const g = listGames().find((x) => x.id === this.lobby.gameId);
+    const game = g
+      ? { id: g.id, name: g.name, icon: g.icon, tag: g.tag, description: g.description, minPlayers: g.minPlayers, maxPlayers: g.maxPlayers, minutes: g.minutes, color: g.color }
+      : null;
+    return { step: this.lobby.step, game };
+  }
+  // 互動按鈕：伺服器把關（白名單、頻率、時機），只轉給大螢幕
+  react(p, data) {
+    const kind = data && data.kind;
+    const inLobby = !this.game;
+    const inFinal = this.game && this.game.phase === "final";
+    if (!this.screenSocketId) return;
+    const last = this.reactAt.get(p.id) || { emoji: 0, poke: 0 };
+    const now = Date.now();
+    if (kind === "emoji") {
+      const emoji = data.emoji;
+      if (!REACT_EMOJIS.includes(emoji) || !(inLobby || inFinal)) return;
+      if (now - last.emoji < REACT_GAP_MS) return;
+      last.emoji = now;
+      this.io.to(this.screenSocketId).emit("react", { kind, emoji, playerId: p.id, avatar: p.avatar });
+    } else if (kind === "poke") {
+      if (!inLobby || this.lobby.step !== 1) return;
+      if (now - last.poke < POKE_GAP_MS) return;
+      last.poke = now;
+      this.io.to(this.screenSocketId).emit("react", { kind, playerId: p.id, avatar: p.avatar });
+    } else return;
+    this.reactAt.set(p.id, last);
+  }
+
   sync() {
     const serverNow = Date.now();
     const players = [...this.players.values()].sort((a, b) => a.joinedAt - b.joinedAt);
@@ -87,6 +125,7 @@ class Room {
         room: {
           code: this.code,
           voice: this.voice,
+          lobby: this.lobby,
           players: players.map((p) => this.publicPlayer(p)),
           counts,
         },
@@ -99,7 +138,7 @@ class Room {
         role: "player",
         serverNow,
         theme: this.themeFor("player"),
-        room: { code: this.code, counts, screenConnected: !!this.screenSocketId },
+        room: { code: this.code, counts, screenConnected: !!this.screenSocketId, lobby: this.lobbyForPlayer() },
         me: { id: p.id, name: p.name, avatar: p.avatar, score: p.score, rank: this.rankOf(p.id) },
         game: this.game ? this.game.playerView(p.id) : null,
       });
@@ -114,6 +153,7 @@ class Room {
     if (active === 0) throw new Error("還沒有玩家加入");
     const min = gameMeta(gameId).minPlayers || 1; // 伺服器把關，不只靠大螢幕停用按鈕
     if (active < min) throw new Error(`這款遊戲至少要 ${min} 人`);
+    this.lobby.gameId = gameId;
     this.game = createGame(gameId, this, options || {});
     this.game.start();
     this.requestSync();
@@ -122,6 +162,7 @@ class Room {
     if (!this.game) return;
     this.game.dispose();
     this.game = null;
+    this.lobby.step = 2; // 一局結束回到「選擇遊戲」
     this.requestSync();
   }
 
@@ -237,6 +278,11 @@ class RoomManager {
             room.players.delete(p.id);
             if (room.game && room.game.onPlayerRemoved) room.game.onPlayerRemoved(p.id);
           }
+        } else if (cmd === "lobby") {
+          const step = payload && payload.step;
+          if (step === 1 || step === 2) room.lobby.step = step;
+          const gid = payload && payload.gameId;
+          if (gid && listGames().some((g) => g.id === gid)) room.lobby.gameId = gid;
         } else if (cmd === "resetScores") {
           for (const p of room.players.values()) p.score = 0;
         } else throw new Error("未知的指令");
@@ -320,10 +366,25 @@ class RoomManager {
       }
     });
 
+    // 互動按鈕：不回覆、不存
+    socket.on("player:react", (data) => {
+      const room = roomOf();
+      if (!room || socket.data.role !== "player") return;
+      const p = room.getPlayer(socket.data.playerId);
+      if (!p || p.socketId !== socket.id) return;
+      room.react(p, data);
+    });
+
+    // 手動輸入房號時，打滿 4 個字先檢查房間在不在
+    socket.on("room:check", (data, ack) => {
+      reply(ack, { ok: true, exists: !!this.get(data && data.code) });
+    });
+
     socket.on("player:leave", (ack) => {
       const room = roomOf();
       if (room && socket.data.playerId) {
         room.players.delete(socket.data.playerId);
+        room.reactAt.delete(socket.data.playerId);
         if (room.game && room.game.onPlayerRemoved) room.game.onPlayerRemoved(socket.data.playerId);
         room.requestSync();
       }

@@ -115,5 +115,97 @@
     return (ms / 1000).toFixed(2) + " 秒";
   }
 
-  window.PG = { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay };
+  // ---------- 動態效果（所有遊戲共用；規則見 頁面架構規範.md「動態效果」）----------
+  const reduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fx = {
+    // 重播一個 class 動畫（同一個元素連續觸發也會重新跑）
+    restart(el, cls) {
+      if (!el) return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    },
+    // 數字跳動：from → to（ease-out），結束時彈一下；有小數就顯示 1 位
+    countUp(el, from, to, ms = 700, fmt) {
+      if (!el) return;
+      const dec = !Number.isInteger(from) || !Number.isInteger(to);
+      const show = fmt || ((v) => (dec ? (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, "") : Math.round(v)));
+      if (reduceMotion() || from === to) {
+        el.textContent = show(to);
+        return;
+      }
+      const t0 = performance.now();
+      const step = (t) => {
+        const p = Math.min(1, (t - t0) / ms);
+        const e = 1 - Math.pow(1 - p, 3);
+        el.textContent = show(from + (to - from) * e);
+        if (p < 1) requestAnimationFrame(step);
+        else {
+          el.textContent = show(to);
+          fx.restart(el, "num-bump");
+        }
+      };
+      requestAnimationFrame(step);
+    },
+    // 加分／扣分飛字：從元素上方飄起淡出；kind = "plus" | "minus"
+    floatText(anchor, text, kind) {
+      if (!anchor || reduceMotion()) return;
+      if (getComputedStyle(anchor).position === "static") anchor.style.position = "relative";
+      const s = document.createElement("span");
+      s.className = "float-pts " + (kind || "plus");
+      s.textContent = text;
+      anchor.appendChild(s);
+      setTimeout(() => s.remove(), 1200);
+    },
+    // 名次移動（FLIP）：記住舊位置 → reorder() 重新排列 DOM → 每列從舊位置滑到新位置
+    // 新出現的列（沒有舊位置）從下方淡入；往上爬的列亮綠框
+    flip(container, reorder, ms = 650) {
+      if (!container) return;
+      const before = new Map([...container.children].map((el) => [el, el.getBoundingClientRect().top]));
+      reorder();
+      if (reduceMotion()) return;
+      [...container.children].forEach((el) => {
+        const top = el.getBoundingClientRect().top;
+        if (!before.has(el)) {
+          el.animate([{ transform: "translateY(20px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: ms, easing: "ease-out" });
+          return;
+        }
+        const dy = before.get(el) - top;
+        if (Math.abs(dy) < 1) return;
+        el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: ms, easing: "cubic-bezier(.2,.9,.25,1.15)" });
+        if (dy > 0) setTimeout(() => fx.restart(el, "row-flash"), ms * 0.6);
+      });
+    },
+    // 彩帶：只在答對、第 1 名、勝利時用
+    confetti(host, n = 26) {
+      if (reduceMotion()) return;
+      host = host || document.body;
+      const box = document.createElement("div");
+      box.className = "confetti" + (host === document.body ? " fixed" : "");
+      const colors = ["var(--accent)", "var(--primary)", "var(--secondary)", "var(--ok)", "var(--opt-b)", "var(--opt-d)"];
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement("i");
+        p.style.left = Math.random() * 100 + "%";
+        p.style.background = colors[i % colors.length];
+        p.style.setProperty("--dx", Math.random() * 160 - 80 + "px");
+        p.style.setProperty("--rot", Math.random() * 720 - 360 + "deg");
+        p.style.animationDelay = Math.random() * 0.4 + "s";
+        box.appendChild(p);
+      }
+      host.appendChild(box);
+      setTimeout(() => box.remove(), 2400);
+    },
+    // 震動（iOS 不支援就略過）
+    vibrate(pattern) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      } catch (e) {}
+    },
+    sign(v) {
+      const r = Math.round(v * 10) / 10;
+      return r > 0 ? "+" + r : r < 0 ? "−" + Math.abs(r) : "0";
+    },
+  };
+
+  window.PG = { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx };
 })();

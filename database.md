@@ -15,6 +15,8 @@
 | `players` | Map<playerId, Player> | 玩家 |
 | `game` | Game \| null | 進行中的遊戲（例如 QuizGame）；大廳時為 null |
 | `voice` | boolean | 大螢幕是否語音唸題，預設 true |
+| `lobby` | `{ step: 1|2, gameId }` | 大廳步驟（1 掃碼集結、2 選擇遊戲）與目前選中的遊戲；大螢幕送 `screen:cmd lobby` 改，開始遊戲時記下 `gameId`，一局結束自動切到 2。存伺服器，手機才能顯示「主持人正在選遊戲」，大螢幕重整也回到同一步 |
+| `reactAt` | Map<playerId, { emoji, poke }> | 互動按鈕上次送出時間（限流用，不送前端） |
 | `lastActive` | number (ms) | 最後有人連著的時間；沒人連線超過 1 小時清除房間 |
 
 ## 二、玩家 Player
@@ -47,6 +49,10 @@
 | `openAt` | 開放作答的伺服器時間（暫停會往後推） |
 | `answerMs` | 作答時間 |
 | `paused` / `pausedRemaining` / `timerDue` | 暫停狀態、暫停時剩餘 ms、下一個計時到期時間 |
+
+**公布時的名次變化**：`reveal()` 加分前記下 `prevRanks`（Map<playerId, 名次>）。
+- `screenView().leaderboard` 在公布階段每列多 `prevRank`（上一題名次）、`delta`（這題得分）；最終階段沒有。
+- `playerView()` 多 `prevRank`（公布階段才有）、`lateJoin`（這一題開放作答後才加入、沒作答 → 手機顯示「下一題開始就能一起玩」）。
 
 **反應時間** = 伺服器收到答案的時間 − `openAt` − 該手機 RTT（上限 400ms），最小 0、最大 `answerMs`。
 
@@ -85,6 +91,7 @@
 | `game` | `{ type, data }` | 轉給遊戲：`next`、`pause`、`resume`、`finish`、`readDone {q}` |
 | `voice` | `{ on }` | 語音開關 |
 | `kick` | `{ playerId }` | 移出玩家 |
+| `lobby` | `{ step?, gameId? }` | 大廳步驟（1／2）、選中的遊戲；不合法的值忽略 |
 | `resetScores` | — | 房間總分歸零 |
 
 ### 手機 → 伺服器
@@ -95,6 +102,8 @@
 | `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }` |
 | `player:leave` | （無） | `{ ok }` |
 | `presence` | `{ visible }` | （不回覆） |
+| `player:react` | `{ kind:"emoji", emoji }` 或 `{ kind:"poke" }` | （不回覆、不存）互動按鈕。伺服器把關：表情只收 👏😂🔥❤️🎉😱、每人 0.6 秒 1 個；戳一下每人 2 秒 1 次、只在大廳 STAGE 1；只在「沒有遊戲」或遊戲 `final` 時收；大螢幕沒連著就丟掉 |
+| `room:check` | `{ code }` | `{ ok, exists }`：手動輸入房號時先檢查房間在不在（任何連線都能問） |
 
 ### 共用
 | 事件 | 方向 | 說明 |
@@ -105,9 +114,10 @@
 ### 伺服器 → 客戶端
 | 事件 | 內容 |
 |---|---|
-| `state` | 大螢幕：`{ role:"screen", serverNow, theme, room:{ code, voice, players[], counts }, game: screenView() }`<br>手機：`{ role:"player", serverNow, theme, room:{ code, counts, screenConnected }, me:{ id, name, avatar, score, rank }, game: playerView(id) }`<br>`theme`：`"light"`／`"dark"`，畫面主題。遊戲 `meta.theme` 有宣告就用它（大螢幕＋手機都一樣）；沒有遊戲或沒宣告時，大螢幕 `dark`、手機 `light`。前端 `common.js` 收到就切 `<html data-theme>` |
+| `state` | 大螢幕：`{ role:"screen", serverNow, theme, room:{ code, voice, players[], counts }, game: screenView() }`（`room.lobby` = `{ step, gameId }`）<br>手機：`{ role:"player", serverNow, theme, room:{ code, counts, screenConnected, lobby:{ step, game:{ id, name, icon, tag, description, minPlayers, maxPlayers, minutes, color } } }, me:{ id, name, avatar, score, rank }, game: playerView(id) }`<br>`theme`：`"light"`／`"dark"`，畫面主題。遊戲 `meta.theme` 有宣告就用它（大螢幕＋手機都一樣）；沒有遊戲或沒宣告時，大螢幕 `dark`、手機 `light`。前端 `common.js` 收到就切 `<html data-theme>` |
 | `kicked` | `{ message }` 被移出房間 |
 | `replaced` | `{ message }` 同一個大螢幕／玩家在別的裝置或分頁開啟 |
+| `react` | 只送大螢幕：`{ kind:"emoji", emoji, playerId, avatar }` 或 `{ kind:"poke", playerId, avatar }` |
 
 ## 五、瀏覽器 localStorage
 

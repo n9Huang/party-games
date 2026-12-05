@@ -84,7 +84,36 @@
     history.replaceState(null, "", "?room=" + code);
   }
 
-  socket.on("connect", ensureRoom);
+  socket.on("connect", () => {
+    screenFresh = true; // 連上後第一次畫面：只顯示結果，不重播揭曉動畫
+    ensureRoom();
+  });
+
+  // ---------- 互動按鈕：手機按表情 → 從底部飄上來；戳一下 → 那張玩家卡跳一下 ----------
+  const REACT_MAX = 30;
+  socket.on("react", (d) => {
+    if (!state || !d) return;
+    const g = state.game;
+    if (g && g.phase !== "final") return; // 伺服器也會擋，作答中不顯示
+    if (d.kind === "poke") {
+      const card = main.querySelector(`.pc[data-id="${CSS.escape(d.playerId)}"]`);
+      if (card && !card.classList.contains("bump")) {
+        card.classList.remove("pop"); // 不然拿掉 bump 時會重播彈入
+        fx.restart(card, "bump");
+        setTimeout(() => card.classList.remove("bump"), 600);
+      }
+      return;
+    }
+    const layer = document.getElementById("reactLayer");
+    const el = document.createElement("div");
+    el.className = "floater";
+    el.style.left = 4 + Math.random() * 88 + "%";
+    el.style.setProperty("--drift", Math.random() * 60 - 30 + "px");
+    el.innerHTML = `<span class="e">${esc(d.emoji)}</span><span class="a">${esc(d.avatar)}</span>`;
+    layer.appendChild(el);
+    while (layer.children.length > REACT_MAX) layer.firstElementChild.remove(); // 同時最多 30 個，丟掉最舊的
+    setTimeout(() => el.remove(), 2600);
+  });
   socket.on("state", (s) => {
     if (s.role !== "screen") return;
     state = s;
@@ -135,24 +164,49 @@
   }
 
   // ---------- 畫面 ----------
-  let lobbyStep = 1; // 大廳步驟：1 掃碼集結、2 選擇遊戲（只存在大螢幕，重新整理回到 1）
-  let hadGame = false;
+  // 大廳步驟：1 掃碼集結、2 選擇遊戲。存在伺服器（room.lobby），手機看得到主持人在做什麼、大螢幕重整也回到同一步；
+  // 一局結束伺服器會切到 2。按按鈕時先本機切換（不等伺服器），送出後再以伺服器為準
+  let lobbyStep = 1;
+  let lobbyPending = 0;
+  const fx = PG.fx;
+  let screenFresh = true;
+  const played = new Set(); // 已經播過的揭曉（"reveal:3"、"final:9"）
+  let animTimers = [];
+  const later = (fn, ms) => animTimers.push(setTimeout(fn, ms));
+  const clearAnims = () => {
+    animTimers.forEach(clearTimeout);
+    animTimers = [];
+  };
+  let seenPlayers = null; // STAGE 1 已經顯示過的玩家：只有新加入的卡片才彈進來
+  let shownCount = null;
+  function setLobby(change) {
+    if (change.step) lobbyStep = change.step;
+    if (change.gameId) selectedGame = change.gameId;
+    lobbyPending++;
+    cmd("lobby", change).finally(() => lobbyPending--);
+  }
   function render() {
     if (!state) return;
     const g = state.game;
-    if (hadGame && !g) lobbyStep = 2; // 一局結束回到大廳 → 直接到選遊戲（同一批人通常接著玩）
-    hadGame = !!g;
+    const lb = state.room.lobby;
+    if (lb && !lobbyPending) {
+      lobbyStep = lb.step;
+      if (lb.gameId) selectedGame = lb.gameId;
+    }
     renderTopbar();
     const key = g ? `${g.id}:${g.phase}:${g.qIndex}` : "lobby:" + lobbyStep;
     if (key !== lastKey) {
       lastKey = key;
+      clearAnims();
       main.innerHTML = g ? quizHtml(g) : lobbyStep === 1 ? lobbyStage1Html() : lobbyStage2Html();
+      if (g) quizEnter(g);
     }
     if (g) updateQuiz(g);
     else if (lobbyStep === 1) updateStage1();
     else updateStage2();
     renderHostBar(g);
     if (g) handleSpeech(g);
+    screenFresh = false;
   }
 
   function qrSrc() {
@@ -194,6 +248,8 @@
 
   // ----- 大廳 STAGE 1：掃碼集結 -----
   function lobbyStage1Html() {
+    seenPlayers = null;
+    shownCount = null;
     const multi = info && !info.publicUrl && info.lanUrls.length > 1 && /^(localhost|127\.)/.test(location.hostname);
     return `
       <section class="lobby-wrap">
@@ -226,7 +282,10 @@
 
     const players = state.room.players;
     const c = state.room.counts;
-    document.getElementById("pCount").textContent = players.length;
+    const pc = document.getElementById("pCount");
+    if (shownCount != null && shownCount !== players.length) fx.countUp(pc, shownCount, players.length, 400);
+    else pc.textContent = players.length;
+    shownCount = players.length;
     document.getElementById("pStatus").innerHTML =
       `<span class="pill"><i class="dot online"></i>在線 ${c.online}</span>` +
       (c.away ? `<span class="pill"><i class="dot away"></i>暫離 ${c.away}</span>` : "") +
@@ -238,13 +297,14 @@
       ? players
           .map(
             (p, i) => `
-          <button class="pc ${p.status}" data-action="kick" data-id="${esc(p.id)}">
+          <button class="pc ${p.status} ${!seenPlayers || !seenPlayers.has(p.id) ? "pop" : ""}" data-action="kick" data-id="${esc(p.id)}" style="animation-delay:${!seenPlayers ? Math.min(i, 12) * 0.03 : 0}s">
             <span class="pill no">P${i + 1}</span><span class="pill st"><i class="dot ${p.status}"></i>${label[p.status] || ""}</span>
             <span class="av">${esc(p.avatar)}</span><span class="nm">${esc(p.name)}</span><i class="dot ${p.status} sm-dot"></i>
           </button>`
           )
           .join("")
       : `<div class="empty-players">請大家用手機相機掃描左邊的 QR Code</div>`;
+    seenPlayers = new Set(players.map((p) => p.id));
 
     document.getElementById("guideText").textContent = players.length
       ? "人到齊了就按「下一步」選遊戲；晚到的人之後也能掃碼加入"
@@ -405,7 +465,7 @@
             </div>
             <div class="card">
               <h3>本局排名</h3>
-              ${boardRows(g.leaderboard, 8)}
+              <div class="board" id="board">${boardRows(g.leaderboard, 8)}</div>
             </div>
           </div>
         </section>`;
@@ -414,16 +474,16 @@
       const lb = g.leaderboard || [];
       const pod = (p, n) =>
         p
-          ? `<div class="pod p${n} fade-up" style="animation-delay:${(3 - n) * 0.3}s">
+          ? `<div class="pod p${n}" style="--d:${POD_DELAY[n]}s">
               <span class="avatar">${esc(p.avatar)}</span><span class="nm">${esc(p.name)}</span>
-              <span class="${p.score >= 0 ? "score-pos" : "score-neg"}" style="font-size:1.4rem">${p.score}</span>
+              <span class="pod-sc ${p.score >= 0 ? "score-pos" : "score-neg"}" data-score="${p.score}" style="font-size:1.4rem">${p.score}</span>
               <div class="block">${n}</div></div>`
           : `<div class="pod"></div>`;
       return `
         <section class="stage center">
           <h1 class="title">🏆 最終排名</h1>
           <div class="podium">${pod(lb[1], 2)}${pod(lb[0], 1)}${pod(lb[2], 3)}</div>
-          <div class="final-rest">${lb
+          <div class="final-rest stagger" style="--d:1.8s">${lb
             .slice(3)
             .map((p, i) => `<span><b>${i + 4}.</b> ${esc(p.avatar)} ${esc(p.name)} <span class="muted">${p.score}</span></span>`)
             .join("")}</div>
@@ -436,12 +496,100 @@
     return "";
   }
 
-  function boardRows(list, max) {
+  // ----- 動態效果：開場倒數、公布名次移動、頒獎台 -----
+  const POD_DELAY = { 3: 0, 2: 0.6, 1: 1.2 }; // 頒獎台升起：第 3 → 2 → 1 名，間隔 0.6 秒
+  function quizEnter(g) {
+    const key = `${g.phase}:${g.qIndex}`;
+    const fresh = !screenFresh && !played.has(key);
+    played.add(key);
+    if (!fresh) {
+      const sec = main.querySelector(".stage");
+      if (sec && (g.phase === "reveal" || g.phase === "final")) sec.classList.add("still"); // 重連：直接顯示結果
+      if (g.phase === "reveal") boardArrows(g, false);
+      return;
+    }
+    if (g.phase === "intro") {
+      const cd = document.getElementById("cd");
+      if (cd) new MutationObserver(() => fx.restart(cd, "tick")).observe(cd, { childList: true, characterData: true, subtree: true });
+    }
+    if (g.phase === "reveal") revealBoardAnim(g);
+    if (g.phase === "final") {
+      main.querySelectorAll(".pod-sc").forEach((el) => {
+        const d = parseFloat(getComputedStyle(el.parentElement).getPropertyValue("--d")) || 0;
+        const to = Number(el.dataset.score);
+        el.textContent = 0;
+        later(() => fx.countUp(el, 0, to, 800), d * 1000 + 200);
+      });
+      if (g.leaderboard && g.leaderboard[0]) later(() => fx.confetti(null, 60), POD_DELAY[1] * 1000 + 400);
+    }
+  }
+
+  // 本局排名：先照「上一題名次」排、顯示舊分數 → 分數跳動＋飛字 → 滑到新名次＋↑↓
+  function revealBoardAnim(g) {
+    const board = document.getElementById("board");
+    const lb = g.leaderboard || [];
+    if (!board || !lb.length) return;
+    const MAX = 8;
+    const byId = new Map(lb.map((r) => [r.id, r]));
+    const old = lb.filter((r) => r.prevRank && r.prevRank <= MAX).sort((a, b) => a.prevRank - b.prevRank);
+    board.innerHTML = boardRows(
+      old.map((r) => ({ ...r, score: Math.round((r.score - (r.delta || 0)) * 10) / 10 })),
+      MAX,
+      (r) => r.prevRank
+    );
+    board.querySelectorAll(".board-row").forEach((row) => (row.style.animation = "none"));
+    later(() => {
+      board.querySelectorAll(".board-row").forEach((row) => {
+        const r = byId.get(row.dataset.id);
+        if (!r || !r.delta) return;
+        const sc = row.querySelector(".sc");
+        fx.floatText(sc, fx.sign(r.delta), r.delta > 0 ? "plus" : "minus");
+        fx.countUp(sc, r.score - r.delta, r.score, 700);
+        sc.classList.toggle("score-neg", r.score < 0);
+        sc.classList.toggle("score-pos", r.score >= 0);
+      });
+    }, 300);
+    later(() => {
+      fx.flip(board, () => {
+        const want = lb.slice(0, MAX);
+        const rows = new Map([...board.children].map((el) => [el.dataset.id, el]));
+        want.forEach((r) => {
+          let el = rows.get(r.id);
+          if (!el) {
+            // 從第 9 名以外爬進來的人：沒有舊位置，從下方淡入
+            const tmp = document.createElement("div");
+            tmp.innerHTML = boardRows([r], 1);
+            el = tmp.firstElementChild;
+            el.style.animation = "none";
+          }
+          board.appendChild(el);
+          rows.delete(r.id);
+        });
+        rows.forEach((el) => el.remove()); // 掉出前 8 名的
+        [...board.children].forEach((el, i) => (el.querySelector(".rk").textContent = i + 1));
+      });
+      boardArrows(g, true);
+    }, 1200);
+  }
+  function boardArrows(g, animate) {
+    const byId = new Map((g.leaderboard || []).map((r, i) => [r.id, { ...r, rank: i + 1 }]));
+    document.querySelectorAll("#board .board-row").forEach((row) => {
+      const r = byId.get(row.dataset.id);
+      const ar = row.querySelector(".ar");
+      if (!r || !ar || !r.prevRank) return;
+      const moved = r.prevRank - r.rank;
+      if (!moved) return;
+      ar.className = "ar " + (moved > 0 ? "rank-up" : "rank-down") + (animate ? " arrow-in" : "");
+      ar.textContent = (moved > 0 ? "↑" : "↓") + Math.abs(moved);
+    });
+  }
+
+  function boardRows(list, max, rankOf) {
     return (list || [])
       .slice(0, max)
       .map(
-        (p, i) => `<div class="board-row"><span class="rk">${i + 1}</span><span class="avatar">${esc(p.avatar)}</span>
-          <span class="nm">${esc(p.name)}</span><span class="sc ${p.score >= 0 ? "score-pos" : "score-neg"}">${p.score}</span></div>`
+        (p, i) => `<div class="board-row" data-id="${esc(p.id)}"><span class="rk">${rankOf ? rankOf(p) : i + 1}</span><span class="avatar">${esc(p.avatar)}</span>
+          <span class="nm">${esc(p.name)}</span><span class="ar"></span><span class="sc ${p.score >= 0 ? "score-pos" : "score-neg"}">${p.score}</span></div>`
       )
       .join("");
   }
@@ -514,9 +662,10 @@
   async function onAction(el) {
     const a = el.dataset.action;
     if (a === "pick-game") {
-      selectedGame = el.dataset.game;
+      setLobby({ gameId: el.dataset.game });
       store("pg:screen:game", selectedGame);
       updateStage2();
+      fx.restart(main.querySelector(".gc.is-picked"), "bump");
     } else if (a === "opt") {
       gameOptions[selectedGame][el.dataset.key] = Number(el.dataset.value);
       updateStage2();
@@ -532,7 +681,7 @@
     } else if (a === "reset-scores") {
       if (confirm("要把所有人的總分歸零嗎？")) cmd("resetScores");
     } else if (a === "step") {
-      lobbyStep = Number(el.dataset.step) === 2 ? 2 : 1;
+      setLobby({ step: Number(el.dataset.step) === 2 ? 2 : 1 });
       render();
     } else if (a === "pause" || a === "resume" || a === "next") {
       cmd("game", { type: a });
