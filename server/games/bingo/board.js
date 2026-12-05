@@ -102,7 +102,28 @@ function lineProgress(cells, called) {
   return LINES.map((line) => line.filter((i) => isEffective(cells[i], called)).length);
 }
 
+// 還差幾格「已蓋章」才達到 target 條線（分數排名用，決定 S2／S6：只算已蓋章，沒按的不算）
+function missingToWin(cells, target = 1) {
+  const need = LINES.map((line) => line.filter((i) => !cells[i].stamped));
+  let best = 25;
+  if (target <= 1) {
+    for (const n of need) best = Math.min(best, n.length);
+    return best;
+  }
+  // 2 條線：任兩條線的缺格合起來（交叉的格子只算一次）
+  for (let a = 0; a < need.length; a++) {
+    for (let b = a + 1; b < need.length; b++) best = Math.min(best, new Set([...need[a], ...need[b]]).size);
+  }
+  return best;
+}
+
+// 已蓋章格數（FREE 不算）
+function stampedCount(cells) {
+  return cells.filter((c, i) => i !== FREE && c.stamped).length;
+}
+
 module.exports = {
+  missingToWin, stampedCount,
   SIZE, FREE, LINES, shuffle, createBoard, swapCells, shuffleBoard, isEffective,
   stampedLines, effectiveLines, isListening, stealableCells, unstampedCells, lineProgress,
 };

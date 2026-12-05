@@ -56,7 +56,7 @@
   "game.bingo.opt.lines.2": "2 條線",
   "game.bingo.opt.toEnd": "玩到最後",
   "game.bingo.opt.toEnd.0": "關",
-  "game.bingo.opt.toEnd.1": "開（前 3 名加分）",
+  "game.bingo.opt.toEnd.1": "開（依名次加分）",
   "game.bingo.opt.respond": "被攻擊回應",
   "game.bingo.opt.respond.5": "5 秒",
   "game.bingo.opt.respond.3": "3 秒",

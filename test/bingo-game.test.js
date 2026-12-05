@@ -135,7 +135,7 @@ test("蓋章：亂傳的格子索引不會出錯", (t) => {
   assert.equal(g.phase, "turn");
 });
 
-test("賓果：沒連線按了沒用；連線先按先贏、+10 分；第二個人按無效", (t) => {
+test("賓果：沒連線按了沒用；連線先按先贏、第 1 名 150 分；第二個人按無效", (t) => {
   const { g, room, tick } = setup(["a", "b"], t);
   allReady(g, tick);
   g.onPlayerAction("a", "bingo", {});
@@ -154,8 +154,10 @@ test("賓果：沒連線按了沒用；連線先按先贏、+10 分；第二個�
   assert.equal(g.phase, "final");
   assert.equal(g.winner.id, "b");
   assert.deepEqual(g.winner.line, [0, 1, 2, 3, 4]);
-  assert.equal(room.getPlayer("b").score, 10);
-  assert.equal(room.getPlayer("a").score, 0);
+  // 分數改版：b 第 1 名 150；a 也蓋滿一條但沒按 → 差 0 格，第 2 名 110（頒獎分另外算）
+  const st = g.screenView().standings;
+  assert.deepEqual(st.map((o) => [o.id, o.rank, o.score]), [["b", 1, 150], ["a", 2, 110]]);
+  for (const o of st) assert.equal(room.getPlayer(o.id).score, o.total);
 });
 
 test("秘密資訊：大螢幕資料在遊戲中不含任何人的盤面；結束才有贏家盤面", (t) => {

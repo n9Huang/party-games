@@ -84,7 +84,7 @@
       const w = g.winner;
       const wb = g.winnerBoard;
       const line = new Set(wb ? wb.line : []);
-      const ranks = g.winners || [];
+      const ranks = g.standings || [];
       return `
         <section class="stage center bg-final">
           <div class="bg-fin-res" id="finRes">
@@ -99,11 +99,11 @@
             : ""}
           ${ranks.length > 1
             ? `<div class="bg-ranks fade-up">${ranks
-                .map((r) => `<div class="bg-rk"><span class="md">${medal(r.rank)}</span><span class="avatar">${esc(r.avatar)}</span><b>${esc(pName(r))}</b><span class="sc">${r.score ? "+" + r.score : ""}</span></div>`)
+                .map((r, i) => `<div class="bg-rk" style="animation-delay:${0.3 + i * 0.12}s"><span class="md">${r.rank <= 3 ? medal(r.rank) : `<i>${r.rank}</i>`}</span><span class="avatar">${esc(r.avatar)}</span><b>${esc(pName(r))}</b>${r.missing ? `<span class="muted ms">${t("bingo.scr.missN", { n: r.missing })}</span>` : ""}${r.award ? `<span class="aw">🎖️</span>` : ""}<span class="sc">+${r.total}</span></div>`)
                 .join("")}</div>`
             : ""}
           </div>
-          <div class="muted bg-sub">${t("bingo.scr.totalCalls", { n: (g.calls || []).length })}${w && ranks.length <= 1 ? ` · ${t("bingo.scr.plusScore", { name: esc(pName(w)), n: (ranks[0] && ranks[0].score) || 10 })}` : ""}</div>
+          <div class="muted bg-sub">${t("bingo.scr.totalCalls", { n: (g.calls || []).length })}${w && ranks.length <= 1 ? ` · ${t("bingo.scr.plusScore", { name: esc(pName(w)), n: (ranks[0] && ranks[0].total) || 0 })}` : ""}</div>
           </div>
           ${awardsHtml(g)}
           <div class="final-actions">
@@ -125,7 +125,7 @@
         .map((a, i) => {
           const e = awInfo(a);
           return `<div class="bg-aw" style="animation-delay:${(i * AWARD_GAP_MS) / 1000}s"><span class="ic">${e.ic}</span><div class="tx"><b>${esc(e.name)}</b><span class="muted">${esc(e.desc)}</span></div>
-            <span class="avatar">${esc(a.avatar)}</span><span class="nm">${esc(pName(a))}</span></div>`;
+            <span class="avatar">${esc(a.avatar)}</span><span class="nm">${esc(pName(a))}</span>${g.awardScore ? `<span class="sc">+${g.awardScore}</span>` : ""}</div>`;
         })
         .join("")}</div></div>`;
   }

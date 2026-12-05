@@ -212,10 +212,17 @@
     }
     if (g.phase === "final") {
       const w = g.winner;
-      const head = g.won && g.myRank > 1
-        ? `<div class="result-card ok pop"><div class="mark">${MEDAL[g.myRank - 1] || "🏅"}</div><div class="big-text">${t("bingo.youRank", { n: g.myRank })}</div>${g.winScore ? `<div class="score">+${g.winScore}</div><div class="rt">${t("bingo.addedTotal")}</div>` : `<div class="rt">${t("bingo.youRankNoScore")}</div>`}</div>`
-        : g.won
-        ? `<div class="result-card ok pop"><div class="mark">🎉</div><div class="big-text">${t("bingo.youWin")}</div><div class="score">+${g.winScore}</div><div class="rt">${t("bingo.addedTotal")}</div></div>`
+      const me = g.mine; // 自己的名次與這局得分（分數改版）
+      const pts = me
+        ? `<div class="score">+${me.total}</div>${me.award ? `<div class="rt">${t("bingo.scoreBreak", { a: me.score, b: me.award })}</div>` : ""}<div class="rt">${t("bingo.addedTotal")}</div>`
+        : "";
+      const head = me && g.won && me.rank > 1
+        ? `<div class="result-card ok pop"><div class="mark">${MEDAL[me.rank - 1] || "🏅"}</div><div class="big-text">${t("bingo.youRank", { n: me.rank })}</div>${pts}</div>`
+        : me && g.won
+        ? `<div class="result-card ok pop"><div class="mark">🎉</div><div class="big-text">${t("bingo.youWin")}</div>${pts}</div>`
+        : me
+        ? `<div class="result-card bg-rank-card pop"><div class="mark">${MEDAL[me.rank - 1] || "🏅"}</div><div class="big-text">${t("bingo.youRank", { n: me.rank })}</div>
+            <div class="rt">${me.missing ? t("bingo.missN", { n: me.missing }) : t("bingo.missZero")}${w ? " · " + t("bingo.otherWin", { name: esc(pName(w)) }) : ""}</div>${pts}</div>`
         : w
           ? `<div class="card stage-card wait-card pop"><div class="huge">${esc(w.avatar)}</div><div class="big-text">${t("bingo.otherWin", { name: esc(pName(w)) })}</div>
               <div class="muted" style="font-weight:700">${t("bingo.yourTurnNext")}</div></div>`

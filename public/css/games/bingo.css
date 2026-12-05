@@ -337,7 +337,14 @@
 .bg-rk { display: flex; align-items: center; gap: 1.2vw; padding: 1vh 1.6vw; border-radius: var(--r-md); background: var(--surface); border: 2px solid var(--edge); box-shadow: var(--pop-1); font-size: clamp(1.1rem, 2.8vh, 1.7rem); }
 .bg-rk .md { font-size: 1.4em; }
 .bg-rk b { flex: 1; }
-.bg-rk .sc { font-family: var(--font-num); font-weight: 900; color: var(--ok); }
+.bg-rk .sc { font-family: var(--font-num); font-weight: 900; color: var(--ok); min-width: 3.2em; text-align: right; }
+.bg-rk { animation: fadeUp .4s ease-out both; }
+.still .bg-rk { animation: none; }
+.bg-rk .md { min-width: 1.6em; text-align: center; }
+.bg-rk .md i { font-style: normal; font-family: var(--font-num); font-weight: 900; color: var(--muted); }
+.bg-rk .ms { font-size: .7em; font-weight: 800; }
+.bg-rk .aw { font-size: .8em; }
+.bg-aw .sc { font-family: var(--font-num); font-weight: 900; color: var(--ok); }
 /* 玩到最後：已連線的人（手機底部） */
 .bg-myrank { text-align: center; font-size: 1.1rem; }
 .bg-myrank .sc { font-family: var(--font-num); font-weight: 900; color: var(--ok); }
@@ -447,3 +454,4 @@
 }
 @keyframes passCard { 0% { left: var(--x0); top: var(--y0); } 70%, 100% { left: var(--x1); top: var(--y1); } }
 .bg-evfx.ring .mid { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(2rem, 7vh, 4rem); animation: spin 2s linear infinite; }
+.result-card.bg-rank-card { background: var(--secondary); } /* 沒連線的人：名次卡（分數改版） */

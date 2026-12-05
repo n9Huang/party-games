@@ -33,8 +33,12 @@ const ACTION_MIN_MS = 3000; // 沒有牌：隨機 3–5 秒（決定 #7）
 const ACTION_MAX_MS = 5000;
 const PROPHECY_MS = 5000; // 預言：偷看 5 秒
 const USED_MS = 2500; // 大螢幕顯示「○○ 使用了 ⭐ 超級外卡」
-const WIN_SCORE = 10; // 房間總分：第 1 名 +10（決定 #14）
-const RANK_SCORES = [10, 6, 3]; // 玩到最後：第 1／2／3 名 +10／+6／+3，第 4 名起不加分（決定 #14）
+// 房間總分（12-06 分數改版 S1–S10）：各遊戲對齊「一局第 1 名約 150」。結束時一次加分。
+// 名次：先連線的照順序；沒連線的比「還差幾格已蓋章」→ 再比蓋章數；都一樣同名次、下一名跳號
+const RANK_TABLE = [150, 110, 80, 60, 45, 30]; // 第 1～6 名
+const RANK_REST = 20; // 第 7 名以後（參加獎）
+const AWARD_SCORE = 10; // 賽後頒獎每個獎
+const rankScore = (rank) => RANK_TABLE[rank - 1] ?? RANK_REST;
 const WHEEL_MS = 3000; // 全場事件輪盤轉動（M4 #22）
 const EVENT_HOLD_MS = 3000; // 輪盤停下後結果停留（M4 #22）
 const HINT_MS = 10000; // 提示模式：叫號後 10 秒還沒蓋才發光（規格第 6 頁）
@@ -71,6 +75,7 @@ class BingoGame {
     this.lastCalls = []; // 這一次叫的號碼（大富豪一次會叫好幾個）
     this.round = 0; // 第幾次叫號（畫面判斷「新的叫號」用）
     this.winner = null; // 第 1 名 { id, line: [格子索引] }（結束畫面公開他的盤面）
+    this.standings = null; // 結束名次（finish 時算）
     this.winners = []; // 所有賓果的人 { id, rank, score }（玩到最後才會有第 2 名以後）
     this.lastWin = null; // 玩到最後：剛剛賓果的人 { id, rank, score }（大螢幕跳通知）
     this.event = null; // 全場事件 { key, by, done }
@@ -458,10 +463,9 @@ class BingoGame {
     me.done = true;
     const rank = this.winners.length + 1;
     me.rank = rank;
-    const score = this.toEnd ? RANK_SCORES[rank - 1] || 0 : WIN_SCORE;
+    const score = rankScore(rank); // 顯示用；真的加分在 finish()
     this.winners.push({ id: pid, rank, score });
     if (!this.winner) this.winner = { id: pid, line: B.LINES.find((line) => line.every((i) => me.board[i].stamped)) || [] };
-    if (score) this.room.addScore(pid, score);
     // 沒開「玩到最後」，或最後一個人也連線了 → 結束
     if (!this.toEnd || this.order.every((id) => E.player(this.s, id).done)) return this.finish();
     // 玩到最後：繼續輪抽，但手牌作廢、不能再用功能牌（規格）
@@ -483,6 +487,7 @@ class BingoGame {
     const p = E.player(this.s, pid);
     if (p) {
       p.done = true;
+      if (!p.rank) p.left = true; // 中途離開／被移出：不排名、不給分（S9）
       if (p.hand) this.consume(p); // 手牌進棄牌堆
     }
     if (this.phase === "deal") this.checkAllReady();
@@ -497,7 +502,32 @@ class BingoGame {
     else if (this.phase === "turn" && this.toEnd && this.winners.length && this.order.every((id) => E.player(this.s, id).done)) this.finish();
   }
 
-  finish() {
+  // 結束名次（S2／S7）：[{ id, rank, score, award, total, missing }]
+  computeStandings() {
+    const out = this.winners.map((w) => ({ id: w.id, rank: w.rank, missing: 0 }));
+    const rest = this.s.players
+      .filter((p) => !p.rank && !p.left)
+      .map((p) => ({ id: p.id, missing: B.missingToWin(p.board, this.targetLines), stamps: B.stampedCount(p.board) }))
+      .sort((a, b) => a.missing - b.missing || b.stamps - a.stamps);
+    rest.forEach((r, i) => {
+      const prev = rest[i - 1];
+      r.rank = prev && prev.missing === r.missing && prev.stamps === r.stamps ? prev.rank : out.length + i + 1;
+    });
+    for (const r of rest) out.push({ id: r.id, rank: r.rank, missing: r.missing });
+    const aw = E.awards(this.s);
+    for (const o of out) {
+      o.score = rankScore(o.rank);
+      o.award = aw.filter((a) => a.id === o.id && !E.player(this.s, a.id).left).length * AWARD_SCORE;
+      o.total = o.score + o.award;
+    }
+    return out;
+  }
+
+  // noScore：主持人強制結束不給分（S8，避免中途按結束刷分）
+  finish({ noScore = false } = {}) {
+    if (this.phase === "final") return;
+    this.standings = noScore ? [] : this.computeStandings();
+    for (const o of this.standings) if (o.total) this.room.addScore(o.id, o.total);
     this.clearTimer();
     this.timerFn = null;
     this.abandonPending();
@@ -549,7 +579,7 @@ class BingoGame {
       if (this.paused) return;
       if (this.phase === "deal") this.beginTurns();
       else if (this.phase === "turn") this.fireNow();
-    } else if (type === "finish") this.finish();
+    } else if (type === "finish") this.finish({ noScore: true });
   }
 
   onPresenceChange() {
@@ -626,6 +656,9 @@ class BingoGame {
       winner: this.winner ? this.who(this.winner.id) : null,
       winners: this.winners.map((w) => ({ ...this.who(w.id), rank: w.rank, score: w.score })),
       lastWin: this.lastWin ? { ...this.who(this.lastWin.id), rank: this.lastWin.rank, score: this.lastWin.score } : null,
+      // 結束名次與這局得分（結束才有）
+      standings: this.phase === "final" ? (this.standings || []).map((o) => ({ ...this.who(o.id), rank: o.rank, score: o.score, award: o.award, total: o.total, missing: o.missing })) : null,
+      awardScore: AWARD_SCORE,
       dealMs: DEAL_MS,
       drawMs: DRAW_MS,
       respondMs: this.respondMs,
@@ -697,7 +730,8 @@ class BingoGame {
       won: me.rank > 0,
       myRank: me.rank,
       myAwards: this.phase === "final" ? E.awards(this.s).filter((a) => a.id === pid).map((a) => a.key) : null,
-      winScore: (this.winners.find((w) => w.id === pid) || {}).score ?? WIN_SCORE,
+      winScore: (this.winners.find((w) => w.id === pid) || {}).score ?? rankScore(1),
+      mine: this.phase === "final" ? (this.standings || []).find((o) => o.id === pid) || null : null, // 自己的名次與得分
     };
   }
 }

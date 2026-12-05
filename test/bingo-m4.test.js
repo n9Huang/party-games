@@ -111,16 +111,18 @@ test("全場事件：每一種都能套用", () => {
   }
 });
 
-test("不玩到最後：第一個賓果就結束，+10", (t) => {
+test("不玩到最後：第一個賓果就結束，第 1 名 150", (t) => {
   const { g, room } = setup(t);
   makeLine(g, "b");
   g.onPlayerAction("b", "bingo", {});
   assert.equal(g.phase, "final");
-  assert.equal(room.getPlayer("b").score, 10);
+  const mine = g.playerView("b").mine;
+  assert.equal(mine.score, 150);
+  assert.equal(room.getPlayer("b").score, mine.total);
   assert.equal(g.playerView("b").myRank, 1);
 });
 
-test("玩到最後：已連線的人繼續輪抽、手牌作廢、不能被攻擊；第 2、3 名 +6／+3，最後一人連線才結束", (t) => {
+test("玩到最後：已連線的人繼續輪抽、手牌作廢、不能被攻擊；名次分 150／110／80／60 結束時才加，最後一人連線才結束", (t) => {
   const { g, room } = setup(t, { toEnd: 1 }, ["a", "b", "c", "d"]);
   E.player(g.s, "b").hand = "block";
   makeLine(g, "b");
@@ -128,8 +130,8 @@ test("玩到最後：已連線的人繼續輪抽、手牌作廢、不能被攻�
   assert.equal(g.phase, "turn");
   assert.ok(g.order.includes("b"), "繼續輪抽");
   assert.equal(E.player(g.s, "b").hand, null, "手牌作廢");
-  assert.equal(room.getPlayer("b").score, 10);
-  assert.equal(g.screenView().lastWin.id, "b");
+  assert.equal(room.getPlayer("b").score, 0, "結束時才加分");
+  assert.equal(g.screenView().lastWin.score, 150);
   const vb = g.playerView("b");
   assert.equal(vb.myRank, 1);
   assert.equal(vb.canBingo, false);
@@ -139,14 +141,14 @@ test("玩到最後：已連線的人繼續輪抽、手牌作廢、不能被攻�
     makeLine(g, id);
     g.onPlayerAction(id, "bingo", {});
   }
-  assert.equal(room.getPlayer("c").score, 6);
-  assert.equal(room.getPlayer("d").score, 3);
   assert.equal(g.phase, "turn", "a 還沒連線");
   makeLine(g, "a");
   g.onPlayerAction("a", "bingo", {});
-  assert.equal(room.getPlayer("a").score, 0, "第 4 名不加分");
   assert.equal(g.phase, "final");
   assert.deepEqual(g.screenView().winners.map((w) => w.rank), [1, 2, 3, 4]);
+  const st = g.screenView().standings;
+  assert.deepEqual(st.map((o) => [o.id, o.score]), [["b", 150], ["c", 110], ["d", 80], ["a", 60]]);
+  for (const o of st) assert.equal(room.getPlayer(o.id).score, o.total);
 });
 
 test("玩到最後：已連線的人抽到功能牌（含大富豪、全場事件）一律捨棄、三選一", (t) => {
@@ -261,4 +263,71 @@ test("頒獎：每回合結束還在聽牌 → 聽牌回合數 +1", (t) => {
   g.onHostAction("next"); // 等抽牌 → 棄權
   tick(3000); // 棄權演出 → 換人
   assert.ok(p.stats.listenTurns > before);
+});
+
+// ---- 分數改版（12-06 S1–S10）----
+test("結束名次：沒連線的人比「差幾格已蓋章」→ 再比蓋章數；都一樣同名次、下一名跳號", (t) => {
+  const { g, room } = setup(t, {}, ["a", "b", "c", "d", "e"]);
+  const stampN = (id, idxs) => idxs.forEach((i) => (E.player(g.s, id).board[i].stamped = true));
+  stampN("b", [0, 1, 2, 3]); // 差 1
+  stampN("c", [0, 1, 2]); // 差 2，蓋 3
+  stampN("d", [0, 1, 2]); // 差 2，蓋 3（跟 c 一樣 → 同名次）
+  stampN("e", [5, 10]); // 第一欄 0,5,10,15,20 → 差 3
+  makeLine(g, "a");
+  g.onPlayerAction("a", "bingo", {});
+  const st = g.screenView().standings;
+  assert.deepEqual(st.map((o) => [o.id, o.rank, o.score, o.missing]), [
+    ["a", 1, 150, 0],
+    ["b", 2, 110, 1],
+    ["c", 3, 80, 2],
+    ["d", 3, 80, 2],
+    ["e", 5, 45, 3],
+  ]);
+  for (const o of st) assert.equal(room.getPlayer(o.id).score, o.total);
+});
+
+test("結束名次：未蓋章（有叫到沒按）不算；7 名以後 20 分；頒獎每個 +10", (t) => {
+  const ids = ["a", "b", "c", "d", "e", "f", "g", "h"];
+  const { g, room } = setup(t, {}, ids);
+  const b = E.player(g.s, "b");
+  [0, 1, 2, 3].forEach((i) => g.s.called.add(b.board[i].n)); // 叫到了但沒蓋 → 不算
+  E.bump(g.s, E.player(g.s, "h"), "steals", 2); // h 拿神偷
+  makeLine(g, "a");
+  g.onPlayerAction("a", "bingo", {});
+  const st = g.screenView().standings;
+  assert.equal(st.find((o) => o.id === "b").missing, 4); // 只有中間★：經過中間的線差 4（第一列叫到沒蓋，算的話會是 1）
+  const h = st.find((o) => o.id === "h");
+  assert.ok(h.rank >= 2);
+  assert.equal(h.award, 10);
+  assert.equal(h.total, h.score + 10);
+  assert.ok(st.filter((o) => o.rank >= 7).every((o) => o.score === 20));
+  assert.equal(room.getPlayer("h").score, h.total);
+});
+
+test("2 條線：差幾格算兩條線合起來（交叉只算一次）", () => {
+  const B = require("../server/games/bingo/board");
+  const cells = Array.from({ length: 25 }, (_, i) => ({ n: i === 12 ? null : i + 1, stamped: i === 12 }));
+  assert.equal(B.missingToWin(cells, 1), 4); // 中間那列／欄／斜線只差 4
+  assert.equal(B.missingToWin(cells, 2), 8); // 兩條交叉在中間：4＋4
+  [0, 1, 2, 3, 4].forEach((i) => (cells[i].stamped = true));
+  assert.equal(B.missingToWin(cells, 1), 0);
+  assert.equal(B.missingToWin(cells, 2), 3); // 再一條直欄（第 0 欄還差 4、中間欄差 3…）
+});
+
+test("中途被移出的人不排名、不給分", (t) => {
+  const { g, room } = setup(t, {}, ["a", "b", "c"]);
+  g.onPlayerRemoved("c");
+  makeLine(g, "a");
+  g.onPlayerAction("a", "bingo", {});
+  assert.deepEqual(g.screenView().standings.map((o) => o.id), ["a", "b"]);
+  assert.equal(room.getPlayer("c").score, 0);
+});
+
+test("主持人強制結束不給分", (t) => {
+  const { g: g2, room: r2 } = setup(t, {}, ["a", "b"]);
+  makeLine(g2, "a");
+  g2.onHostAction("finish");
+  assert.equal(g2.phase, "final");
+  assert.deepEqual(g2.screenView().standings, []);
+  assert.equal(r2.getPlayer("a").score, 0);
 });

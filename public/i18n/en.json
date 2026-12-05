@@ -57,7 +57,7 @@
   "game.bingo.opt.lines.2": "2 lines",
   "game.bingo.opt.toEnd": "Play to the end",
   "game.bingo.opt.toEnd.0": "Off",
-  "game.bingo.opt.toEnd.1": "On (top 3 score)",
+  "game.bingo.opt.toEnd.1": "On (score by rank)",
   "game.bingo.opt.respond": "Defense time",
   "game.bingo.opt.respond.5": "5 sec",
   "game.bingo.opt.respond.3": "3 sec",
