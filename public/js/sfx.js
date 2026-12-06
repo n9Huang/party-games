@@ -99,6 +99,22 @@
       tone(880, 0.14, 0.35, { type: "square", vol: 0.12 });
       tone(880, 0.14, 0.35, { type: "triangle", vol: 0.12 });
     },
+    // 按鈴搶答：開始（短促上揚）、有人搶到（鈴聲）、答對、答錯
+    go() {
+      tone(660, 0, 0.12, { type: "square", vol: 0.1 });
+      tone(990, 0.1, 0.25, { type: "square", vol: 0.12 });
+    },
+    ring() {
+      for (let i = 0; i < 3; i++) tone(1568, i * 0.09, 0.3, { type: "triangle", vol: 0.22 });
+      tone(2093, 0.05, 0.5, { type: "sine", vol: 0.12 });
+    },
+    right() {
+      [784, 988, 1319].forEach((f, i) => tone(f, i * 0.1, i === 2 ? 0.5 : 0.18, { type: "triangle", vol: 0.2 }));
+    },
+    wrong() {
+      tone(220, 0, 0.5, { type: "sawtooth", vol: 0.12, f2: 150 });
+      tone(233, 0, 0.5, { type: "square", vol: 0.06, f2: 160 });
+    },
     // 頒獎：閃閃
     award() {
       [1319, 1568, 2093].forEach((f, i) => tone(f, i * 0.09, 0.3, { type: "sine", vol: 0.15 }));

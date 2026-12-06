@@ -1,8 +1,11 @@
 // 遊戲清單。之後新增遊戲：在這個資料夾加一個檔案，然後登記在下面。
+const BuzzerGame = require("./buzzer");
 const QuizGame = require("./quiz");
 const BingoGame = require("./bingo");
 
+// 順序＝大廳遊戲卡順序
 const GAMES = {
+  buzzer: BuzzerGame,
   quiz: QuizGame,
   bingo: BingoGame,
 };

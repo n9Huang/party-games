@@ -1,0 +1,72 @@
+/* 按鈴搶答：平板（大螢幕那台）＋手機共用。顏色一律用 token。 */
+
+/* ---------- 平板 ---------- */
+.bz-stage { flex-direction: row; gap: 2vw; }
+.bz-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2vh; }
+.bz-board { width: clamp(240px, 28vw, 380px); display: flex; flex-direction: column; gap: 8px; padding: 16px; overflow: auto; }
+.bz-h { font-weight: 900; font-size: 1.1rem; color: var(--muted); margin-bottom: 4px; }
+.bz-rules { display: flex; gap: 8px; flex-wrap: wrap; }
+.bz-rules .pill { background: var(--surface); box-shadow: var(--pop-1); border-radius: 999px; padding: 4px 14px; font-weight: 800; }
+
+.bz-main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4vh; text-align: center; }
+.bz-round { font-weight: 900; font-size: clamp(1.2rem, 3vh, 1.8rem); color: var(--muted); }
+.bz-tip { font-weight: 700; }
+.bz-open { border: 0; cursor: pointer; width: min(60vh, 90%); aspect-ratio: 2.6; border-radius: 999px; font: 900 clamp(1.8rem, 6vh, 3.4rem) var(--font);
+  background: var(--primary); color: var(--primary-ink); box-shadow: var(--pop-3); transition: transform .08s; }
+.bz-open:active { transform: translateY(4px); box-shadow: var(--pop-1); }
+.bz-wait { display: flex; flex-direction: column; align-items: center; gap: 1vh; font-size: clamp(1.8rem, 6vh, 3.4rem); font-weight: 900; }
+.bz-wait .bell { font-size: clamp(4rem, 14vh, 8rem); display: inline-block; animation: bzRing 1s ease-in-out infinite; transform-origin: 50% 10%; }
+.bz-count { font-weight: 800; font-size: 1.2rem; }
+.bz-who { display: flex; align-items: center; gap: 2vw; background: var(--surface); border-radius: var(--r-md); box-shadow: var(--pop-2); padding: 2.4vh 3vw; position: relative; }
+.bz-who .avatar { font-size: clamp(3.4rem, 12vh, 7rem); }
+.bz-who .nm { font-size: clamp(2.2rem, 8vh, 4.6rem); font-weight: 900; line-height: 1.1; }
+.bz-who .muted { font-weight: 800; font-size: clamp(1rem, 2.6vh, 1.4rem); }
+.bz-cd { position: absolute; top: -14px; right: -14px; min-width: 56px; height: 56px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-ink); font: 900 1.6rem var(--font-num); box-shadow: var(--pop-1); }
+.bz-judge { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.bz-judge .btn.big { min-width: 180px; font-size: clamp(1.2rem, 3.2vh, 1.7rem); }
+
+.bz-queue { padding: 12px 16px; max-height: 26vh; overflow: auto; }
+.bz-q, .bz-row { display: flex; align-items: center; gap: 10px; font-weight: 800; padding: 4px 6px; text-align: left; }
+.bz-q i, .bz-row i { font-style: normal; font-family: var(--font-num); width: 1.6em; text-align: center; color: var(--muted); }
+.bz-q .avatar, .bz-row .avatar { font-size: 1.5rem; }
+.bz-q b, .bz-row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-row .sc { font-family: var(--font-num); font-weight: 900; font-size: 1.2rem; }
+.bz-row.now { outline: 3px solid var(--secondary); outline-offset: -3px; border-radius: var(--r-sm); }
+
+.bz-res { font-weight: 900; font-size: clamp(1.1rem, 3vh, 1.6rem); padding: 6px 18px; border-radius: 999px; box-shadow: var(--pop-1); background: var(--surface); }
+.bz-res.ok { color: var(--ok); }
+.bz-res.bad { color: var(--bad); }
+.bz-res.skip { color: var(--muted); }
+
+@keyframes bzRing { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
+
+/* 直立平板：排行榜移到下面 */
+@media (max-aspect-ratio: 1/1) {
+  .bz-stage { flex-direction: column; }
+  .bz-board { width: auto; max-height: 30vh; }
+}
+
+/* ---------- 手機 ---------- */
+.bz-ph { align-items: center; text-align: center; }
+.bz-btn { border: 0; cursor: pointer; width: min(72vw, 300px); aspect-ratio: 1; border-radius: 50%; margin: 8px auto;
+  font: 900 3.4rem var(--font); background: var(--primary); color: var(--primary-ink); box-shadow: 0 10px 0 0 var(--ink);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .06s, box-shadow .06s; }
+.bz-btn:not(:disabled) { animation: bzPulse 1.2s ease-in-out infinite; }
+.bz-btn:active:not(:disabled) { transform: translateY(8px); box-shadow: 0 2px 0 0 var(--ink); }
+.bz-btn:disabled { background: var(--surface-3); color: var(--muted); box-shadow: 0 6px 0 0 var(--edge, var(--surface-3)); animation: none; cursor: default; }
+.bz-btn.sent { background: var(--secondary); color: var(--on-color); font-size: 2rem; }
+.bz-turn { padding: 22px 16px; display: flex; flex-direction: column; gap: 8px; align-items: center; background: var(--accent); color: var(--accent-ink); position: relative; }
+.bz-turn .muted { color: var(--accent-ink); opacity: .8; font-weight: 800; }
+.bz-turn .bz-cd { background: var(--surface); color: var(--text); }
+.bz-now { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 900; font-size: 1.15rem; }
+.bz-now .avatar { font-size: 1.8rem; }
+.bz-rank { font-weight: 800; }
+.bz-pod { display: flex; flex-direction: column; gap: 6px; font-weight: 800; }
+.bz-ph .bz-res { align-self: center; }
+
+@keyframes bzPulse { 0%, 100% { scale: 1; } 50% { scale: 1.04; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-wait .bell, .bz-btn:not(:disabled) { animation: none; }
+}

@@ -112,6 +112,18 @@
 - 攻擊中途有人按「賓果！」成立 → 直接結束、攻擊取消；攻擊者／被攻擊者被移出 → 結果 `gone`、回合往下走。
 - 測試：`npm test`（`test/bingo-rules`、`bingo-game`、`bingo-cards`、`bingo-attack`、`bingo-m4`；壓力測試會檢查不會卡住、牌數守恆、號碼不重複）。
 
+## 三之三、按鈴搶答 BuzzerGame（`server/games/buzzer.js`）
+主持人口頭出題（沒有題庫），平板＝大螢幕那台裝置。
+- **設定 options**：`points` 答對加分 1／5／10／20（預設 10）；`wrong` 答錯 0 不扣分／1 扣一半／2 扣同分（預設 0）；`answerSec` 回答時間 0 不限／5／10（預設 0；到時只提醒，不自動判錯）。不合法的值退回預設。
+- **phase**：`ready`（待命）→ `open`（可按）→ `answering`（有人回答中）→ 判對回 `ready`、判錯換下一位（沒人排隊回 `open`）；`final`（最終排名）。
+- **反應時間**：伺服器收到時間 − 開放時間 − 網路延遲（最多補 400 ms）；第一個人按下後等 300 ms（`COLLECT_MS`）再公布順序。
+- **主持動作**（`screen:cmd game` 的 `type`）：`open`、`correct`、`wrong`、`skip`、`finish`、`pause`、`resume`。
+- **玩家動作**：`player:action` `{ type:"buzz", data:{ round } }`；`round` 對不上（上一題晚到）、同一題按過、被判錯的不收。
+- **共用畫面欄位**：`phase`、`round`、`paused`、`points`、`wrongMode`、`answerMs`、`answerDue`、`collecting`、`current {id,name,avatar,reactionMs}`、`queue`（排隊，快→慢）、`lastResult {id,name,avatar,correct,delta,round}` 或 `{skip:true,round}`。
+- **大螢幕另有**：`queue[].reactionMs`、`outIds`、`buzzedCount`、`activeCount`、`leaderboard`。
+- **手機另有**：`me`（`wait`／`canBuzz`／`queued`／`answering`／`out`）、`myPos`、`sessionScore`、`sessionRank`、`podium`（final）；排隊名單不含毫秒。
+- 測試：`test/buzzer.test.js`。
+
 ## 四、Socket 事件
 
 ### 大螢幕 → 伺服器
@@ -126,9 +138,9 @@
 `screen:cmd` 的 `cmd`：
 | cmd | payload | 說明 |
 |---|---|---|
-| `start` | `{ gameId, options }` | 開始遊戲（搶答 options：`count` 題數 0=全部、`answerSec` 秒；賓果 options：`lines`、`toEnd`、`respond`、`hint`，見三之二） |
+| `start` | `{ gameId, options }` | 開始遊戲（搶答 options：`count` 題數 0=全部、`answerSec` 秒；賓果 options：`lines`、`toEnd`、`respond`、`hint`，見三之二；按鈴搶答見三之三） |
 | `end` | — | 結束遊戲回大廳 |
-| `game` | `{ type, data }` | 轉給遊戲：`next`、`pause`、`resume`、`finish`、`readDone {q}` |
+| `game` | `{ type, data }` | 轉給遊戲：`next`、`pause`、`resume`、`finish`、`readDone {q}`；按鈴搶答另有 `open`、`correct`、`wrong`、`skip` |
 | `voice` | `{ on }` | 語音開關 |
 | `kick` | `{ playerId }` | 移出玩家 |
 | `lobby` | `{ step?, gameId? }` | 大廳步驟（1／2）、選中的遊戲；不合法的值忽略 |
@@ -139,7 +151,7 @@
 |---|---|---|
 | `player:join` | `{ code, playerId, name, avatar, lang }` | `{ ok, code }` 或錯誤回覆 |
 | `player:resume` | `{ code, playerId, lang }` | `{ ok, code }` |
-| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }`；賓果見「三之二」 |
+| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }`；賓果見「三之二」；按鈴搶答 `type:"buzz"`, `data:{ round }` |
 | `player:leave` | （無） | `{ ok }` |
 | `presence` | `{ visible }` | （不回覆） |
 | `player:react` | `{ kind:"emoji", emoji }` 或 `{ kind:"poke" }` | （不回覆、不存）互動按鈕。伺服器把關：表情只收 👏😂🔥❤️🎉😱、每人 0.6 秒 1 個；戳一下每人 2 秒 1 次、只在大廳 STAGE 1；只在「沒有遊戲」或遊戲 `final` 時收（遊戲有 `allowReact(playerId)` 就照它，例如賓果觀眾）；大螢幕沒連著就丟掉 |
