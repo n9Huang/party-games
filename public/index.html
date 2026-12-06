@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="google" content="notranslate">
-  <title data-i18n="common.brandPlain">派對遊戲</title>
+  <title data-i18n="common.brandPlain">派對遊戲王</title>
   <link rel="icon" type="image/png" sizes="32x32" href="img/icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="64x64" href="img/icons/favicon-64.png">
   <link rel="apple-touch-icon" href="img/icons/apple-touch-icon.png">
@@ -14,7 +14,7 @@
 <body>
   <main class="home">
     <div>
-      <h1 data-i18n="common.brand"></h1>
+      <div id="titleSlot"></div>
       <p class="muted" data-i18n="home.tagline"></p>
       <button class="btn small secondary" id="langBtn" type="button"></button>
     </div>
@@ -36,7 +36,9 @@
     <div class="app-version" id="appVersion"></div>
   </main>
   <script src="js/i18n.js"></script>
+  <script src="js/title-art.js"></script>
   <script>
+    PG.i18n.ready.then(() => (document.getElementById("titleSlot").outerHTML = PG.titleArt("h1")));
     const lb = document.getElementById("langBtn");
     lb.textContent = "🌐 " + PG.i18n.info(PG.i18n.nextLang()).label;
     lb.addEventListener("click", () => PG.i18n.setLang(PG.i18n.nextLang()));

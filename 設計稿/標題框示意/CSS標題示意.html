@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS 標題示意（設計稿，不是遊戲頁面）</title>
+<link rel="stylesheet" href="../../public/css/style.css">
+<style>
+  body { margin: 0; font-family: var(--font); background: var(--bg) radial-gradient(var(--bg-dot) 2px, transparent 2px) 0 0 / 22px 22px; padding: 24px; display: grid; gap: 28px; justify-items: center; }
+  .lbl { font-weight: 900; color: var(--muted); font-size: .9rem; margin-bottom: -18px; }
+
+  /* 底板：深紫圓角＋內光＋彩帶圖疊在上面 */
+  .plate { position: relative; width: min(720px, 94vw); aspect-ratio: 573 / 196; border-radius: 22px; overflow: hidden; container-type: inline-size;
+    background: radial-gradient(ellipse at 50% 55%, #4a2a86 0%, #2a1552 55%, #160a30 100%);
+    box-shadow: inset 0 0 0 3px #6b4bb0, inset 0 0 40px rgba(160, 120, 255, .35), 0 8px 0 0 #0d0620; }
+  .plate > img { position: absolute; inset: -8% -2%; width: 104%; height: 116%; object-fit: cover; opacity: .9; }
+
+  /* 字：三層疊 → 深紫厚外框＋往下的立體陰影 → 亮色細邊＋外發光 → 每個字自己的漸層 */
+  .tt { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15cqw; font-weight: 900; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+  .tt > span { grid-area: 1 / 1; display: flex; }
+  .tt i { font-style: normal; display: inline-block; transform: rotate(var(--r, 0deg)) translateY(var(--y, 0)); }
+  .tt .l1 i { color: #1a0838; -webkit-text-stroke: .2em #1a0838; filter: drop-shadow(0 .07em 0 #08021a); }
+  .tt .l2 i { color: var(--edge-c); -webkit-text-stroke: .09em var(--edge-c); filter: drop-shadow(0 0 .12em var(--glow)) drop-shadow(0 0 .3em var(--glow)); }
+  .tt .l3 i { background: linear-gradient(180deg, var(--g1) 0%, var(--g1) 38%, var(--g2) 62%, var(--g3) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tt .l4 i { /* 上半部高光 */ background: linear-gradient(180deg, rgba(255,255,255,.75) 0%, rgba(255,255,255,0) 45%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  .gold { --g1: #fff4b8; --g2: #ffc93c; --g3: #e8791a; --edge-c: #fff1c4; --glow: rgba(255, 196, 60, .8); }
+  .blue { --g1: #d8fbff; --g2: #4fd6ff; --g3: #2f6bff; --edge-c: #d6f6ff; --glow: rgba(80, 200, 255, .85); }
+  .pink { --g1: #ffe0f6; --g2: #ff7ad9; --g3: #c026d3; --edge-c: #ffd9f4; --glow: rgba(255, 110, 220, .85); }
+
+  .en .tt { font-size: 9.5cqw; letter-spacing: 0; }
+  .phone { width: 375px; }
+  .phone .plate { width: 343px; }
+</style>
+</head>
+<body>
+<div class="lbl">首頁（寬 720）</div>
+<div id="a"></div>
+<div class="lbl">手機加入頁（寬 343）</div>
+<div class="phone" id="b"></div>
+<div class="lbl">英文模式</div>
+<div class="en" id="c"></div>
+<script>
+  const chars = [["派","gold","-6deg","0"],["對","gold","3deg","-.03em"],["遊","blue","-3deg",".02em"],["戲","pink","4deg","-.02em"],["王","pink","-2deg","0"]];
+  const en = [["Party ","gold"],["Game ","blue"],["King","pink"]];
+  const layer = (cls, list) => `<span class="${cls}">${list.map(([c, k, r, y]) => `<i class="${k}" style="--r:${r || 0};--y:${y || 0}">${c.replace(/ /g, "&nbsp;")}</i>`).join("")}</span>`;
+  const plate = (list) => `<div class="plate"><img src="../../public/img/banner.webp" alt=""><div class="tt">${["l1","l2","l3","l4"].map((l) => layer(l, list)).join("")}</div></div>`;
+  a.innerHTML = plate(chars);
+  b.innerHTML = plate(chars);
+  c.innerHTML = plate(en);
+</script>
+</body>
+</html>

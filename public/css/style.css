@@ -17,6 +17,13 @@
 :root {
   /* 墨色：硬陰影、選取框 */
   --ink: #131b2e;
+  /* 標題（首頁、手機加入頁）：彩帶底圖上的彩字；是固定配色的招牌，深色模式也用同一組 */
+  --title-line: #1a0838;
+  --title-depth: #08021a;
+  --title-gold-1: #fff4b8; --title-gold-2: #ffc93c; --title-gold-3: #e8791a; --title-gold-edge: #fff1c4; --title-gold-glow: rgba(255, 196, 60, .8);
+  --title-blue-1: #d8fbff; --title-blue-2: #4fd6ff; --title-blue-3: #2f6bff; --title-blue-edge: #d6f6ff; --title-blue-glow: rgba(80, 200, 255, .85);
+  --title-pink-1: #ffe0f6; --title-pink-2: #ff7ad9; --title-pink-3: #c026d3; --title-pink-edge: #ffd9f4; --title-pink-glow: rgba(255, 110, 220, .85);
+  --title-shine: rgba(255, 255, 255, .75);
   /* 背景與面 */
   --bg: #faf8ff;
   --bg-dot: #dae2fd;
@@ -281,12 +288,29 @@ button, input { font: inherit; color: inherit; }
   padding: calc(32px + var(--safe-top)) calc(16px + var(--safe-right)) calc(32px + var(--safe-bottom)) calc(16px + var(--safe-left));
   gap: 32px;
 }
-.home h1 { font-size: clamp(2rem, 6vw, 3.2rem); font-weight: 900; margin: 0; }
 .home-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; width: min(720px, 100%); }
 .home-choice { display: flex; flex-direction: column; gap: 12px; align-items: center; text-decoration: none; color: inherit; }
 .home-choice .icon { font-size: 3.4rem; }
 .home-choice h2 { margin: 0; font-weight: 900; }
 .home-choice p { margin: 0; color: var(--muted); }
+/* ---------- 標題（首頁、手機加入頁）：透明彩帶底圖＋四層彩字；結構由 js/title-art.js 產生 ----------
+   字四層疊在同一格：深紫厚外框＋立體影 → 亮邊＋外發光 → 每段自己的漸層 → 上半部高光
+   字級跟底板寬度走（底板有明確寬度，cqw 不會塌掉） */
+.title-art { position: relative; width: min(720px, 94vw); aspect-ratio: 3 / 1; margin: 0 auto; flex-shrink: 0; container-type: inline-size; }
+.title-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
+.title-art-tt { position: absolute; inset: 0; margin: 0; display: grid; place-items: center;
+  font-size: 15cqw; font-weight: 900; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+.title-art-tt > span { grid-area: 1 / 1; display: flex; }
+.title-art-tt i { font-style: normal; display: inline-block; transform: rotate(var(--r, 0deg)) translateY(var(--y, 0)); }
+.title-art-tt i.w + i.w { margin-left: .28em; }
+.title-art-tt .l1 i { color: var(--title-line); -webkit-text-stroke: .2em var(--title-line); filter: drop-shadow(0 .07em 0 var(--title-depth)); }
+.title-art-tt .l2 i { color: var(--edge-c); -webkit-text-stroke: .09em var(--edge-c); filter: drop-shadow(0 0 .12em var(--glow)) drop-shadow(0 0 .3em var(--glow)); }
+.title-art-tt .l3 i { background: linear-gradient(180deg, var(--g1) 0%, var(--g1) 38%, var(--g2) 62%, var(--g3) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.title-art-tt .l4 i { background: linear-gradient(180deg, var(--title-shine) 0%, transparent 45%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.title-art-tt .gold { --g1: var(--title-gold-1); --g2: var(--title-gold-2); --g3: var(--title-gold-3); --edge-c: var(--title-gold-edge); --glow: var(--title-gold-glow); }
+.title-art-tt .blue { --g1: var(--title-blue-1); --g2: var(--title-blue-2); --g3: var(--title-blue-3); --edge-c: var(--title-blue-edge); --glow: var(--title-blue-glow); }
+.title-art-tt .pink { --g1: var(--title-pink-1); --g2: var(--title-pink-2); --g3: var(--title-pink-3); --edge-c: var(--title-pink-edge); --glow: var(--title-pink-glow); }
+html:lang(en) .title-art-tt { font-size: 9.5cqw; letter-spacing: 0; }
 .app-version { font-size: .75rem; color: var(--muted); opacity: .7; letter-spacing: .05em; user-select: none; }
 
 /* ---------- 除錯面板（網址加 #debug 開啟；工具畫面，不跟主題）---------- */

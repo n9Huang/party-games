@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#faf8ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="google" content="notranslate">
-  <title data-i18n="common.brandPlain">派對遊戲</title>
+  <title data-i18n="common.brandPlain">派對遊戲王</title>
   <link rel="icon" type="image/png" sizes="32x32" href="img/icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="64x64" href="img/icons/favicon-64.png">
   <link rel="apple-touch-icon" href="img/icons/apple-touch-icon.png">
@@ -40,6 +40,7 @@
     .lang-chip { font: inherit; font-size: .8rem; font-weight: 900; color: var(--text); background: var(--surface); border: 2px solid var(--ink); border-radius: var(--r-pill); padding: .25em .7em; box-shadow: var(--pop-1); cursor: pointer; white-space: nowrap; }
 
     /* 中：主內容 */
+    .ph-title { width: min(343px, 92vw); }
     .ph-main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
     .ph-main.top { justify-content: flex-start; }
     /* 下：主要動作 */
@@ -159,6 +160,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/title-art.js"></script>
   <script src="js/play.js"></script>
 </body>
 </html>

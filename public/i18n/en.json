@@ -1,6 +1,7 @@
 {
-  "common.brand": "🎉 Party Games",
-  "common.brandPlain": "Party Games",
+  "common.brand": "🎉 Party Game King",
+  "common.brandPlain": "Party Game King",
+  "common.brandArt": "Party|Game|King",
   "common.room": "Room",
   "common.version": "Version {v}",
   "common.language": "Language",
@@ -131,7 +132,7 @@
   "play.leaveDesc": "You'll need to enter your name again to rejoin, and your score won't be kept.",
   "play.leave": "Leave",
   "play.stay": "Stay",
-  "screen.docTitle": "Party Games · Big Screen",
+  "screen.docTitle": "Party Game King · Big Screen",
   "screen.step1": "Scan to join",
   "screen.step2": "2 Pick a game",
   "screen.voice": "Read aloud",

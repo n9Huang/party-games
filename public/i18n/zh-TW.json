@@ -1,6 +1,7 @@
 {
-  "common.brand": "🎉 派對遊戲",
-  "common.brandPlain": "派對遊戲",
+  "common.brand": "🎉 派對遊戲王",
+  "common.brandPlain": "派對遊戲王",
+  "common.brandArt": "派對|遊|戲王",
   "common.room": "房號",
   "common.version": "版本 {v}",
   "common.language": "語言",
@@ -130,7 +131,7 @@
   "play.leaveDesc": "離開後要重新輸入名字加入，分數不會保留。",
   "play.leave": "離開",
   "play.stay": "留下來",
-  "screen.docTitle": "派對遊戲 大螢幕",
+  "screen.docTitle": "派對遊戲王 大螢幕",
   "screen.step1": "掃碼集結",
   "screen.step2": "2 選擇遊戲",
   "screen.voice": "語音唸題",

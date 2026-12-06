@@ -108,9 +108,10 @@
   // ---------- 共用小元件 ----------
   // 語言按鈕（加入、改名字頁面）：顯示「下一個語言」的名字，用該語言自己的寫法
   const langBtn = () => `<button type="button" class="lang-chip" data-lang>🌐 ${esc(PG.i18n.info(PG.i18n.nextLang()).label)}</button>`;
-  const brandBar = (step, right) => `
-    <div class="brand-bar"><span class="brand">${t("common.brand")}</span>
-      <span class="brand-right">${step ? `<span class="steps-dots">${step}/2 <i class="on"></i><i class="${step >= 2 ? "on" : ""}"></i></span>` : ""}${right || ""}</span></div>`;
+  // title=true（輸入房號、新加入填資料）：左上膠囊換成標題框，步驟點和語言鈕留在上面一列
+  const brandBar = (step, right, title) => `
+    <div class="brand-bar">${title ? "<span></span>" : `<span class="brand">${t("common.brand")}</span>`}
+      <span class="brand-right">${step ? `<span class="steps-dots">${step}/2 <i class="on"></i><i class="${step >= 2 ? "on" : ""}"></i></span>` : ""}${right || ""}</span></div>${title ? PG.titleArt("div", "ph-title") : ""}`;
   function meBar(right) {
     const me = state.me;
     return `
@@ -163,7 +164,7 @@
     clearAnims();
     let val = "";
     app.innerHTML = `
-      ${brandBar(1, langBtn())}
+      ${brandBar(1, langBtn(), true)}
       <div class="ph-main">
         <h2 class="h-title">${t("play.enterCode")}</h2>
         <div class="muted" style="font-weight:700">${t("play.codeHint")}</div>
@@ -215,7 +216,7 @@
     clearAnims();
     const editing = joined && state;
     app.innerHTML = `
-      ${editing ? `<div class="brand-bar"><span class="brand">${t("common.brand")}</span><span class="brand-right"><span style="font-weight:900">${t("play.editProfile")}</span>${langBtn()}</span></div>` : brandBar(manualEntry ? 2 : 0, langBtn())}
+      ${editing ? `<div class="brand-bar"><span class="brand">${t("common.brand")}</span><span class="brand-right"><span style="font-weight:900">${t("play.editProfile")}</span>${langBtn()}</span></div>` : brandBar(manualEntry ? 2 : 0, langBtn(), true)}
       <form class="ph-main top" id="joinForm">
         <div class="card room-line"><span>${t("common.room")}</span><span class="code">${esc(code)}</span><span class="ok">✓</span>
           ${!manualEntry && !editing ? `<span class="muted" style="font-size:.85rem">${t("play.prefilled")}</span>` : ""}
