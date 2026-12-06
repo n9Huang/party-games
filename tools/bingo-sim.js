@@ -95,7 +95,8 @@ function progress(p, called) {
 // 手牌衝突時留哪張（數字越大越想留）
 const KEEP = { wild: 9, steal: 8, callNum: 7, counter: 6, block: 5, reset: 4, double: 3, peek: 2, prophecy: 1 };
 // 手上沒牌時抽到功能牌：價值低的直接捨棄換三選一
-const DISCARD_ON_EMPTY = new Set(["peek", "prophecy"]);
+// 規則 B（12-06）：三選一只在行動階段主動丟手牌時發動；AI 拿到這兩張（模擬裡用處小）就丟掉換三選一
+const TRADE_FIRST = new Set(["peek", "prophecy"]);
 
 // ── 一局 ───────────────────────────────────────────────
 function playGame(nPlayers, targetLines, rng) {
@@ -190,8 +191,8 @@ function playGame(nPlayers, targetLines, rng) {
     if (card.type === "num") { call(card.n, p.id, "draw"); return; }
     m.fnDrawn++;
     const kind = card.kind;
-    const locked = TO_END && p.done; // 玩到最後：已連線的人抽到功能牌一律捨棄＋三選一
-    if (locked) { s.deck.discard.push(card); m.time += T.keepDiscard; pick3(p); return; }
+    const locked = TO_END && p.done; // 玩到最後：已連線的人抽到功能牌一律捨棄＋補抽
+    if (locked) { s.deck.discard.push(card); m.time += T.keepDiscard; callFromDeck(p.id); return; }
     if (CARDS[kind].cat === "instant") {
       use(kind);
       s.deck.discard.push(card);
@@ -212,21 +213,27 @@ function playGame(nPlayers, targetLines, rng) {
     }
     if (p.hand === null) {
       m.time += T.keepDiscard;
-      if (DISCARD_ON_EMPTY.has(kind)) { s.deck.discard.push(card); pick3(p); }
-      else { p.hand = kind; callFromDeck(p.id); }
+      p.hand = kind; // 規則 B：手上沒牌就留（不留也只是補抽）
+      callFromDeck(p.id);
       return;
     }
     // 手牌衝突
     m.time += T.conflict;
     if (KEEP[kind] > KEEP[p.hand]) { s.deck.discard.push({ type: "fn", kind: p.hand }); p.hand = kind; callFromDeck(p.id); }
-    else { s.deck.discard.push(card); pick3(p); }
+    else { s.deck.discard.push(card); callFromDeck(p.id); }
   }
 
   // 行動階段（AI 出牌）
   function actionPhase(p) {
     m.time += T.actionMin + rng() * (T.actionMax - T.actionMin);
     const h = p.hand;
-    if (!h || !isActiveCard(h) || (TO_END && p.done)) return;
+    if (!h || (TO_END && p.done)) return;
+    if (TRADE_FIRST.has(h) && s.deck.numbersLeft() > 0) { // 丟牌換三選一
+      p.hand = null; m.trades = (m.trades || 0) + 1; s.deck.discard.push({ type: "fn", kind: h });
+      pick3(p);
+      return;
+    }
+    if (!isActiveCard(h)) return;
     const others = s.players.filter((o) => o !== p && !o.done);
     const leader = others.sort((a, b) => progress(b, s.called) - progress(a, s.called))[0];
     const consume = () => { p.hand = null; use(h); s.deck.discard.push({ type: "fn", kind: h }); };

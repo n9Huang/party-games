@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>賓果牌面轉檔（PNG／JPG → 750×1050 WebP）</title>
+<title>賓果牌面轉檔（PNG／JPG → 600×840 WebP）</title>
 <!-- 開發工具，不是遊戲頁面：直接用瀏覽器打開這個檔案（不用伺服器）。
-     把圖拖進來 → 自動置中裁成 5:7、縮成 750×1050、轉 WebP（品質可調）→ 下載。
+     把圖拖進來 → 自動置中裁成 5:7、縮成 600×840、轉 WebP（品質可調）→ 下載。
      下載後放到 public/img/bingo/cards/<種類>.webp，重開伺服器就會用圖（沒有圖的牌照樣用 emoji）。
      檔名有種類名稱（例 steal.png、牌面_block.jpg）會自動對應；對不到就在下拉選單選。 -->
 <style>
@@ -27,7 +27,7 @@
 </head>
 <body>
 <h1>賓果牌面轉檔</h1>
-<p>規格：直式 5:7、750×1050、WebP、每張建議小於 150KB；圖上不要寫字（名稱、說明由程式疊上去）；四周留約 6% 給圓角。</p>
+<p>規格：直式 5:7、600×840、WebP、每張建議小於 100KB；圖上不要寫字（名稱、說明由程式疊上去）；四周留約 6% 給圓角。</p>
 <p>對應：steal 偷取、reset 重置、block 抵擋、counter 反制、callNum 指定數字、prophecy 預言、peek 透視、double 連抽、wild 超級外卡、tycoon 大富豪、event 全場事件</p>
 <div id="drop">把圖拖到這裡，或點這裡選檔（可以一次選多張）<input id="file" type="file" accept="image/*" multiple hidden></div>
 <div class="bar">
@@ -37,7 +37,7 @@
 <div id="list"></div>
 <script>
   const KINDS = ["steal", "reset", "block", "counter", "callNum", "prophecy", "peek", "double", "wild", "tycoon", "event"];
-  const W = 750, H = 1050, LIMIT = 150 * 1024;
+  const W = 600, H = 840, LIMIT = 100 * 1024;
   const items = [];
   const $ = (id) => document.getElementById(id);
 

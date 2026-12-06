@@ -93,6 +93,12 @@
       [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, i === 3 ? 0.8 : 0.16, { type: "square", vol: 0.12 }));
       tone(1047, 0.48, 0.8, { type: "triangle", vol: 0.15 });
     },
+    // 有人聽牌：兩聲往上的緊張音
+    listen() {
+      tone(587, 0, 0.16, { type: "square", vol: 0.1 });
+      tone(880, 0.14, 0.35, { type: "square", vol: 0.12 });
+      tone(880, 0.14, 0.35, { type: "triangle", vol: 0.12 });
+    },
     // 頒獎：閃閃
     award() {
       [1319, 1568, 2093].forEach((f, i) => tone(f, i * 0.09, 0.3, { type: "sine", vol: 0.15 }));

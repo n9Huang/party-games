@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>牌圖放大示意（設計稿，不是遊戲頁面）</title>
+<!-- 用法：從專案根目錄起一個靜態伺服器打開 設計稿/牌圖放大示意.html（直接用瀏覽器開檔案也可以）?v=phone|pick3|zoom|screen -->
+<link rel="stylesheet" href="../public/css/style.css">
+<style>
+  body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text); }
+  .phone { width: 375px; min-height: 812px; margin: 0 auto; position: relative; overflow: hidden;
+    background: var(--bg) radial-gradient(var(--bg-dot) 2px, transparent 2px) 0 0 / 22px 22px; }
+  .top { display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
+  .top .av { width: 40px; height: 40px; border-radius: 50%; background: var(--surface); box-shadow: var(--pop-1); display: grid; place-items: center; font-size: 22px; }
+  .top b { font-size: 1.05rem; } .top small { display: block; color: var(--muted); font-weight: 700; }
+  .board { margin: 6px 16px; padding: 10px; background: var(--surface); border-radius: 24px; box-shadow: var(--pop-2);
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+  .c { aspect-ratio: 1; border-radius: 12px; background: var(--surface-2); box-shadow: var(--pop-1); display: grid; place-items: center;
+    font: 900 1.35rem var(--font-num); }
+  .c.s { background: var(--primary); color: var(--on-color); }
+  .c.f { background: var(--accent); }
+  .hand { margin: 14px 16px; padding: 12px; background: var(--surface); border-radius: 20px; box-shadow: var(--pop-2); display: flex; gap: 12px; align-items: center; }
+  .hand img { width: 64px; height: 90px; border-radius: 8px; box-shadow: var(--pop-1); object-fit: cover; }
+  .hand .lb { font-size: .75rem; font-weight: 900; color: var(--muted); }
+  .hand b { display: block; font-size: 1.1rem; margin: 2px 0 4px; }
+  .hand p { margin: 0; font-size: .85rem; font-weight: 700; color: var(--muted); }
+  .hand .zoom { font-size: .72rem; font-weight: 800; color: var(--secondary); margin-top: 4px; }
+  .note { position: absolute; left: 12px; right: 12px; bottom: 10px; font: 700 .8rem var(--font); color: var(--muted); text-align: center; }
+  /* 抽屜 */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 32px 32px 0 0; box-shadow: 0 -8px 0 0 var(--ink); padding: 8px 16px 22px; }
+  .grab { width: 48px; height: 6px; border-radius: 3px; background: var(--offline); margin: 0 auto 10px; }
+  .sh-head { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 1.15rem; }
+  .pill { background: var(--accent); border-radius: 999px; padding: 2px 12px; font: 900 1rem var(--font-num); box-shadow: var(--pop-1); }
+  .p3 { display: flex; gap: 10px; margin: 14px 0 8px; }
+  .p3 button { flex: 1; border: 0; border-radius: 18px; background: var(--surface-2); box-shadow: var(--pop-2); padding: 14px 4px 10px; font: 900 2rem var(--font-num); color: var(--text); }
+  .p3 button small { display: block; font: 800 .75rem var(--font); margin-top: 4px; color: var(--muted); }
+  .p3 button.on { background: var(--secondary-soft); } .p3 button.on small { color: var(--secondary); }
+  .p3 button.hot { background: var(--primary-soft); } .p3 button.hot small { color: var(--primary-soft-ink); }
+  .tip { font-size: .82rem; font-weight: 700; color: var(--muted); text-align: center; }
+  .sheet.min { padding-bottom: 16px; }
+  .sheet.min .sh-head span.t { font-size: .95rem; }
+  .board.hl .c.mark { outline: 4px solid var(--secondary); outline-offset: -2px; }
+  /* 放大 */
+  .scrim { position: absolute; inset: 0; background: rgba(19, 27, 46, .82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .scrim img { width: 80%; border-radius: 18px; box-shadow: 0 10px 0 0 var(--ink); }
+  .scrim b { color: var(--on-color); font-size: 1.4rem; } .scrim p { color: var(--on-color); margin: 0 28px; text-align: center; font-weight: 700; opacity: .9; }
+  .scrim small { color: var(--on-color); opacity: .7; font-weight: 700; }
+  /* 大螢幕 */
+  .screen { width: 1280px; height: 720px; margin: 0 auto; background: #0b1326 radial-gradient(#1c2640 2px, transparent 2px) 0 0 / 26px 26px; color: #eef2ff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; position: relative; overflow: hidden; }
+  .screen img { height: 45%; border-radius: 22px; box-shadow: 0 12px 0 0 #020617; animation: flip 1s ease-out both; }
+  .screen .by { font-weight: 800; font-size: 1.4rem; opacity: .85; } .screen h1 { margin: 0; font-size: 3rem; } .screen p { margin: 0; font-size: 1.3rem; opacity: .75; font-weight: 700; }
+  .screen .ghost { position: absolute; inset: 40px; border: 3px dashed #3a4a75; border-radius: 30px; display: grid; place-items: center; }
+  @keyframes flip { from { transform: perspective(900px) rotateY(90deg) scale(.6); } to { transform: none; } }
+  .tag { position: absolute; top: 10px; left: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 900; padding: 4px 12px; border-radius: 999px; font-size: .8rem; z-index: 5; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+  const v = new URLSearchParams(location.search).get("v") || "phone";
+  const IMG = (k) => `../public/img/bingo/cards/${k}.webp`;
+  const nums = [43,17,62,48,9, 56,40,4,66,35, 37,28,0,30,72, 54,7,52,61,3, 42,36,20,59,75];
+  const stamped = new Set([9,66,30,54]);
+  const board = (hl) => `<div class="board ${hl ? "hl" : ""}">${nums.map((n) => `<div class="c ${n === 0 ? "f" : stamped.has(n) ? "s" : ""} ${hl && (n === 61 || n === 52) ? "mark" : ""}">${n === 0 ? "★" : n}</div>`).join("")}</div>`;
+  const topBar = `<div class="top"><div class="av">🦄</div><div><b>ZZ</b><small>房號 LQKC</small></div></div>`;
+  const hand = `<div class="hand"><img src="${IMG("steal")}"><div><span class="lb">手牌</span><b>指定偷取</b><p>偷走別人一格有效格，蓋到自己盤上</p><div class="zoom">👆 點牌看大圖</div></div></div>`;
+  const app = document.getElementById("app");
+  if (v === "phone") app.innerHTML = `<div class="phone"><span class="tag">① 手牌改大卡（約 64×90）</span>${topBar}${board()}${hand}</div>`;
+  if (v === "pick3") app.innerHTML = `<div class="phone"><span class="tag">② 三選一：標記＋可往下收</span>${topBar}${board()}
+    <div class="sheet"><div class="grab"></div><div class="sh-head"><span>選一個號碼叫出來</span><span class="pill">8</span></div>
+    <div class="p3"><button class="hot">61<small>🔥 會聽牌</small></button><button class="on">52<small>✔ 盤上有</small></button><button>18<small>盤上沒有</small></button></div>
+    <div class="tip">往下拉可以收起來看盤面</div></div></div>`;
+  if (v === "pick3min") app.innerHTML = `<div class="phone"><span class="tag">②-收起：盤面亮出候選格</span>${topBar}${board(true)}
+    <div class="sheet min"><div class="grab"></div><div class="sh-head"><span class="t">三選一：61 · 52 · 18（往上拉展開）</span><span class="pill">6</span></div></div></div>`;
+  if (v === "zoom") app.innerHTML = `<div class="phone"><span class="tag">③ 點牌放大</span>${topBar}${board()}${hand}
+    <div class="scrim"><img src="${IMG("steal")}"><b>指定偷取</b><p>偷走別人一格有效格，蓋到自己盤上</p><small>點任何地方關閉</small></div></div>`;
+  if (v === "screen") app.innerHTML = `<div class="screen"><span class="tag">④ 大螢幕：用牌時翻出大張（約畫面高 45%）</span>
+    <div class="by">🐱 N9 用了</div><img src="${IMG("steal")}"><h1>指定偷取</h1><p>偷走別人一格有效格，蓋到自己盤上</p></div>`;
+</script>
+</body>
+</html>

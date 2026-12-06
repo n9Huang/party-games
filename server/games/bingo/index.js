@@ -26,7 +26,7 @@ const FORFEIT_MS = 2000; // 顯示「○○ 棄權」
 const OFFLINE_FORFEIT_MS = 1500; // 斷線／暫離的人輪到時，不等完整時間
 const STAMP_LOCK_MS = 3000; // 按錯（還沒叫到）鎖 3 秒
 const CHOOSE_MS = 5000; // 保留／捨棄（決定 #11，逾時保留）、手牌衝突（決定 #6，逾時留舊牌）
-const PICK3_MS = 5000; // 三選一（待確認，逾時隨機）
+const PICK3_MS = 8000; // 三選一（12-06 試玩後 5 → 8 秒，逾時隨機）
 const TYCOON_MS = 10000; // 大富豪 5 選 3（待確認，逾時隨機）
 const ACTION_MS = 15000; // 有可用的牌：行動階段最多 15 秒（決定 #7）
 const ACTION_MIN_MS = 3000; // 沒有牌：隨機 3–5 秒（決定 #7）
@@ -261,7 +261,7 @@ class BingoGame {
         return this.refill(p.after);
       }
       deck.discard.push({ type: "fn", kind: p.card });
-      return this.startPick3(p.after);
+      return this.refill(p.after); // 12-06 規則 B：不留只補抽，三選一改成行動階段主動丟牌
     }
     if (p.type === "conflict") {
       if (!timeout && typeof data.keepNew !== "boolean") return;
@@ -273,7 +273,7 @@ class BingoGame {
         return this.refill(p.after);
       }
       deck.discard.push({ type: "fn", kind: p.card });
-      return this.startPick3(p.after);
+      return this.refill(p.after); // 留舊牌：新牌進棄牌堆，照常補抽
     }
     if (p.type === "pick3") {
       let n;
@@ -339,7 +339,7 @@ class BingoGame {
     if (!ns.length) return this.goAfter(after);
     this.lastCalls = ns;
     for (const n of ns) this.callAt.set(n, Date.now());
-    this.lastCall = { n: ns[ns.length - 1], by };
+    this.lastCall = { n: ns[ns.length - 1], by, src: entries[entries.length - 1].source }; // src：draw／pick3／callNum／tycoon（抽牌動畫只給 draw）
     this.round++;
     this.step = "reveal";
     this.schedule(REVEAL_MS + (ns.length - 1) * REVEAL_EXTRA_MS, () => this.goAfter(after));
@@ -357,7 +357,7 @@ class BingoGame {
     this.step = "action";
     this.fnNote = null;
     const me = E.player(this.s, this.turnPid);
-    const canUse = this.isActive(this.turnPid) && this.usable(me);
+    const canUse = this.isActive(this.turnPid) && (this.usable(me) || this.canTrade(me));
     const ms = canUse ? ACTION_MS : ACTION_MIN_MS + Math.floor(Math.random() * (ACTION_MAX_MS - ACTION_MIN_MS + 1));
     this.schedule(ms, () => this.nextTurn());
     this.room.requestSync();
@@ -381,6 +381,21 @@ class BingoGame {
       default:
         return false;
     }
+  }
+
+  // 12-06 規則 B：行動階段把手牌丟掉，換一次三選一（防禦牌的「使用」也是這個）
+  canTrade(me) {
+    return !!me && !me.done && !!me.hand && this.s.deck.numbersLeft() > 0;
+  }
+  trade(pid) {
+    if (this.phase !== "turn" || this.step !== "action" || pid !== this.turnPid) return;
+    const me = E.player(this.s, pid);
+    if (!this.canTrade(me)) return;
+    const kind = me.hand;
+    this.consume(me);
+    this.used = { kind, by: pid, trade: true }; // 大螢幕公開丟了哪張（跟防禦牌一樣）
+    this.fnNote = { trade: true };
+    this.startPick3("next");
   }
 
   use(pid, data) {
@@ -419,12 +434,16 @@ class BingoGame {
     } else if (ATTACKS.includes(kind)) {
       this.startAttack(me, String(d.target || ""));
     } else if (D.isDefenseCard(kind)) {
-      // M3-6：防禦牌用掉換一次三選一；大螢幕公開，大家會知道他手上沒牌了
-      this.consume(me);
-      this.used = { kind, by: pid, trade: true };
-      this.fnNote = { trade: true };
-      this.startPick3("next");
+      this.trade(pid); // M3-6：防禦牌用掉換一次三選一；大螢幕公開，大家會知道他手上沒牌了
     }
+  }
+
+  numMark(me, n) {
+    if (!me.board.some((c) => c.n === n)) return "off";
+    const called = new Set(this.s.called).add(n);
+    if (B.effectiveLines(me.board, called) >= this.s.targetLines) return "line";
+    if (B.isListening(me.board, called, this.s.targetLines) && !B.isListening(me.board, this.s.called, this.s.targetLines)) return "listen";
+    return "on";
   }
 
   consume(me) {
@@ -562,6 +581,7 @@ class BingoGame {
     if (type === "draw") this.draw(pid);
     else if (type === "choose") this.choose(pid, d);
     else if (type === "use") this.use(pid, d);
+    else if (type === "trade") this.trade(pid);
     else if (type === "endAction") {
       if (this.phase === "turn" && this.step === "action" && pid === this.turnPid) this.nextTurn();
     } else if (type === "defend") this.defend(pid, d);
@@ -641,7 +661,7 @@ class BingoGame {
       step: this.step,
       round: this.round,
       current: this.turnPid ? this.who(this.turnPid) : null,
-      lastCall: this.lastCall ? { n: this.lastCall.n, ...this.who(this.lastCall.by) } : null,
+      lastCall: this.lastCall ? { n: this.lastCall.n, src: this.lastCall.src, ...this.who(this.lastCall.by) } : null,
       lastCalls: this.lastCalls,
       fnNote: this.step === "choose" ? this.fnNote : null,
       attack: this.attackPublic(),
@@ -705,6 +725,7 @@ class BingoGame {
       myTurn,
       hand: me.hand ? D.cardInfo(me.hand) : null,
       canUse: this.phase === "turn" && this.step === "action" && myTurn && this.usable(me),
+      canTrade: this.phase === "turn" && this.step === "action" && myTurn && this.canTrade(me),
       // 攻擊牌可以選的對象（不能偷的人 ok:false 顯示灰色）
       targets:
         this.phase === "turn" && this.step === "action" && myTurn && ATTACKS.includes(me.hand)
@@ -717,6 +738,8 @@ class BingoGame {
             card: p.card ? D.cardInfo(p.card) : null,
             old: p.old ? D.cardInfo(p.old) : null,
             nums: p.nums || null,
+            // 三選一／大富豪：每個號碼對自己盤面的影響（line＝叫了就連線、listen＝叫了就聽牌、on＝盤上有、off＝沒有）
+            marks: p.nums ? p.nums.map((n) => this.numMark(me, n)) : null,
             k: p.k || 1,
           }
         : null,

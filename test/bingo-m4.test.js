@@ -181,7 +181,8 @@ test("玩到最後：選擇保留／衝突的途中連線了，牌不能留", (t
   g.onPlayerAction(cur, "bingo", {});
   g.onPlayerAction(cur, "choose", { keep: true });
   assert.equal(E.player(g.s, cur).hand, null);
-  assert.equal(g.pending && g.pending.type, "pick3");
+  assert.equal(g.pending, null); // 規則 B：不留只補抽，不會三選一
+  assert.equal(g.s.calls.at(-1).source, "draw");
 });
 
 test("提示模式：送叫號時間（伺服器時間），蓋章後就不送；關掉就不送", (t) => {

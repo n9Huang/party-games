@@ -56,6 +56,7 @@
           <div class="big-icon pop">🎱</div>
           <h1 class="title">${t("bingo.scr.dealTitle")}${ctx.t2("bingo.scr.dealTitle")}</h1>
           <div class="bg-sub fade-up">${t("bingo.scr.dealSub")}${ctx.t2("bingo.scr.dealSub")}</div>
+          <div class="bg-sub fade-up bg-tipline">${t("bingo.scr.dealTip")}${ctx.t2("bingo.scr.dealTip")}</div>
           <div class="bg-ready-grid" id="readyGrid"></div>
           <div class="bg-deal-foot">
             <div class="timer-circle"><span id="cd"></span></div>
@@ -356,6 +357,7 @@
     if (lk !== leftKey) {
       leftKey = lk;
       document.getElementById("bgLeft").innerHTML = leftHtml(g, ctx);
+      drawFx(g, ctx);
     }
     sounds(g, ctx);
     ctx.setDue(document.getElementById("cd"), g);
@@ -409,6 +411,8 @@
       if (lp.textContent !== txt) {
         lp.textContent = txt;
         if (g.listening) fx.restart(lp, "bump");
+        if (g.listening > (lp._n || 0)) sfx("listen", ctx, "listen:" + g.round + ":" + g.listening);
+        lp._n = g.listening;
       }
     }
   }
@@ -428,37 +432,81 @@
     if (g.lastWin) sfx("bingo", ctx, "rank:" + g.lastWin.id);
   }
 
-  // 語音：叫號唸號碼、勝利恭喜
+  // 抽牌動畫（12-06）：抽到數字 → 號碼佔滿全螢幕，停一下再縮到左邊號碼球的位置；
+  // 抽到功能牌 → 全螢幕牌背（不翻出是哪張，手牌是秘密）再淡出。開了「減少動態效果」就跳過
+  const DRAW_HOLD_MS = 800;
+  function drawFx(g, ctx) {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let kind = null;
+    if (g.step === "reveal" && g.lastCall && g.lastCall.src === "draw" && (g.lastCalls || []).length <= 1) kind = "num";
+    else if (g.step === "choose" && g.fnNote && !g.fnNote.trade) kind = "fn";
+    if (!kind || !ctx.firstTime("drawfx:" + g.round + ":" + kind + ":" + (g.current && g.current.id))) return;
+    document.querySelectorAll(".bg-drawfx").forEach((x) => x.remove());
+    const o = document.createElement("div");
+    o.className = "bg-drawfx " + kind;
+    o.innerHTML = kind === "num" ? `<div class="bg-ball big-fx">${g.lastCall.n}</div>` : `<div class="bg-cardback"><span>?</span></div>`;
+    document.body.appendChild(o);
+    const target = kind === "num" ? document.querySelector("#bgLeft .bg-ball") : null;
+    if (target) target.style.visibility = "hidden";
+    ctx.later(() => {
+      const el = o.firstElementChild;
+      o.classList.add("out");
+      if (target && el) {
+        const a = el.getBoundingClientRect(), b = target.getBoundingClientRect();
+        const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+        el.animate([{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width})` }], { duration: 450, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" });
+      } else if (el) el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(1.15)" }], { duration: 400, fill: "forwards" });
+      ctx.later(() => {
+        o.remove();
+        if (target) target.style.visibility = "";
+      }, 460);
+    }, DRAW_HOLD_MS);
+  }
+
+  // 語音：叫號唸號碼、勝利恭喜；聽牌人數變多 → 接著唸「有人聽牌了！」（不打斷叫號）
+  let listenSeen = 0;
   function speak(g, ctx) {
+    const n = g.phase === "turn" ? g.listening || 0 : 0;
+    const up = n > listenSeen;
+    listenSeen = n;
     if (!ctx.state.room.voice) return;
+    let said = false;
+    const say = (text) => {
+      said = true;
+      ctx.speech.speak(text, up ? () => ctx.speech.speak(t("bingo.say.listening")) : undefined);
+    };
+    speakMain(g, ctx, say);
+    if (up && !said) ctx.speech.speak(t("bingo.say.listening"));
+  }
+  function speakMain(g, ctx, say) {
     if (g.phase === "turn" && g.step === "reveal" && g.lastCall) {
       const k = "call:" + g.round;
       if (spoken === k) return;
       spoken = k;
       const ns = g.lastCalls && g.lastCalls.length ? g.lastCalls : [g.lastCall.n];
-      ctx.speech.speak(t("bingo.say.call", { n: ns.join(t("bingo.say.sep")) }));
+      say(t("bingo.say.call", { n: ns.join(t("bingo.say.sep")) }));
     } else if (g.phase === "turn" && g.step === "used" && g.used) {
       const k = "used:" + g.round + ":" + g.used.kind + ":" + g.used.by.id;
       if (spoken === k) return;
       spoken = k;
-      ctx.speech.speak(t("bingo.say.used", { name: pName(g.used.by), card: cName(g.used) }));
+      say(t("bingo.say.used", { name: pName(g.used.by), card: cName(g.used) }));
     } else if (g.phase === "turn" && g.step === "attack" && g.attack && (g.attack.step === "respond" || g.attack.step === "result")) {
       const a = g.attack;
       const k = "atk:" + g.round + ":" + a.by.id + ":" + a.step;
       if (spoken === k) return;
       spoken = k;
-      if (a.step === "respond") ctx.speech.speak(t("bingo.say.attack", { a: pName(a.by), b: pName(a.target), card: cName(a.card) }));
-      else ctx.speech.speak(attackResultText(a).replace(/<[^>]+>/g, ""));
+      if (a.step === "respond") say(t("bingo.say.attack", { a: pName(a.by), b: pName(a.target), card: cName(a.card) }));
+      else say(attackResultText(a).replace(/<[^>]+>/g, ""));
     } else if (g.phase === "turn" && g.step === "event" && g.event && g.event.done) {
       const k = "ev:" + g.round + ":" + g.event.by.id;
       if (spoken === k) return;
       spoken = k;
-      ctx.speech.speak(t("bingo.say.event", { ev: evInfo(g.event.key).name }));
+      say(t("bingo.say.event", { ev: evInfo(g.event.key).name }));
     } else if (g.phase === "final" && g.winner) {
       const k = "win:" + g.winner.id;
       if (spoken === k) return;
       spoken = k;
-      ctx.speech.speak(t("bingo.say.win", { name: pName(g.winner) }));
+      say(t("bingo.say.win", { name: pName(g.winner) }));
     }
   }
 

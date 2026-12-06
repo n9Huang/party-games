@@ -455,3 +455,64 @@
 @keyframes passCard { 0% { left: var(--x0); top: var(--y0); } 70%, 100% { left: var(--x1); top: var(--y1); } }
 .bg-evfx.ring .mid { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(2rem, 7vh, 4rem); animation: spin 2s linear infinite; }
 .result-card.bg-rank-card { background: var(--secondary); } /* 沒連線的人：名次卡（分數改版） */
+
+/* ---- 12-06 試玩回饋：三選一標記、可收起的底部面板、候選格 ---- */
+.bg-pk { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bg-mk { font-size: .72rem; font-weight: 900; color: var(--muted); white-space: nowrap; }
+.bg-mk.line { color: var(--primary); }
+.bg-mk.listen { color: var(--primary-soft-ink); }
+.bg-mk.on { color: var(--secondary); }
+/* 用 translate（不是 transform）：開場 sheetUp 動畫會一直佔住 transform */
+.bg-sheet { transition: translate .25s ease-out; }
+.bg-sheet.min { translate: 0 calc(100% - 64px - var(--safe-bottom)); }
+.bg-sheet.min .bg-sheet-in > :not(.bg-sh-head) { visibility: hidden; }
+.bg-grab {
+  display: block; width: 100%; height: 22px; margin: 0; padding: 8px 0 0; border: 0; background: transparent; cursor: grab; touch-action: none;
+}
+.bg-grab i { display: block; width: 48px; height: 6px; margin: 0 auto; border-radius: 3px; background: var(--offline); }
+.bg-sheet .bg-sheet-in { padding-top: 4px; }
+.bg-cell.cand { outline: 4px solid var(--secondary); outline-offset: -3px; }
+
+/* ---- 牌圖放大顯示（12-06）：手牌大卡、大卡片整張圖、點牌放大、大螢幕用牌大張 ---- */
+.bg-hand.card { flex-wrap: nowrap; align-items: center; gap: 12px; padding: 10px 12px; }
+.bg-hand.card .tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bg-hand.card .tx b { font-size: 1.05rem; }
+.bg-hand.card .ds { flex-basis: auto; }
+.bg-hand.card .zm { font-size: .72rem; font-weight: 800; color: var(--secondary); }
+.bg-hand-art { flex: none; font-size: 2.4rem; line-height: 1; }
+.bg-hand-art .bg-art img { height: 90px; border-radius: 8px; }
+.bg-art[data-zoom] { cursor: zoom-in; }
+.bg-fcard .ic .bg-art img { height: min(168px, 24vh); border-radius: 10px; }
+.bg-zoom {
+  position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  background: color-mix(in srgb, var(--ink) 85%, transparent); color: var(--on-color); text-align: center; padding: 20px; animation: fadeIn .2s ease-out both;
+}
+.bg-zoom img { width: min(80vw, 56vh); aspect-ratio: 5 / 7; object-fit: cover; border-radius: 18px; box-shadow: 0 10px 0 0 var(--ink); animation: flipIn .35s ease-out both; }
+.bg-zoom b { font-size: 1.4rem; }
+.bg-zoom p { margin: 0 12px; font-weight: 700; opacity: .9; }
+.bg-zoom small { font-weight: 700; opacity: .7; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.bg-used-ic .bg-art img { height: 45vh; border-radius: 22px; box-shadow: 0 12px 0 0 var(--ink); animation: flipIn .7s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .bg-zoom, .bg-zoom img, .bg-used-ic .bg-art img { animation: none; } }
+
+/* ---- 抽牌動畫（12-06）：大螢幕全螢幕號碼／牌背；手機卡片從上方滑入翻面 ---- */
+.bg-drawfx {
+  position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  background: color-mix(in srgb, var(--ink) 55%, transparent); animation: fadeIn .2s ease-out both; transition: background .4s;
+}
+.bg-drawfx.out { background: transparent; }
+.bg-drawfx .bg-ball.big-fx { width: min(78vh, 78vw); font-size: min(46vh, 46vw); animation: flipIn .45s ease-out both; }
+.bg-cardback {
+  height: 78vh; aspect-ratio: 5 / 7; border-radius: 32px; box-shadow: var(--pop-3); border: 10px solid var(--surface);
+  background: repeating-linear-gradient(45deg, var(--secondary) 0 22px, var(--secondary-2) 22px 44px);
+  display: flex; align-items: center; justify-content: center; animation: flipIn .45s ease-out both;
+}
+.bg-cardback span { font-family: var(--font-num); font-weight: 900; font-size: 30vh; color: var(--on-color); text-shadow: 0 8px 0 var(--ink); }
+.bg-fcard.deal-in { animation: dealIn .7s cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes dealIn {
+  0% { transform: translateY(-70vh) scale(.7); opacity: 0; }
+  50% { transform: translateY(0) perspective(600px) rotateY(90deg); opacity: 1; }
+  100% { transform: none; }
+}
+.ball.deal-in { animation: dealIn .7s cubic-bezier(.3, .7, .3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .bg-fcard.deal-in, .ball.deal-in { animation: none; } }

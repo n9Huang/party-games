@@ -9,8 +9,29 @@
   const pName = (p) => (p.left ? t("common.leftPlayer") : p.name);
   const STAMP_LOCK_MS = 3000;
   // 牌面：有圖用圖、沒圖或載入失敗用 emoji（M4-1）
-  const art = (c) =>
-    c.img ? `<span class="bg-art"><img src="${esc(c.img)}" alt="" onerror="this.parentNode.classList.add('noimg')"><i>${c.icon}</i></span>` : c.icon;
+  // 點牌圖可以放大看（記住每種牌的名稱、說明）
+  const seen = {};
+  const art = (c) => {
+    if (!c.img) return c.icon;
+    seen[c.kind] = c;
+    return `<span class="bg-art" data-zoom="${esc(c.kind)}"><img src="${esc(c.img)}" alt="" onerror="this.parentNode.classList.add('noimg')"><i>${c.icon}</i></span>`;
+  };
+  function openZoom(kind) {
+    const c = seen[kind];
+    if (!c) return;
+    closeZoom();
+    const z = document.createElement("div");
+    z.className = "bg-zoom pt-safe pb-safe";
+    z.id = "bgZoom";
+    z.innerHTML = `<img src="${esc(c.img)}" alt=""><b>${esc(cName(c))}</b><p>${esc(cDesc(c))}</p><small>${t("bingo.zoomClose")}</small>`;
+    // 點任何地方關閉；攔住點擊，不讓底下的盤面、按鈕收到
+    z.addEventListener("click", (e) => { e.stopPropagation(); closeZoom(); });
+    document.body.appendChild(z);
+  }
+  function closeZoom() {
+    const z = document.getElementById("bgZoom");
+    if (z) z.remove();
+  }
   // 全場事件名稱、說明（key 寫死，i18n 檢查才抓得到）
   const EV = {
     swapHands: () => ({ ic: "🔄", name: t("bingo.ev.swapHands.name"), desc: t("bingo.ev.swapHands.desc") }),
@@ -33,6 +54,8 @@
   let lockTimer = null;
   let statusKey = null;
   let sheetKey = null;
+  let sheetKind = ""; // 目前面板的種類（換種類就重新展開）
+  let sheetMin = false; // 底部面板收起來（看盤面對照號碼位置）
   let handKey = null;
   let bingoSent = false;
   let lastRound = 0;
@@ -124,6 +147,7 @@
 
   function cellsHtml(g, m) {
     const called = new Set(g.called || []);
+    const cand = new Set(g.pending && (g.pending.type === "pick3" || g.pending.type === "tycoon") ? g.pending.nums : []);
     return board
       .map((c, i) => {
         const free = c.n === null;
@@ -132,7 +156,7 @@
         // 提示模式（M4-3）：叫號 10 秒後還沒蓋的格子微微發光（規格第 6 頁）
         const at = m === "play" && g.hintAt ? g.hintAt[i] : 0;
         const hint = !!at && !stamped && PG.serverNow() - at >= (g.hintMs || 10000);
-        const cls = ["bg-cell", free ? "free" : "", stamped ? "stamped" : "", c.w ? "wild" : "", pick ? "pick" : "", hint ? "hint" : "", m === "deal" && sel === i ? "sel" : ""].join(" ");
+        const cls = ["bg-cell", free ? "free" : "", stamped ? "stamped" : "", c.w ? "wild" : "", pick ? "pick" : "", hint ? "hint" : "", m === "deal" && sel === i ? "sel" : "", m === "play" && cand.has(c.n) ? "cand" : ""].join(" ");
         const label = free ? "★" : c.n;
         return `<button type="button" class="${cls}" data-cell="${i}" data-k="${free ? "f" : c.n}" ${m === "view" ? "disabled" : ""}
           aria-label="${esc(free ? t("bingo.cell.free") : c.n + (c.w ? " " + t("bingo.cell.wild") : stamped ? " " + t("bingo.cell.stamped") : called.has(c.n) ? " " + t("bingo.cell.called") : ""))}">
@@ -161,7 +185,7 @@
 
   function handHtml(g) {
     if (!g.hand) return `<div class="bg-hand empty"><span class="lb">${t("bingo.hand")}</span><span class="muted">${t("bingo.noHand")}</span></div>`;
-    return `<div class="bg-hand"><span class="lb">${t("bingo.hand")}</span>${cardChip(g.hand)}<span class="muted ds">${esc(cDesc(g.hand))}</span></div>`;
+    return `<div class="bg-hand card"><span class="bg-hand-art">${art(g.hand)}</span><div class="tx"><span class="lb">${t("bingo.hand")}</span><b>${esc(cName(g.hand))}</b><span class="muted ds">${esc(cDesc(g.hand))}</span>${g.hand.img ? `<span class="zm">${t("bingo.zoomTip")}</span>` : ""}</div></div>`;
   }
 
   // ---- 各階段畫面 ----
@@ -252,7 +276,8 @@
 
   function callsHtml(g) {
     const ns = g.lastCalls && g.lastCalls.length ? g.lastCalls : [g.lastCall.n];
-    return ns.map((n, i) => `<span class="ball big pop" style="animation-delay:${i * 0.12}s">${n}</span>`).join("");
+    const anim = g.myTurn && g.lastCall.src === "draw" ? "deal-in" : "pop"; // 自己抽的：從上方滑入翻面
+    return ns.map((n, i) => `<span class="ball big ${anim}" style="animation-delay:${i * 0.12}s">${n}</span>`).join("");
   }
 
   function statusHtml(g) {
@@ -291,9 +316,12 @@
         return `<div class="bg-st"><b>${t("bingo.wildPick")}</b><span class="timer-pill" id="stCd"></span>
           <button class="btn small secondary" data-bg="cancelUse">${t("common.cancel")}</button></div>`;
       }
-      if (g.canUse) {
+      if (g.canUse || g.canTrade) {
+        const def = g.hand.cat === "defense"; // 防禦牌的「使用」本來就是換三選一
+        const useBtn = g.canUse ? `<button class="btn go" data-bg="use" style="flex:2">${g.hand.icon} ${def ? t("bingo.tradeBtn") : t("bingo.useCard", { card: esc(cName(g.hand)) })}</button>` : "";
+        const tradeBtn = g.canTrade && !def ? `<button class="btn secondary" data-bg="trade" style="flex:1.4">🎲 ${t("bingo.tradePick3")}</button>` : "";
         return `<div class="bg-act"><div class="bg-st"><b>${t("bingo.actionPhase")}</b><span class="muted">${t("bingo.useHand")}</span><span class="timer-pill" id="stCd"></span></div>
-          <div class="row"><button class="btn go" data-bg="use" style="flex:2">${g.hand.icon} ${g.hand.cat === "defense" ? t("bingo.tradeBtn") : t("bingo.useCard", { card: esc(cName(g.hand)) })}</button>
+          <div class="row">${useBtn}${tradeBtn}
           <button class="btn secondary" data-bg="endAction" style="flex:1">${t("bingo.endTurn")}</button></div></div>`;
       }
       return `<div class="bg-st"><b>${t("bingo.actionPhase")}</b><span class="muted">${g.hand ? t("bingo.cantUse") : t("bingo.noUsable")}</span><span class="timer-pill" id="stCd"></span>
@@ -319,28 +347,28 @@
     }
     if (p && p.type === "keep") {
       return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.gotCard")}</b><span class="timer-pill" id="shCd"></span></div>
-        ${cardBig(p.card, "pop")}
+        ${cardBig(p.card, "deal-in")}
         <div class="muted tip">${t("bingo.sh.keepTip")}</div>
         <div class="row"><button class="btn big go" data-choose="keep" style="flex:1">${t("bingo.sh.keep")}</button>
         <button class="btn big secondary" data-choose="discard" style="flex:1">${t("bingo.sh.discard")}</button></div></div>`;
     }
     if (p && p.type === "conflict") {
       return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.conflict")}</b><span class="timer-pill" id="shCd"></span></div>
-        <div class="bg-vs">${cardBig(p.old, "", t("bingo.sh.tagOld"))}<span class="vs">VS</span>${cardBig(p.card, "pop", t("bingo.sh.tagNew"))}</div>
+        <div class="bg-vs">${cardBig(p.old, "", t("bingo.sh.tagOld"))}<span class="vs">VS</span>${cardBig(p.card, "deal-in", t("bingo.sh.tagNew"))}</div>
         <div class="muted tip">${t("bingo.sh.conflictTip")}</div>
         <div class="row"><button class="btn big secondary" data-choose="keepOld" style="flex:1">${t("bingo.sh.keepOld")} ${p.old.icon}</button>
         <button class="btn big go" data-choose="keepNew" style="flex:1">${t("bingo.sh.keepNew")} ${p.card.icon}</button></div></div>`;
     }
     if (p && p.type === "pick3") {
       return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.pick3")}</b><span class="timer-pill" id="shCd"></span></div>
-        <div class="bg-pick">${p.nums.map((n) => `<button class="bg-pball ${onBoard(n) ? "mine" : ""}" data-pick="${n}">${n}</button>`).join("")}</div>
+        <div class="bg-pick">${p.nums.map((n, i) => `<div class="bg-pk"><button class="bg-pball ${onBoard(n) ? "mine" : ""}" data-pick="${n}">${n}</button>${markHtml(p, i)}</div>`).join("")}</div>
         <div class="muted tip">${t("bingo.sh.pick3Tip")}</div></div>`;
     }
     if (p && p.type === "tycoon") {
       const k = p.k;
       return `<div class="bg-sheet-in"><div class="bg-sh-head"><b>${t("bingo.sh.tycoon", { k })}</b><span class="timer-pill" id="shCd"></span></div>
         <div class="bg-pick five">${p.nums
-          .map((n) => `<button class="bg-pball ${onBoard(n) ? "mine" : ""} ${tyPicks.has(n) ? "on" : ""}" data-ty="${n}">${n}</button>`)
+          .map((n, i) => `<div class="bg-pk"><button class="bg-pball ${onBoard(n) ? "mine" : ""} ${tyPicks.has(n) ? "on" : ""}" data-ty="${n}">${n}</button>${markHtml(p, i)}</div>`)
           .join("")}</div>
         <button class="btn big go" data-choose="tycoon" ${tyPicks.size === k ? "" : "disabled"} style="width:100%">${t("bingo.sh.confirmN", { a: tyPicks.size, k })}</button>
         <div class="muted tip">${t("bingo.sh.tycoonTip")}</div></div>`;
@@ -367,6 +395,12 @@
     return "";
   }
   const onBoard = (n) => board.some((c) => c.n === n);
+  // 號碼對自己盤面的影響（伺服器算好：line／listen／on／off）
+  const MARK = { line: () => t("bingo.mark.line"), listen: () => t("bingo.mark.listen"), on: () => t("bingo.mark.on"), off: () => t("bingo.mark.off") };
+  function markHtml(p, i) {
+    const m = p.marks && p.marks[i];
+    return m && MARK[m] ? `<span class="bg-mk ${m}">${MARK[m]()}</span>` : "";
+  }
 
   // ---- 攻擊（M3）----
   const cardTxt = (c) => `${c.icon} ${esc(cName(c))}`;
@@ -510,7 +544,7 @@
     if (g.phase === "turn") {
       const pk = g.pending ? `${g.pending.type}:${(g.pending.nums || []).join(",")}` : "";
       const ak = g.attack ? [g.attack.step, g.attack.result, am && am.role, am && am.choice, am && am.left].join("/") : "";
-      const sk = `${g.step}:${g.round}:${g.current && g.current.id}:${g.myTurn}:${g.canUse}:${mode}:${g.used && g.used.kind}:${pk}:${ak}:${g.event ? g.event.key + "/" + g.event.done : ""}`;
+      const sk = `${g.step}:${g.round}:${g.current && g.current.id}:${g.myTurn}:${g.canUse}:${g.canTrade}:${mode}:${g.used && g.used.kind}:${pk}:${ak}:${g.event ? g.event.key + "/" + g.event.done : ""}`;
       if (sk !== statusKey) {
         statusKey = sk;
         sent = false;
@@ -529,8 +563,11 @@
         const sh = document.getElementById("bgSheet");
         if (sh) {
           const h = sheetHtml(g);
-          sh.className = h ? "bg-sheet pb-safe" : "";
-          sh.innerHTML = h;
+          const kind = shk.split(":")[0] + (g.attackMe ? "atk" : "") + (g.prophecy ? "pr" : "");
+          if (kind !== sheetKind) { sheetKind = kind; sheetMin = false; } // 換了一種面板就重新展開
+          sh.className = h ? `bg-sheet pb-safe${sheetMin ? " min" : ""}` : "";
+          sh.innerHTML = h ? `<button type="button" class="bg-grab" data-bg="sheetToggle" aria-label="${esc(t("bingo.sh.toggle"))}"><i></i></button>${h}` : "";
+          if (h) bindSheetDrag(sh);
         }
       }
       ctx.setDue(document.getElementById("shCd"), g);
@@ -570,6 +607,28 @@
     ctx.send("swap", { a, b });
     fx.vibrate(20);
   }
+  // 底部面板：把手往下拉收起、往上拉展開（點一下也可以切換）
+  function setSheetMin(on) {
+    sheetMin = on;
+    const sh = document.getElementById("bgSheet");
+    if (sh) sh.classList.toggle("min", on);
+  }
+  function bindSheetDrag(sh) {
+    const grab = sh.querySelector(".bg-grab");
+    if (!grab) return;
+    let y0 = null;
+    grab.addEventListener("pointerdown", (e) => { y0 = e.clientY; grab.setPointerCapture(e.pointerId); });
+    grab.addEventListener("pointerup", (e) => {
+      if (y0 === null) return;
+      const dy = e.clientY - y0;
+      y0 = null;
+      if (dy > 30) setSheetMin(true);
+      else if (dy < -30) setSheetMin(false);
+      else return; // 沒拖動：交給 click（data-bg="sheetToggle"）
+      grab.dataset.dragged = "1";
+    });
+  }
+
   function bindDrag(ctx) {
     const el = document.getElementById("bgBoard");
     if (!el || el.dataset.mode !== "deal") return;
@@ -697,6 +756,11 @@
       return true;
     }
 
+    const zm = e.target.closest("[data-zoom]");
+    if (zm && !zm.classList.contains("noimg")) {
+      openZoom(zm.dataset.zoom);
+      return true;
+    }
     const b = e.target.closest("[data-bg]");
     if (b) {
       const a = b.dataset.bg;
@@ -709,6 +773,11 @@
       else if (a === "draw") {
         b.disabled = true;
         ctx.send("draw");
+      } else if (a === "sheetToggle") {
+        if (b.dataset.dragged) delete b.dataset.dragged; // 剛剛是拖的，已經處理過
+        else setSheetMin(!sheetMin);
+      } else if (a === "trade" && g.canTrade) {
+        sendOnce(ctx, "trade", {});
       } else if (a === "use" && g.canUse && g.hand) {
         // 外卡、指定數字要先選位置／號碼；預言、連抽直接用
         if (g.targets) {
