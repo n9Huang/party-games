@@ -516,3 +516,19 @@
 }
 .ball.deal-in { animation: dealIn .7s cubic-bezier(.3, .7, .3, 1) both; }
 @media (prefers-reduced-motion: reduce) { .bg-fcard.deal-in, .ball.deal-in { animation: none; } }
+
+/* ---- 牌名疊在牌圖下方空格（12-06）：圖下方約 72%–90% 是留給名字的空白 ---- */
+.bg-art.named { position: relative; }
+.bg-art-nm {
+  position: absolute; left: 14%; right: 14%; top: 72%; bottom: 10%;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-style: normal; font-weight: 900; line-height: 1.1; color: var(--card-ink);
+  font-size: 1rem; letter-spacing: .04em; pointer-events: none;
+}
+/* 字級＝牌寬的 11%（牌寬＝高 × 5/7） */
+.bg-fcard .ic .bg-art-nm { font-size: min(13px, 1.9vh); }
+.bg-used-ic .bg-art-nm { font-size: 3.5vh; }
+.bg-zoom .bg-art-nm { font-size: calc(min(80vw, 56vh) * .11); }
+.bg-art.noimg .bg-art-nm { display: none; }
+.bg-zoom .bg-art.named { display: block; width: min(80vw, 56vh); }
+.bg-zoom .bg-art.named img { width: 100%; height: auto; }

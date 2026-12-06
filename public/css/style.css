@@ -59,6 +59,7 @@
   --silver: #a7a9b8;
   --bronze: #cf8a4a;
   --note-bg: #fff8d6;
+  --card-ink: #5b3a17;          /* 牌面圖上疊的牌名（牌圖是固定的米白＋金框，深淺色都一樣） */
   /* 形狀：硬陰影三級（只往下、不模糊）、圓角 */
   --pop-1: 0 3px 0 0 var(--ink);
   --pop-2: 0 6px 0 0 var(--ink);
@@ -109,6 +110,7 @@
   --opt-c: #00a575;
   --opt-d: #a066ff;
   --note-bg: #2d3449;
+  --card-ink: #5b3a17;
   color-scheme: dark;
 }
 

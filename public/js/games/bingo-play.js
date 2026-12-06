@@ -11,10 +11,11 @@
   // 牌面：有圖用圖、沒圖或載入失敗用 emoji（M4-1）
   // 點牌圖可以放大看（記住每種牌的名稱、說明）
   const seen = {};
-  const art = (c) => {
+  // named：牌名疊在牌圖下方的空格（圖夠大的地方才用；小卡、圖示不用）
+  const art = (c, named = false) => {
     if (!c.img) return c.icon;
     seen[c.kind] = c;
-    return `<span class="bg-art" data-zoom="${esc(c.kind)}"><img src="${esc(c.img)}" alt="" onerror="this.parentNode.classList.add('noimg')"><i>${c.icon}</i></span>`;
+    return `<span class="bg-art${named ? " named" : ""}" data-zoom="${esc(c.kind)}"><img src="${esc(c.img)}" alt="" onerror="this.parentNode.classList.add('noimg')">${named ? `<em class="bg-art-nm">${esc(cName(c))}</em>` : ""}<i>${c.icon}</i></span>`;
   };
   function openZoom(kind) {
     const c = seen[kind];
@@ -23,7 +24,7 @@
     const z = document.createElement("div");
     z.className = "bg-zoom pt-safe pb-safe";
     z.id = "bgZoom";
-    z.innerHTML = `<img src="${esc(c.img)}" alt=""><b>${esc(cName(c))}</b><p>${esc(cDesc(c))}</p><small>${t("bingo.zoomClose")}</small>`;
+    z.innerHTML = `<span class="bg-art named"><img src="${esc(c.img)}" alt=""><em class="bg-art-nm">${esc(cName(c))}</em></span><p>${esc(cDesc(c))}</p><small>${t("bingo.zoomClose")}</small>`;
     // 點任何地方關閉；攔住點擊，不讓底下的盤面、按鈕收到
     z.addEventListener("click", (e) => { e.stopPropagation(); closeZoom(); });
     document.body.appendChild(z);
@@ -180,7 +181,7 @@
 
   const cardChip = (c) => `<span class="bg-card-ic">${art(c)}</span><b>${esc(cName(c))}</b>`;
   function cardBig(c, extra = "", tag = "") {
-    return `<div class="bg-fcard ${extra}">${tag ? `<span class="tag">${tag}</span>` : ""}<div class="ic">${art(c)}</div><div class="nm">${esc(cName(c))}</div><div class="ds">${esc(cDesc(c))}</div></div>`;
+    return `<div class="bg-fcard ${extra}">${tag ? `<span class="tag">${tag}</span>` : ""}<div class="ic">${art(c, true)}</div>${c.img ? "" : `<div class="nm">${esc(cName(c))}</div>`}<div class="ds">${esc(cDesc(c))}</div></div>`;
   }
 
   function handHtml(g) {

@@ -7,8 +7,9 @@
   const cDesc = (c) => tOr(`bingo.card.${c.kind}.desc`, c.desc);
   const pName = (p) => (p.left ? t("common.leftPlayer") : p.name);
   // 牌面：有圖用圖、沒圖或載入失敗用 emoji（M4-1）
-  const art = (c) =>
-    c.img ? `<span class="bg-art"><img src="${esc(c.img)}" alt="" onerror="this.parentNode.classList.add('noimg')"><i>${c.icon}</i></span>` : c.icon;
+  // named：牌名疊在牌圖下方的空格（大張才用）
+  const art = (c, named = false) =>
+    c.img ? `<span class="bg-art${named ? " named" : ""}"><img src="${esc(c.img)}" alt="" onerror="this.parentNode.classList.add('noimg')">${named ? `<em class="bg-art-nm">${esc(cName(c))}</em>` : ""}<i>${c.icon}</i></span>` : c.icon;
   // 全場事件（M4-2）：名稱、說明、圖示（key 要寫死，i18n 檢查才抓得到）
   const EV = {
     swapHands: () => ({ ic: "🔄", name: t("bingo.ev.swapHands.name"), desc: t("bingo.ev.swapHands.desc") }),
@@ -298,9 +299,9 @@
         <div class="muted lb bg-dots">${t("bingo.actionPhase")}<i>.</i><i>.</i><i>.</i></div></div>`;
     }
     if (g.step === "used" && g.used) {
-      return `<div class="bg-turn-who"><div class="bg-used-ic pop">${art(g.used)}</div>
+      return `<div class="bg-turn-who"><div class="bg-used-ic pop">${art(g.used, true)}</div>
         <div class="bg-by"><span class="avatar">${esc(g.used.by.avatar)}</span>${t("bingo.scr.usedBy", { name: esc(pName(g.used.by)) })}</div>
-        <div class="nm">${esc(cName(g.used))}</div><div class="muted lb">${esc(cDesc(g.used))}</div></div>`;
+        ${g.used.img ? "" : `<div class="nm">${esc(cName(g.used))}</div>`}<div class="muted lb">${esc(cDesc(g.used))}</div></div>`;
     }
     if (g.step === "forfeit" && cur) {
       return `<div class="bg-turn-who"><span class="avatar big">${esc(cur.avatar)}</span><div class="nm">${esc(pName(cur))}</div>
