@@ -23,7 +23,8 @@
 - `npm run sim:bingo`：賓果模擬
 
 ## 部署
-- 目標：Render（`render.yaml`，Blueprint；免費方案閒置 15 分鐘會休眠，喚醒約 30–60 秒）
+- 目標：Render（`render.yaml`，Blueprint）→ https://party-games-zmfm.onrender.com；GitHub `n9Huang/party-games`（私人），push master 就自動部署
+- 方案：免費方案，閒置 15 分鐘會休眠，喚醒約 30–60 秒；重新部署或休眠後房間會清空
 - 健康檢查：`/healthz`
 - 版本號：`package.json` 的 `appVersion`（格式照共用規範 `Zm.dd-#`）；本案**沒有 sw.js**，共用規範那條不適用
 - 部署前：`npm test` 全過 → 更新 appVersion → commit → push → 部署後 `curl -I` 抽查
