@@ -29,6 +29,8 @@
     dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, "data"); dv.setUint32(40, n, true); b.fill(128, 44);
     return "data:audio/wav;base64," + btoa(String.fromCharCode(...b));
   };
+  // Azure 音檔播放倍數（12-07：中文曉曉 HD 不能用 Azure 調語速，改在播放時放慢 0.9 倍，音調不變；英文照原速）
+  const AZURE_PLAYBACK = { zh: 0.9, en: 1 };
   const speech = {
     voice: null,
     lang: PG.i18n.info(PG.lang).speech,
@@ -125,8 +127,11 @@
         a.onended = fin;
         a.onerror = () => { if (alive()) builtin(); };
         a.src = url;
+        const rate = AZURE_PLAYBACK[this.lang.toLowerCase().startsWith("zh") ? "zh" : "en"] || 1;
+        a.preservesPitch = a.webkitPreservesPitch = true;
+        a.defaultPlaybackRate = a.playbackRate = rate;
         // 保險：音檔卡住也不要讓遊戲停在這裡
-        timer = setTimeout(fin, 4000 + text.length * 400);
+        timer = setTimeout(fin, (4000 + text.length * 400) / rate);
         const p = a.play();
         if (p && p.catch) p.catch(() => { clearTimeout(timer); builtin(); });
       };
