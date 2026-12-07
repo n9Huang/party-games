@@ -78,11 +78,11 @@ test("手上沒牌抽到功能牌：保留 → 進手牌＋補抽號碼", (t) =>
   assert.equal(g.s.called.size, called + 1);
 });
 
-test("保留／捨棄 5 秒逾時：保留（決定 #11）", (t) => {
+test("保留／捨棄 10 秒逾時：保留（決定 #11）", (t) => {
   const { g, tick, me } = setup(t);
   me.hand = null;
   drawWith(g, { type: "fn", kind: "wild" });
-  tick(4999);
+  tick(9999);
   assert.equal(g.step, "choose");
   tick(1);
   assert.equal(me.hand, "wild");
@@ -194,7 +194,9 @@ test("手牌衝突：留新牌 → 舊牌進棄牌堆＋補抽；逾時留舊牌
   const me2 = g.s.players.find((p) => p.id === g.turnPid);
   me2.hand = "prophecy";
   drawWith(g, { type: "fn", kind: "double" });
-  tick(5000);
+  tick(9999);
+  assert.equal(g.step, "choose");
+  tick(1);
   assert.equal(me2.hand, "prophecy");
   assert.equal(g.s.deck.discard.at(-1).kind, "double");
   assert.equal(g.step, "reveal");

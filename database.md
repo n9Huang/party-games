@@ -91,7 +91,7 @@
 | `phase` | `deal` 排盤（60 秒）→ `turn` 輪流 → `final` |
 | `step` | `turn` 裡的小步驟：`draw` 等抽牌（15 秒，逾時棄權）／`choose` 選擇中（見 `pending`）／`reveal` 叫號（3.5 秒，多個號碼每個 +0.8 秒）／`action` 行動階段（有可用的牌 15 秒、沒有隨機 3–5 秒）／`used` 用牌演出（外卡 2.5 秒、預言 5 秒）／`forfeit` 棄權（2 秒）／`attack` 攻擊進行中（見 `attack`）／`event` 全場事件（輪盤 3 秒 → 套用、停留 3 秒 → 補抽 1 個號碼）／`empty` 75 個號碼叫完 |
 | `event` | 全場事件 `{ key, by, done }`；key：`swapHands` 交換手牌／`shuffleAll` 全員打亂／`reshuffleDeck` 牌堆重洗（`cards.EVENTS`、`applyEvent`）；`done`＝輪盤停了、已套用。防禦牌擋不了 |
-| `pending` | 輪到的人要做的選擇：`{ type, card, old, nums, k, after }`；type：`keep` 保留／捨棄（5 秒，逾時保留；捨棄＝牌進棄牌堆＋補抽 1 個號碼）、`conflict` 手牌衝突（5 秒，逾時留舊牌；丟掉的那張進棄牌堆＋補抽）、`pick3` 三選一（8 秒，逾時隨機；**只有行動階段送 `trade` 丟手牌才會發動**，12-06 規則 B）、`tycoon` 大富豪 5 選 3（10 秒，逾時隨機）；`after`：叫號後接 `action` 或 `next`（連抽抽完直接換人） |
+| `pending` | 輪到的人要做的選擇：`{ type, card, old, nums, k, after }`；type：`keep` 保留／捨棄（10 秒，逾時保留；捨棄＝牌進棄牌堆＋補抽 1 個號碼）、`conflict` 手牌衝突（10 秒，逾時留舊牌；丟掉的那張進棄牌堆＋補抽）、`pick3` 三選一（8 秒，逾時隨機；**只有行動階段送 `trade` 丟手牌才會發動**，12-06 規則 B）、`tycoon` 大富豪 5 選 3（10 秒，逾時隨機）；`after`：叫號後接 `action` 或 `next`（連抽抽完直接換人） |
 | `fnNote` / `used` / `prophecy` | 公開「抽到一張功能牌」`{ tycoon }`（不說哪張）或「丟手牌換三選一」`{ trade: true }`（任何牌都可以丟，12-06 規則 B）／公開「誰用了什麼牌」`{ kind, by, n, trade }`（外卡不說位置）／預言結果，只給本人 |
 | `attack` | 攻擊進行中（`attack.js`）：`{ kind, by, target, self, step, choice, defense, result, picks, placeLeft, cells }`。`step`：`respond` 回應（5 秒；被攻擊者斷線／暫離 1.5 秒；不能提早結束）→ `pick` 挑格（偷取 15 秒、反制偷兩格 10 秒，逾時隨機）→ `place` 放章（每個 10 秒，逾時隨機）／`peek` 透視（5 秒）→ `result` 結果（3 秒）。`result`：`blocked`／`countered`／`hit`／`miss`（沒格子可偷）／`gone`（有人離開） |
 | `lastCalls` | 這一次叫的號碼（大富豪一次 4 個） |
