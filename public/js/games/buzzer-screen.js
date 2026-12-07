@@ -138,7 +138,7 @@
 
   function speak(g, ctx) {
     if (!ctx.state.room.voice || g.phase !== "answering" || !g.current) return;
-    if (ctx.firstTime(`bz:say:${g.round}:${g.current.id}`)) ctx.speech.speak(t("buzzer.say.got", { name: pName(g.current) }));
+    if (ctx.firstTime(`bz:say:${g.round}:${g.current.id}`)) ctx.speech.speak(t("buzzer.say.got", { name: pName(g.current) }), undefined, "excited");
   }
 
   // 主持列不放「下一步」：開始、判對錯都在主舞台的大按鈕

@@ -16,7 +16,8 @@
 
   // ---------- 語音唸題 ----------
   // 先用伺服器的 Azure 語音（好聽），沒設金鑰／太慢／失敗就改用瀏覽器內建語音。
-  // speak(text, done)：唸完才呼叫 done；被下一句打斷時也會呼叫（跟以前一樣，賓果靠這個接下一句）
+  // speak(text, done, mood)：唸完才呼叫 done；被下一句打斷時也會呼叫（跟以前一樣，賓果靠這個接下一句）
+  // mood："excited"（公布答案、恭喜、攻擊…）或不給 = 一般語氣（唸題目、叫號）；只影響 Azure 語音
   // iPad 加強版的 voiceURI 像 com.apple.voice.enhanced.zh-TW.Meijia；Edge／Chrome 名稱會有 Natural／Online
   const HQ_VOICE = /enhanced|premium|natural|neural|online|siri/i;
   const silentWav = () => {
@@ -34,7 +35,7 @@
     supported: "speechSynthesis" in window,
     azure: false, // /api/info 說伺服器有金鑰才會打開
     audio: typeof Audio === "function" ? new Audio() : null,
-    clips: new Map(), // text -> blob URL（這一場唸過的句子，最多 80 句）
+    clips: new Map(), // mood|text -> blob URL（這一場唸過的句子，最多 80 句）
     job: null,
     init() {
       if (!this.supported) return;
@@ -81,7 +82,8 @@
         j.cancel();
       }
     },
-    speak(text, done) {
+    speak(text, done, mood) {
+      mood = mood === "excited" ? "excited" : "calm";
       this.stop();
       let finished = false;
       let timer = null;
@@ -130,15 +132,16 @@
       };
 
       if (!this.azure || !this.audio || !window.fetch) return builtin();
-      const cached = this.clips.get(text);
+      const clipKey = mood + "|" + text;
+      const cached = this.clips.get(clipKey);
       if (cached) return play(cached);
 
       job.ctrl = new AbortController();
-      const slow = setTimeout(() => job.ctrl.abort(), 2500);
+      const slow = setTimeout(() => job.ctrl.abort(), 4000);
       fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, lang: this.lang }),
+        body: JSON.stringify({ text, lang: this.lang, mood }),
         signal: job.ctrl.signal,
       })
         .then((r) => {
@@ -148,7 +151,7 @@
         })
         .then((blob) => {
           const url = URL.createObjectURL(blob);
-          this.clips.set(text, url);
+          this.clips.set(clipKey, url);
           if (this.clips.size > 80) {
             const [k, old] = this.clips.entries().next().value;
             this.clips.delete(k);
@@ -863,10 +866,10 @@
       speech.speak(g.question.lead, () => emit("screen:cmd", { cmd: "game", payload: { type: "readDone", data: { q } } }));
     } else if (g.phase === "reveal" && g.question) {
       spokenKey = key;
-      speech.speak(t("quiz.sayAnswer", { a: g.question.options[g.question.correct] }));
+      speech.speak(t("quiz.sayAnswer", { a: g.question.options[g.question.correct] }), undefined, "excited");
     } else if (g.phase === "final" && g.leaderboard && g.leaderboard[0]) {
       spokenKey = key;
-      speech.speak(t("quiz.sayWinner", { name: g.leaderboard[0].name }));
+      speech.speak(t("quiz.sayWinner", { name: g.leaderboard[0].name }), undefined, "excited");
     }
   }
 

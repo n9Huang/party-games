@@ -252,8 +252,8 @@
 
   function speak(g, ctx) {
     if (!ctx.state.room.voice) return;
-    if (g.phase === "reveal" && ctx.firstTime("dr:say:" + g.round)) ctx.speech.speak(t("draw.say.answer", { a: L(g.options[g.answer]) }));
-    else if (g.phase === "select" && ctx.firstTime("dr:say:sel:" + g.round)) ctx.speech.speak(t("draw.say.select"));
+    if (g.phase === "reveal" && ctx.firstTime("dr:say:" + g.round)) ctx.speech.speak(t("draw.say.answer", { a: L(g.options[g.answer]) }), undefined, "excited");
+    else if (g.phase === "select" && ctx.firstTime("dr:say:sel:" + g.round)) ctx.speech.speak(t("draw.say.select"), undefined, "excited");
   }
 
   function nextLabel(g) {

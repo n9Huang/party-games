@@ -1,4 +1,5 @@
-// 大螢幕語音（Azure Neural TTS）代理：POST /api/tts {text, lang} → audio/mpeg
+// 大螢幕語音（Azure Neural TTS）代理：POST /api/tts {text, lang, mood} → audio/mpeg
+// - mood："excited"（興奮）或 "calm"（一般，預設）；每個語言有首選、備用兩個聲音，首選失敗自動改備用
 // - 金鑰只放環境變數 AZURE_SPEECH_KEY / AZURE_SPEECH_REGION，沒設就回 503（前端改用內建語音）
 // - 快取只放記憶體（最近 MAX_CACHE 句），不寫檔；Render 休眠或重新部署就清空
 // - 防濫用：每句字數上限、每個 IP 每分鐘次數上限、每月字數上限（記憶體計數，重開會歸零；
@@ -12,14 +13,22 @@ const MAX_CHARS = 200; // 每句字數上限
 const MAX_CACHE = 300; // 記憶體快取句數
 const PER_IP_PER_MIN = 30; // 每個 IP 每分鐘最多幾次「沒命中快取」的請求
 const MONTHLY_CHARS = 400000; // F0 每月 50 萬字，留 10 萬字緩衝
-const TIMEOUT_MS = 8000;
-const RATE = "+10%"; // 語速稍快
+const TIMEOUT_MS = 3000; // 前端最多等 4 秒，首選逾時還有機會改備用
+const PRIMARY_DOWN_MS = 10 * 60 * 1000; // 首選失敗後，這段時間直接用備用
 
-// 只允許這兩個聲音（12-07 決定：中文曉臻、英文 Jenny）
+// 12-07 決定：首選 曉曉 HD Flash／Isla MAI（使用者在 Azure 試聽選的，都只開放部分區域，目前用 southeastasia）
+// 備用 曉臻／Jenny（+10% 語速）。rate：null = 不支援 prosody；styles：支援 express-as 情緒
 const VOICES = {
-  zh: { lang: "zh-TW", name: "zh-TW-HsiaoChenNeural" },
-  en: { lang: "en-US", name: "en-US-JennyNeural" },
+  zh: [
+    { lang: "zh-CN", name: "zh-CN-Xiaoxiao2:DragonHDFlashLatestNeural", rate: null, styles: true },
+    { lang: "zh-TW", name: "zh-TW-HsiaoChenNeural", rate: "+10%", styles: false },
+  ],
+  en: [
+    { lang: "en-AU", name: "en-AU-Isla:MAI-Voice-2.1-Flash", rate: null, styles: true },
+    { lang: "en-US", name: "en-US-JennyNeural", rate: "+10%", styles: true },
+  ],
 };
+const primaryDownUntil = { zh: 0, en: 0 };
 
 const enabled = () => !!(KEY && REGION);
 
@@ -29,15 +38,19 @@ const ipHits = new Map(); // ip -> { min, n }
 let month = "";
 let monthChars = 0;
 
-function pickVoice(lang) {
-  return String(lang || "").toLowerCase().startsWith("en") ? VOICES.en : VOICES.zh;
-}
+const langKey = (lang) => (String(lang || "").toLowerCase().startsWith("en") ? "en" : "zh");
 
 const xmlEsc = (s) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]));
 
-function ssml(text, v) {
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${v.lang}"><voice name="${v.name}"><prosody rate="${RATE}">${xmlEsc(text)}</prosody></voice></speak>`;
+function ssml(text, v, mood) {
+  let inner = xmlEsc(text);
+  if (v.rate) inner = `<prosody rate="${v.rate}">${inner}</prosody>`;
+  if (mood === "excited" && v.styles) inner = `<mstts:express-as style="excited">${inner}</mstts:express-as>`;
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="${v.lang}"><voice name="${v.name}">${inner}</voice></speak>`;
 }
+
+// 快取的鍵包含聲音、語速、語氣：換任何一個都不會拿到舊音檔
+const keyOf = (v, mood, text) => `${v.name}|${v.rate || ""}|${mood}|${text}`;
 
 function cacheGet(k) {
   const b = cache.get(k);
@@ -72,7 +85,7 @@ function monthOk(n) {
   return monthChars + n <= MONTHLY_CHARS;
 }
 
-async function synth(text, v) {
+async function synth(text, v, mood) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
@@ -84,7 +97,7 @@ async function synth(text, v) {
         "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
         "User-Agent": "party-games",
       },
-      body: ssml(text, v),
+      body: ssml(text, v, mood),
       signal: ctrl.signal,
     });
     if (!r.ok) {
@@ -98,38 +111,52 @@ async function synth(text, v) {
   }
 }
 
+// 同一句同時被要求只打一次 Azure；成功才進快取
+function getOrSynth(v, mood, text) {
+  const k = keyOf(v, mood, text);
+  const hit = cacheGet(k);
+  if (hit) return Promise.resolve(hit);
+  if (!inflight.has(k)) {
+    monthChars += text.length;
+    const p = synth(text, v, mood)
+      .then((b) => {
+        cachePut(k, b);
+        return b;
+      })
+      .finally(() => inflight.delete(k));
+    inflight.set(k, p);
+  }
+  return inflight.get(k);
+}
+
 function createTtsRouter() {
   const router = express.Router();
   router.post("/api/tts", express.json({ limit: "4kb" }), async (req, res) => {
     if (!enabled()) return res.status(503).json({ error: "tts-off" });
     const text = String((req.body && req.body.text) || "").replace(/\s+/g, " ").trim();
     if (!text || text.length > MAX_CHARS) return res.status(400).json({ error: "bad-text" });
-    const v = pickVoice(req.body.lang);
-    // 快取的鍵包含聲音和語速：之後改語速不會拿到舊音檔
-    const k = `${v.name}|${RATE}|${text}`;
+    const lk = langKey(req.body.lang);
+    const mood = req.body.mood === "excited" ? "excited" : "calm";
+    const [primary, backup] = VOICES[lk];
+    const order = Date.now() < primaryDownUntil[lk] ? [backup] : [primary, backup];
+    const send = (b, v, tag) => res.type("audio/mpeg").set("X-TTS-Cache", tag).set("X-TTS-Voice", v.name).send(b);
 
-    const hit = cacheGet(k);
-    if (hit) return res.type("audio/mpeg").set("X-TTS-Cache", "hit").send(hit);
+    const hit = cacheGet(keyOf(order[0], mood, text));
+    if (hit) return send(hit, order[0], "hit");
 
-    if (!inflight.has(k)) {
+    if (!inflight.has(keyOf(order[0], mood, text))) {
       if (!allowIp(req.ip || "?")) return res.status(429).json({ error: "rate" });
       if (!monthOk(text.length)) return res.status(429).json({ error: "monthly" });
-      monthChars += text.length;
-      const p = synth(text, v)
-        .then((b) => {
-          cachePut(k, b);
-          return b;
-        })
-        .finally(() => inflight.delete(k));
-      inflight.set(k, p);
     }
-    try {
-      const b = await inflight.get(k);
-      res.type("audio/mpeg").set("X-TTS-Cache", "miss").send(b);
-    } catch (e) {
-      console.warn("[tts] failed:", e.message);
-      res.status(502).json({ error: "upstream" });
+    for (const v of order) {
+      try {
+        return send(await getOrSynth(v, mood, text), v, "miss");
+      } catch (e) {
+        console.warn(`[tts] ${v.name} failed:`, e.message);
+        if (v === primary) primaryDownUntil[lk] = Date.now() + PRIMARY_DOWN_MS;
+      }
     }
+    res.status(502).json({ error: "upstream" });
   });
   // JSON 格式錯誤：回簡單的 400，不要把錯誤細節吐給瀏覽器
   router.use("/api/tts", (err, req, res, next) => res.status(400).json({ error: "bad-json" }));

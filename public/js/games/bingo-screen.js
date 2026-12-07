@@ -400,7 +400,7 @@
         box.appendChild(el);
         fx.confetti(null, 40);
         ctx.later(() => el.remove(), 4000);
-        if (ctx.state.room.voice) ctx.speech.speak(t("bingo.say.rank", { name: pName(lw), n: lw.rank }));
+        if (ctx.state.room.voice) ctx.speech.speak(t("bingo.say.rank", { name: pName(lw), n: lw.rank }), undefined, "excited");
       }
     }
 
@@ -472,12 +472,13 @@
     listenSeen = n;
     if (!ctx.state.room.voice) return;
     let said = false;
-    const say = (text) => {
+    // mood：叫號、使用卡、全場事件用一般語氣；攻擊、聽牌、賓果用興奮
+    const say = (text, mood) => {
       said = true;
-      ctx.speech.speak(text, up ? () => ctx.speech.speak(t("bingo.say.listening")) : undefined);
+      ctx.speech.speak(text, up ? () => ctx.speech.speak(t("bingo.say.listening"), undefined, "excited") : undefined, mood);
     };
     speakMain(g, ctx, say);
-    if (up && !said) ctx.speech.speak(t("bingo.say.listening"));
+    if (up && !said) ctx.speech.speak(t("bingo.say.listening"), undefined, "excited");
   }
   function speakMain(g, ctx, say) {
     if (g.phase === "turn" && g.step === "reveal" && g.lastCall) {
@@ -496,8 +497,8 @@
       const k = "atk:" + g.round + ":" + a.by.id + ":" + a.step;
       if (spoken === k) return;
       spoken = k;
-      if (a.step === "respond") say(t("bingo.say.attack", { a: pName(a.by), b: pName(a.target), card: cName(a.card) }));
-      else say(attackResultText(a).replace(/<[^>]+>/g, ""));
+      if (a.step === "respond") say(t("bingo.say.attack", { a: pName(a.by), b: pName(a.target), card: cName(a.card) }), "excited");
+      else say(attackResultText(a).replace(/<[^>]+>/g, ""), "excited");
     } else if (g.phase === "turn" && g.step === "event" && g.event && g.event.done) {
       const k = "ev:" + g.round + ":" + g.event.by.id;
       if (spoken === k) return;
@@ -507,7 +508,7 @@
       const k = "win:" + g.winner.id;
       if (spoken === k) return;
       spoken = k;
-      say(t("bingo.say.win", { name: pName(g.winner) }));
+      say(t("bingo.say.win", { name: pName(g.winner) }), "excited");
     }
   }
 
