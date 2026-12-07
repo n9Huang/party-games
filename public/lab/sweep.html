@@ -56,7 +56,7 @@ button.main{background:var(--red);flex:1}
     <button class="main" id="go">投壺</button>
     <button id="gear">設定</button>
     <div id="set">
-      靈敏度 <input type="range" id="sens" min="0.4" max="3" step="0.1" value="1"> <span id="sv">1.0</span>
+      靈敏度 <input type="range" id="sens" min="0.2" max="3" step="0.1" value="1"> <span id="sv">1.0</span>
       <button id="flip">左右反了</button>
       <button id="lim">3 秒限制：開</button>
       <button id="recal">重新校正</button>
@@ -104,6 +104,7 @@ $("sens").value = sens; $("sv").textContent = (+sens).toFixed(1);
 
 // ---- 感應器 ----
 const G = { x: 0, y: 0, z: 0 };
+let peak = 0, peakT = 0;
 let I = 0, tilt = 0, got = false, lastT = 0, mode = "none";
 let touch = { on: false, dir: 0 };
 function onMotion(e) {
@@ -123,7 +124,7 @@ const tiltDeg = () => (inv || 1) * tilt;
 function input() {
   if (touch.on) return { power: 1, dir: touch.dir };
   if (mode !== "sensor") return { power: 0, dir: 0 };
-  const power = Math.max(0, Math.min(1, (I * sens - 1.5) / 8));
+  const power = Math.max(0, Math.min(1, (I * sens - 3) / 15)); // 抖動 3 以下不算，18 才全力（12-08 第一次真機回饋：太強）
   const t = tiltDeg(), a = Math.abs(t);
   const dir = a < DEAD ? 0 : Math.sign(t) * Math.min(1, (a - DEAD) / 20);
   return { power, dir };
@@ -206,7 +207,9 @@ function step(dt) {
   $("arrow").style.color = shown.power > 0.12 ? "var(--ok)" : "var(--ink)";
   $("cool").style.display = cool > 0 ? "grid" : "none";
   if (cool > 0) $("cool").textContent = "冷卻 " + cool.toFixed(1) + " 秒\n（正式遊戲換隊友接力）";
-  $("dbg").textContent = "抖動 " + I.toFixed(1) + "　傾斜 " + tiltDeg().toFixed(0) + "°　方向 " + inp.dir.toFixed(2) + (state === "slide" ? "　速度 " + st.vy.toFixed(2) + " m/s" : "");
+  const now = performance.now();
+  if (I > peak || now - peakT > 2000) { peak = I; peakT = now; }
+  $("dbg").textContent = "抖動 " + I.toFixed(1) + "（2 秒內最大 " + peak.toFixed(1) + "）　傾斜 " + tiltDeg().toFixed(0) + "°　方向 " + inp.dir.toFixed(2) + (state === "slide" ? "　速度 " + st.vy.toFixed(2) + " m/s" : "");
   return eff;
 }
 function finish() {
