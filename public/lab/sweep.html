@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>擦冰測試（派對冰壺 M0）</title>
+<style>
+/* 派對冰壺 M0 擦冰測試頁：獨立實驗頁，不屬於正式遊戲，不走 i18n */
+:root{--bg:#0b1d33;--ink:#f2f7ff;--dim:#9db4d0;--ice:#eaf4fb;--red:#e23b4a;--blue:#2d7fd3;--ok:#3ccf8e;--warn:#ffb340}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#top{padding:10px 14px 6px;display:flex;align-items:center;gap:10px}
+#msg{flex:1;font-weight:700;font-size:17px}
+#mode{font-size:12px;color:var(--dim);border:1px solid #2b4566;border-radius:99px;padding:2px 8px}
+#stage{position:relative;flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:10px;align-items:flex-end;pointer-events:none}
+#arrow{width:84px;height:84px;border-radius:20px;background:rgba(11,29,51,.82);display:grid;place-items:center;font-size:52px;font-weight:900;transition:transform .12s}
+#bars{flex:1;min-width:0;background:rgba(11,29,51,.82);border-radius:14px;padding:8px 10px;font-size:13px}
+.bar{height:12px;border-radius:6px;background:#22395a;overflow:hidden;margin:3px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:6px}
+#cool{position:absolute;inset:0;display:none;place-items:center;background:rgba(226,59,74,.35);font-size:30px;font-weight:900;text-align:center;pointer-events:none;white-space:pre-line}
+#bottom{padding:8px 12px 10px;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;min-height:46px;border:0;border-radius:12px;padding:0 16px;background:#2b4566;color:var(--ink)}
+button.main{background:var(--red);flex:1}
+#dbg{width:100%;font:12px ui-monospace,Menlo,monospace;color:var(--dim)}
+#set{width:100%;display:none;gap:10px;flex-wrap:wrap;font-size:14px;align-items:center}
+#set.on{display:flex}
+#set input[type=range]{flex:1;min-width:140px}
+.sheet{position:absolute;inset:0;background:rgba(5,14,26,.94);display:none;overflow:auto;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+.sheet.on{display:block}
+.sheet h1{font-size:26px;margin:0 0 12px}
+.sheet li{margin:6px 0}
+.sheet .big{font-size:64px;text-align:center;margin:20px 0}
+.sheet button{width:100%;margin-top:14px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><div id="msg">擦冰測試</div><div id="mode">—</div></div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="cool"></div>
+    <div id="hud">
+      <div id="arrow">·</div>
+      <div id="bars">
+        擦冰強度 <span id="pv">0</span>
+        <div class="bar"><i id="pb"></i></div>
+        連續擦冰 <span id="tv">0.0</span> / 3 秒
+        <div class="bar"><i id="tb"></i></div>
+      </div>
+    </div>
+  </div>
+  <div id="bottom">
+    <button class="main" id="go">投壺</button>
+    <button id="gear">設定</button>
+    <div id="set">
+      靈敏度 <input type="range" id="sens" min="0.4" max="3" step="0.1" value="1"> <span id="sv">1.0</span>
+      <button id="flip">左右反了</button>
+      <button id="lim">3 秒限制：開</button>
+      <button id="recal">重新校正</button>
+    </div>
+    <div id="dbg"></div>
+  </div>
+
+  <div class="sheet on" id="intro">
+    <h1>🥌 擦冰測試</h1>
+    <ol>
+      <li><b>拿法</b>：手機直拿在胸前，螢幕對著自己（像握刷柄）。</li>
+      <li><b>擦冰</b>：手機<b>前後快速抖動</b>，越用力擦得越強 → 冰壺減速變慢、跑更遠。</li>
+      <li><b>方向</b>：整支手機像方向盤<b>往左斜／往右斜</b> → 冰壺往那邊偏。接近直立只減速、不偏轉。</li>
+      <li>不擦的話，冰壺會停在營壘前面一點，要靠擦冰送進中心。</li>
+      <li>連續擦 3 秒會強制冷卻 4 秒（正式遊戲要換隊友接力）。</li>
+      <li>請握緊手機、或掛手腕繩，<b>不要放手</b>。</li>
+    </ol>
+    <button class="main" id="start">開始（允許動作感應）</button>
+    <button id="touch">沒有感應器：改用觸控測試</button>
+  </div>
+
+  <div class="sheet" id="calib">
+    <h1>校正方向</h1>
+    <p>把手機像方向盤一樣<b>往右斜</b>，停一下。</p>
+    <div class="big">↻ →</div>
+    <p id="calv" style="text-align:center;color:var(--dim)"></p>
+  </div>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const store = { get(k, d) { try { const v = localStorage.getItem("sweep." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+                set(k, v) { try { localStorage.setItem("sweep." + k, JSON.stringify(v)); } catch {} } };
+
+// ---- 設定 ----
+const HOUSE_Y = 27, R12 = 1.83, STONE_R = 0.145, SHEET_W = 4.75;
+const banner = new Image(); banner.src = "../img/banner.webp";
+const BANNER_Y = [4.5, 11.5, 18.5]; // 冰下廣告的中心位置（公尺）
+const RINGS =[[0.61, 50], [1.22, 30], [R12, 15]]; // 分環（暫定）
+const LIMIT = 3, COOL = 4, DEAD = 15;           // 秒、秒、度
+let sens = store.get("sens", 1), inv = store.get("inv", 0), useLimit = true;
+$("sens").value = sens; $("sv").textContent = (+sens).toFixed(1);
+
+// ---- 感應器 ----
+const G = { x: 0, y: 0, z: 0 };
+let I = 0, tilt = 0, got = false, lastT = 0, mode = "none";
+let touch = { on: false, dir: 0 };
+function onMotion(e) {
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x == null) return;
+  const now = performance.now(), dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0.016;
+  lastT = now;
+  if (!got) { got = true; G.x = g.x; G.y = g.y; G.z = g.z; }
+  const k = 1 - Math.exp(-dt / 0.3);        // 重力低通（傾斜用，抖動時不亂跳）
+  G.x += (g.x - G.x) * k; G.y += (g.y - G.y) * k; G.z += (g.z - G.z) * k;
+  const l = e.acceleration && e.acceleration.x != null ? e.acceleration : { x: g.x - G.x, y: g.y - G.y, z: g.z - G.z };
+  const m = Math.hypot(l.x || 0, l.y || 0, l.z || 0);
+  I += (m - I) * (1 - Math.exp(-dt / 0.15)); // 抖動強度
+  tilt = Math.atan2(G.x, Math.hypot(G.y, G.z)) * 180 / Math.PI;
+}
+const tiltDeg = () => (inv || 1) * tilt;
+function input() {
+  if (touch.on) return { power: 1, dir: touch.dir };
+  if (mode !== "sensor") return { power: 0, dir: 0 };
+  const power = Math.max(0, Math.min(1, (I * sens - 1.5) / 8));
+  const t = tiltDeg(), a = Math.abs(t);
+  const dir = a < DEAD ? 0 : Math.sign(t) * Math.min(1, (a - DEAD) / 20);
+  return { power, dir };
+}
+
+async function startSensor() {
+  try {
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      const r = await DeviceMotionEvent.requestPermission();
+      if (r !== "granted") { alertMsg("沒有允許動作感應，改用觸控模式。"); return useTouch(); }
+    }
+  } catch (err) { alertMsg("要求權限失敗：" + err.message); return useTouch(); }
+  window.addEventListener("devicemotion", onMotion);
+  wake();
+  setTimeout(() => {
+    if (!got) { alertMsg(location.protocol !== "https:" ? "要用 https 網址才拿得到感應器，改用觸控模式。" : "收不到感應器資料，改用觸控模式。"); return useTouch(); }
+    mode = "sensor"; $("mode").textContent = "感應器";
+    $("intro").classList.remove("on");
+    if (!inv) calibrate(); else ready();
+  }, 900);
+}
+function useTouch() {
+  mode = "touch"; $("mode").textContent = "觸控";
+  $("intro").classList.remove("on"); ready();
+  setMsg("觸控模式：按住左／中／右擦冰");
+}
+function alertMsg(s) { setMsg(s); }
+function calibrate() {
+  $("calib").classList.add("on"); let hold = 0;
+  const tick = () => {
+    $("calv").textContent = "目前傾斜 " + tilt.toFixed(0) + "°";
+    if (Math.abs(tilt) > 25) hold += 16; else hold = 0;
+    if (hold > 450) { inv = tilt > 0 ? 1 : -1; store.set("inv", inv); $("calib").classList.remove("on"); ready(); return; }
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+async function wake() { try { await navigator.wakeLock?.request("screen"); } catch {} }
+
+// ---- 冰壺模擬 ----
+let st, state = "ready", cont = 0, idle = 0, cool = 0, last = 0, sweepLog = 0;
+function reset() {
+  const v0 = 5.44 * (0.97 + Math.random() * 0.06);
+  st = { x: (Math.random() - 0.5) * 0.8, y: 0, vx: (Math.random() - 0.5) * 0.12, vy: v0, v0, spin: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.4), rot: 0, out: false };
+  cont = 0; idle = 0; cool = 0; sweepLog = 0;
+}
+function ready() { reset(); state = "ready"; $("go").textContent = "投壺"; setMsg(mode === "touch" ? "觸控模式：按住左／中／右擦冰" : "準備好就按「投壺」，滑行時抖手機擦冰"); }
+function setMsg(s) { $("msg").textContent = s; }
+function throwIt() { reset(); state = "slide"; $("go").textContent = "重來"; setMsg("擦！往左斜／往右斜控制方向"); }
+
+function step(dt) {
+  const inp = input();
+  let eff = 0;
+  if (state === "slide") {
+    if (cool > 0) { cool -= dt; }
+    else {
+      const active = inp.power > 0.12;
+      if (active) { cont += dt; idle = 0; eff = inp.power; sweepLog += dt; } else { idle += dt; if (idle > 0.6) cont = 0; }
+      if (useLimit && cont >= LIMIT) { cool = COOL; cont = 0; eff = 0; }
+    }
+    const A0 = 0.604, a = A0 * (1 - 0.4 * eff);
+    const slow = 1 - st.vy / st.v0;
+    const ax = st.spin * 0.05 * (0.4 + slow) + inp.dir * eff * 0.35;
+    st.vy = Math.max(0, st.vy - a * dt);
+    st.vx += ax * dt; st.vx *= 1 - 0.15 * dt;
+    st.x += st.vx * dt; st.y += st.vy * dt; st.rot += st.spin * dt * 1.2;
+    if (Math.abs(st.x) > SHEET_W / 2 - STONE_R || st.y > HOUSE_Y + R12 + 0.3) { st.out = true; st.vy = 0; }
+    if (st.vy <= 0) finish();
+  }
+  // HUD
+  const shown = state === "slide" && cool <= 0 ? inp : { power: inp.power, dir: inp.dir };
+  $("pv").textContent = Math.round(shown.power * 100);
+  $("pb").style.width = shown.power * 100 + "%";
+  $("pb").style.background = eff > 0 ? "var(--ok)" : "#5d7da3";
+  $("tv").textContent = cont.toFixed(1);
+  $("tb").style.width = Math.min(100, cont / LIMIT * 100) + "%";
+  $("tb").style.background = cont > 2 ? "var(--warn)" : "var(--ok)";
+  $("arrow").textContent = shown.dir < -0.05 ? "←" : shown.dir > 0.05 ? "→" : "↑";
+  $("arrow").style.transform = "rotate(" + (mode === "sensor" ? Math.max(-35, Math.min(35, tiltDeg())) : 0) + "deg)";
+  $("arrow").style.color = shown.power > 0.12 ? "var(--ok)" : "var(--ink)";
+  $("cool").style.display = cool > 0 ? "grid" : "none";
+  if (cool > 0) $("cool").textContent = "冷卻 " + cool.toFixed(1) + " 秒\n（正式遊戲換隊友接力）";
+  $("dbg").textContent = "抖動 " + I.toFixed(1) + "　傾斜 " + tiltDeg().toFixed(0) + "°　方向 " + inp.dir.toFixed(2) + (state === "slide" ? "　速度 " + st.vy.toFixed(2) + " m/s" : "");
+  return eff;
+}
+function finish() {
+  state = "done"; $("go").textContent = "再投一次";
+  const d = Math.hypot(st.x, st.y - HOUSE_Y);
+  const e = d - STONE_R; // 碰到線就算裡面那一圈
+  const pts = st.out ? 0 : RINGS.find(([r]) => e <= r)?.[1] ?? 0;
+  setMsg(st.out ? "出界了！" : st.y < HOUSE_Y - R12 ? "太短了，還差 " + (HOUSE_Y - R12 - st.y).toFixed(1) + " m，再多擦一點" : "距離中心 " + d.toFixed(2) + " m ・ 位置分 " + pts + "（暫定）");
+}
+
+// ---- 畫面 ----
+let W = 0, H = 0, dpr = 1;
+function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
+new ResizeObserver(resize).observe(cv);
+function draw(eff) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#0b1d33"; ctx.fillRect(0, 0, W, H);
+  const s = Math.min(W / 5.4, H / 9), camY = Math.min(st.y, HOUSE_Y - 1.5);
+  const X = (x) => W / 2 + x * s, Y = (y) => H * 0.7 - (y - camY) * s;
+  // 冰面
+  const g = ctx.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, "#d6e7f3"); g.addColorStop(0.5, "#f3f9fd"); g.addColorStop(1, "#d6e7f3");
+  ctx.fillStyle = g; ctx.fillRect(X(-SHEET_W / 2), 0, SHEET_W * s, H);
+  // 冰下的直放 banner（讓人看得出冰壺在動）
+  if (banner.complete && banner.naturalWidth) {
+    const bw = 1.6, bl = bw * banner.naturalWidth / banner.naturalHeight;
+    ctx.save(); ctx.globalAlpha = 0.5;
+    BANNER_Y.forEach((y, i) => {
+      ctx.save(); ctx.translate(X(0), Y(y)); ctx.rotate(i % 2 ? Math.PI / 2 : -Math.PI / 2);
+      ctx.drawImage(banner, -bl / 2 * s, -bw / 2 * s, bl * s, bw * s); ctx.restore();
+    });
+    ctx.restore();
+  }
+  ctx.strokeStyle = "#9bb3c7"; ctx.lineWidth = 2;
+  ctx.strokeRect(X(-SHEET_W / 2), -10, SHEET_W * s, H + 20);
+  // 營壘
+  [[R12, "#2d7fd3"], [1.22, "#f3f9fd"], [0.61, "#e23b4a"], [0.15, "#f3f9fd"]].forEach(([r, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(X(0), Y(HOUSE_Y), r * s, 0, 7); ctx.fill(); });
+  ctx.font = "800 " + Math.max(11, Math.round(0.28 * s)) + "px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  [[1.52, 15, "#fff"], [0.92, 30, "#2d7fd3"], [0.38, 50, "#fff"]].forEach(([r, p, c]) => { ctx.fillStyle = c; ctx.fillText(p, X(-r), Y(HOUSE_Y)); ctx.fillText(p, X(r), Y(HOUSE_Y)); });
+  ctx.textBaseline = "alphabetic";
+  ctx.strokeStyle = "#6f8aa3"; ctx.lineWidth = 1.5;
+  [[HOUSE_Y, "T"], [HOUSE_Y - 6.4, "H"], [HOUSE_Y + R12, "B"]].forEach(([y]) => { ctx.beginPath(); ctx.moveTo(X(-SHEET_W / 2), Y(y)); ctx.lineTo(X(SHEET_W / 2), Y(y)); ctx.stroke(); });
+  ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0), Y(HOUSE_Y + R12)); ctx.stroke();
+  // 擦冰痕跡
+  if (eff > 0) {
+    const inp = input(), side = inp.dir;
+    ctx.strokeStyle = "rgba(60,207,142,.7)"; ctx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) {
+      const yy = st.y + 0.35 + i * 0.18, wob = Math.sin(performance.now() / 50 + i) * 0.12;
+      ctx.beginPath(); ctx.moveTo(X(st.x - 0.25 - side * 0.15 + wob), Y(yy)); ctx.lineTo(X(st.x + 0.25 - side * 0.15 + wob), Y(yy)); ctx.stroke();
+    }
+  }
+  // 冰壺
+  const sx = X(st.x), sy = Y(st.y), r = Math.max(9, STONE_R * s);
+  ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.arc(sx + 2, sy + 3, r, 0, 7); ctx.fill();
+  ctx.fillStyle = "#7a8794"; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
+  ctx.fillStyle = "#e23b4a"; ctx.beginPath(); ctx.arc(sx, sy, r * 0.72, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(st.rot);
+  ctx.fillStyle = "#fff"; ctx.fillRect(-r * 0.12, -r * 0.6, r * 0.24, r * 0.9); ctx.restore();
+  // 距離提示
+  if (state !== "done" && st.y < HOUSE_Y - R12 - 3) {
+    ctx.fillStyle = "#0b1d33"; ctx.font = "700 14px system-ui"; ctx.textAlign = "center";
+    ctx.fillText("營壘還有 " + (HOUSE_Y - st.y).toFixed(0) + " m ↑", W / 2, 22);
+  }
+}
+function loop(t) {
+  const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
+  const eff = step(dt); draw(eff);
+  requestAnimationFrame(loop);
+}
+
+// ---- 事件 ----
+$("start").onclick = startSensor;
+$("touch").onclick = useTouch;
+$("go").onclick = () => (state === "slide" ? ready() : throwIt());
+$("gear").onclick = () => $("set").classList.toggle("on");
+$("sens").oninput = (e) => { sens = +e.target.value; $("sv").textContent = sens.toFixed(1); store.set("sens", sens); };
+$("flip").onclick = () => { inv = -(inv || 1); store.set("inv", inv); };
+$("lim").onclick = () => { useLimit = !useLimit; $("lim").textContent = "3 秒限制：" + (useLimit ? "開" : "關"); cool = 0; };
+$("recal").onclick = () => { if (mode === "sensor") { inv = 0; calibrate(); } };
+const stage = $("stage");
+stage.addEventListener("pointerdown", (e) => { const r = stage.getBoundingClientRect(), f = (e.clientX - r.left) / r.width; touch = { on: true, dir: f < 0.33 ? -1 : f > 0.67 ? 1 : 0 }; });
+addEventListener("pointerup", () => (touch.on = false));
+addEventListener("pointercancel", () => (touch.on = false));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && mode === "sensor") wake(); });
+
+resize(); reset(); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
