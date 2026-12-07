@@ -8,6 +8,7 @@ const QRCode = require("qrcode");
 const { Server } = require("socket.io");
 const { RoomManager } = require("./rooms");
 const { listGames } = require("./games");
+const { createTtsRouter, ttsEnabled } = require("./tts");
 
 // 版本號唯一來源：package.json 的 appVersion（部署前要更新，格式 Zm.dd-#）
 const APP_VERSION = require("../package.json").appVersion;
@@ -22,6 +23,9 @@ const io = new Server(server, {
   pingTimeout: 8000,
 });
 
+// Render 在代理後面：讓 req.ip 是真正的使用者 IP（語音 API 的每 IP 次數限制要用）
+app.set("trust proxy", 1);
+
 app.use(express.static(path.join(__dirname, "..", "public")));
 
 app.get("/healthz", (req, res) => res.send("ok"));
@@ -33,8 +37,12 @@ app.get("/api/info", (req, res) => {
     publicUrl: PUBLIC_URL || null,
     lanUrls: getLanAddresses().map((ip) => `http://${ip}:${PORT}`),
     games: listGames(),
+    tts: ttsEnabled(),
   });
 });
+
+// 大螢幕語音（Azure）；沒設金鑰時回 503，前端改用內建語音
+app.use(createTtsRouter());
 
 app.get("/api/qr.svg", async (req, res) => {
   const text = String(req.query.text || "").slice(0, 500);

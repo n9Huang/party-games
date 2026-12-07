@@ -187,6 +187,16 @@
 | `replaced` | `{ messageKey, message }` 同一個大螢幕／玩家在別的裝置或分頁開啟 |
 | `react` | 只送大螢幕：`{ kind:"emoji", emoji, playerId, avatar }` 或 `{ kind:"poke", playerId, avatar }` |
 
+## 四之一、HTTP API（`server/index.js`、`server/tts.js`）
+
+| 路徑 | 說明 |
+|---|---|
+| `GET /api/info` | `{ version, publicUrl, lanUrls, games, tts }`；`tts` = 伺服器有沒有 Azure 金鑰 |
+| `GET /api/qr.svg?text=` | QR Code |
+| `POST /api/tts` | `{ text, lang }` → `audio/mpeg`。中文 `zh-TW-HsiaoChenNeural`（曉臻）、英文 `en-US-JennyNeural`，語速 +10%。每句 ≤ 200 字；沒金鑰 503；每 IP 每分鐘 30 次或每月 40 萬字到頂 429；Azure 失敗 502。記憶體快取 300 句（鍵含聲音＋語速＋文字），不寫檔 |
+
+環境變數：`AZURE_SPEECH_KEY`、`AZURE_SPEECH_REGION`（Render 後台填，不進 git）
+
 ## 五、瀏覽器 localStorage
 
 | Key | 頁面 | 內容 |

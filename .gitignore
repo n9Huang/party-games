@@ -7,3 +7,7 @@ node_modules/
 
 # 設計原始檔（不部署、不進 git）
 *.psd
+
+# 本機環境變數（金鑰），不進 git
+.env
+.env.*

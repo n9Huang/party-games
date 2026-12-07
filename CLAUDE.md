@@ -29,6 +29,7 @@
 - 版本號：`package.json` 的 `appVersion`（格式照共用規範 `Zm.dd-#`）；本案**沒有 sw.js**，共用規範那條不適用
 - 部署前：`npm test` 全過 → 更新 appVersion → commit → push → 部署後 `curl -I` 抽查
 - 注意：Render 免費方案的檔案系統重開就還原，**執行中寫入的檔案會不見**
+- 環境變數（Render 後台 Environment 填，`render.yaml` 只宣告名稱）：`AZURE_SPEECH_KEY`、`AZURE_SPEECH_REGION`（大螢幕 Azure 語音；沒設就用瀏覽器內建語音）。**Claude 不碰金鑰**
 
 ## 重要位置
 | 路徑 | 內容 |

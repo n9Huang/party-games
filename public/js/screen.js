@@ -15,24 +15,56 @@
   let spokenKey = null;
 
   // ---------- 語音唸題 ----------
+  // 先用伺服器的 Azure 語音（好聽），沒設金鑰／太慢／失敗就改用瀏覽器內建語音。
+  // speak(text, done)：唸完才呼叫 done；被下一句打斷時也會呼叫（跟以前一樣，賓果靠這個接下一句）
+  // iPad 加強版的 voiceURI 像 com.apple.voice.enhanced.zh-TW.Meijia；Edge／Chrome 名稱會有 Natural／Online
+  const HQ_VOICE = /enhanced|premium|natural|neural|online|siri/i;
+  const silentWav = () => {
+    // 0.05 秒的靜音 wav，iPad 解鎖 <audio> 播放用
+    const n = 400, b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
+    const w = (o, s) => [...s].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
+    w(0, "RIFF"); dv.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true);
+    dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, "data"); dv.setUint32(40, n, true); b.fill(128, 44);
+    return "data:audio/wav;base64," + btoa(String.fromCharCode(...b));
+  };
   const speech = {
     voice: null,
     lang: PG.i18n.info(PG.lang).speech,
     supported: "speechSynthesis" in window,
+    azure: false, // /api/info 說伺服器有金鑰才會打開
+    audio: typeof Audio === "function" ? new Audio() : null,
+    clips: new Map(), // text -> blob URL（這一場唸過的句子，最多 80 句）
+    job: null,
     init() {
       if (!this.supported) return;
       const pick = () => {
         const vs = speechSynthesis.getVoices();
-        // 語音跟著大螢幕的語言（zh-TW → 找台灣中文，沒有就任何中文；en-US → 任何英文）
+        // 語音跟著大螢幕的語言；同語言裡優先挑「加強版／自然」這類好聽的
         const want = this.lang.replace("_", "-").toLowerCase();
         const base = want.split("-")[0];
-        this.voice = vs.find((v) => v.lang.replace("_", "-").toLowerCase() === want) || vs.find((v) => v.lang.toLowerCase().startsWith(base)) || null;
+        const score = (v) => {
+          const l = v.lang.replace("_", "-").toLowerCase();
+          let s = l === want ? 4 : l.startsWith(base) ? 2 : -99;
+          if (HQ_VOICE.test(v.name + " " + (v.voiceURI || ""))) s += 3;
+          if (v.localService) s += 1; // 離線可用的比較穩
+          return s;
+        };
+        const best = vs.map((v) => [score(v), v]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0])[0];
+        this.voice = best ? best[1] : null;
       };
       pick();
       speechSynthesis.onvoiceschanged = pick;
     },
-    // iPad Safari 要先在「使用者按按鈕」時唸過一次，之後才能自動唸
+    // iPad Safari 要先在「使用者按按鈕」時播過一次，之後才能自動播
     unlock() {
+      if (this.audio) {
+        try {
+          this.audio.src = silentWav();
+          const p = this.audio.play();
+          if (p && p.catch) p.catch(() => {});
+        } catch (e) {}
+      }
       if (!this.supported) return;
       try {
         const u = new SpeechSynthesisUtterance(" ");
@@ -40,24 +72,95 @@
         speechSynthesis.speak(u);
       } catch (e) {}
     },
+    // 停掉正在唸的（會呼叫它的 done）
+    stop() {
+      // 用迴圈：被停掉那句的 done 可能又開始唸下一句，也要一起停
+      while (this.job) {
+        const j = this.job;
+        this.job = null;
+        j.cancel();
+      }
+    },
     speak(text, done) {
+      this.stop();
       let finished = false;
+      let timer = null;
+      const job = { ctrl: null };
       const fin = () => {
         if (finished) return;
         finished = true;
+        clearTimeout(timer);
+        if (this.job === job) this.job = null;
         if (done) done();
       };
-      if (!this.supported) {
-        setTimeout(fin, 1200 + text.length * 200);
-        return;
-      }
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = this.lang;
-      if (this.voice) u.voice = this.voice;
-      u.onend = fin;
-      u.onerror = fin;
-      speechSynthesis.speak(u);
+      job.cancel = () => {
+        if (job.ctrl) job.ctrl.abort();
+        if (this.audio) this.audio.pause();
+        if (this.supported) speechSynthesis.cancel();
+        fin();
+      };
+      this.job = job;
+      const alive = () => this.job === job && !finished;
+
+      const builtin = () => {
+        if (!alive()) return;
+        if (!this.supported) {
+          timer = setTimeout(fin, 1200 + text.length * 200);
+          return;
+        }
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = this.lang;
+        if (this.voice) u.voice = this.voice;
+        u.onend = fin;
+        u.onerror = fin;
+        speechSynthesis.speak(u);
+      };
+
+      const play = (url) => {
+        if (!alive()) return;
+        const a = this.audio;
+        a.onended = fin;
+        a.onerror = () => { if (alive()) builtin(); };
+        a.src = url;
+        // 保險：音檔卡住也不要讓遊戲停在這裡
+        timer = setTimeout(fin, 4000 + text.length * 400);
+        const p = a.play();
+        if (p && p.catch) p.catch(() => { clearTimeout(timer); builtin(); });
+      };
+
+      if (!this.azure || !this.audio || !window.fetch) return builtin();
+      const cached = this.clips.get(text);
+      if (cached) return play(cached);
+
+      job.ctrl = new AbortController();
+      const slow = setTimeout(() => job.ctrl.abort(), 2500);
+      fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, lang: this.lang }),
+        signal: job.ctrl.signal,
+      })
+        .then((r) => {
+          if (r.status === 503) this.azure = false; // 伺服器沒金鑰，這場都用內建
+          if (!r.ok) throw new Error("tts " + r.status);
+          return r.blob();
+        })
+        .then((blob) => {
+          const url = URL.createObjectURL(blob);
+          this.clips.set(text, url);
+          if (this.clips.size > 80) {
+            const [k, old] = this.clips.entries().next().value;
+            this.clips.delete(k);
+            URL.revokeObjectURL(old);
+          }
+          clearTimeout(slow);
+          play(url);
+        })
+        .catch(() => {
+          clearTimeout(slow);
+          builtin();
+        });
     },
   };
   speech.init();
@@ -67,6 +170,7 @@
     .then((r) => r.json())
     .then((j) => {
       info = j;
+      speech.azure = !!j.tts;
       document.getElementById("appVersion").textContent = j.version || "";
       lastKey = null;
       render();
@@ -854,7 +958,7 @@
     if (!state) return;
     const on = !state.room.voice;
     if (on) speech.unlock();
-    else if (speech.supported) speechSynthesis.cancel();
+    else speech.stop();
     cmd("voice", { on });
   });
 

@@ -7,3 +7,9 @@ services:
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /healthz
+    # 大螢幕語音（Azure）：值在 Render 後台 Environment 填，這裡只宣告名稱，不放金鑰
+    envVars:
+      - key: AZURE_SPEECH_KEY
+        sync: false
+      - key: AZURE_SPEECH_REGION
+        sync: false
