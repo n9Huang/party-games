@@ -1,300 +1,300 @@
-街頭小吃 | 珍珠奶茶, 雞排, 飯糰, 大腸包小腸 | 簡單
-夏日水果 | 西瓜, 香蕉, 草莓, 鳳梨 | 簡單
-家中寵物 | 貓咪, 小狗, 兔子, 金魚 | 簡單
-出門必帶 | 雨傘, 背包, 太陽眼鏡, 水壺 | 簡單
-城市代步 | 腳踏車, 機車, 公車, 小貨車 | 簡單
-天空飛行 | 飛機, 直升機, 熱氣球, 風箏 | 簡單
-澳洲萌獸 | 袋鼠, 無尾熊, 鴯鶓, 笑翠鳥 | 簡單
-海灘一景 | 沙灘, 衝浪板, 遮陽傘, 海鷗 | 簡單
-早餐桌上 | 吐司, 煎蛋, 牛奶, 柳橙汁 | 簡單
-廚房三寶 | 炒鍋, 菜刀, 湯勺, 砧板 | 簡單
-辦公桌面 | 電腦, 檯燈, 筆筒, 釘書機 | 簡單
-學生文具 | 鉛筆, 橡皮擦, 直尺, 書包 | 簡單
-雨天裝備 | 雨衣, 雨鞋, 雨傘, 毛巾 | 簡單
-手機配件 | 充電線, 耳機, 手機殼, 行動電源 | 簡單
-浴室用品 | 牙刷, 毛巾, 洗髮精, 沐浴球 | 簡單
-臥室傢俱 | 床, 衣櫃, 化妝台, 床頭櫃 | 簡單
-客廳傢俱 | 沙發, 茶几, 電視, 地毯 | 簡單
-球類用品 | 籃球, 足球, 羽毛球拍, 跳繩 | 簡單
-健身器材 | 啞鈴, 跑步機, 瑜伽墊, 跳繩 | 簡單
-診所用品 | 聽診器, 體溫計, 針筒, OK繃 | 簡單
-消防裝備 | 消防車, 滅火器, 消防栓, 雲梯車 | 簡單
-警察裝備 | 警車, 手銬, 警棍, 對講機 | 簡單
-工地現場 | 挖土機, 塔式起重機, 安全帽, 水泥車 | 簡單
-農場動物 | 乳牛, 綿羊, 公雞, 小豬 | 簡單
-非洲草原 | 大象, 長頸鹿, 獅子, 猴子 | 簡單
-極地動物 | 企鵝, 北極熊, 雪橇犬, 海豹 | 簡單
-森林動物 | 松鼠, 狐狸, 鹿, 熊 | 簡單
-小小昆蟲 | 蝴蝶, 蜜蜂, 瓢蟲, 螞蟻 | 簡單
-海洋生物 | 章魚, 海星, 水母, 小丑魚 | 簡單
-海上活動 | 衝浪, 潛水, 帆船, 釣魚 | 簡單
-中式早點 | 包子, 油條, 豆漿, 燒賣 | 簡單
-中式小吃 | 烤肉串, 臭豆腐, 糖葫蘆, 煎餅果子 | 簡單
-速食套餐 | 漢堡, 薯條, 可樂, 炸雞 | 簡單
-甜品櫃 | 蛋糕, 冰淇淋, 甜甜圈, 布丁 | 簡單
-桌上飲料 | 咖啡, 果汁, 汽水, 礦泉水 | 簡單
-聖誕佈置 | 聖誕樹, 聖誕襪, 雪人, 禮物盒 | 簡單
-生日派對 | 蛋糕, 氣球, 禮物, 彩帶 | 簡單
-婚禮現場 | 婚紗, 戒指, 捧花, 婚禮蛋糕 | 簡單
-樂隊樂器 | 吉他, 鋼琴, 小提琴, 架子鼓 | 簡單
-舞臺裝置 | 麥克風, 舞台, 聚光燈, 布幕 | 簡單
-藥房用品 | 藥瓶, 藥丸, 體溫計, 口罩 | 簡單
-路口標誌 | 紅綠燈, 斑馬線, 減速丘, 停車標誌 | 簡單
-加油站 | 加油槍, 油桶, 便利商店, 洗車 | 簡單
-修車工具 | 扳手, 輪胎, 千斤頂, 機油 | 簡單
-洗衣房 | 洗衣機, 曬衣架, 洗衣粉, 熨斗 | 簡單
-花園工具 | 鏟子, 澆水壺, 花盆, 割草機 | 簡單
-澳洲後院 | 烤肉架, 泳池, 曬衣繩, 彈跳床 | 簡單
-野餐裝備 | 野餐籃, 野餐墊, 保冰箱, 三明治 | 簡單
-露營裝備 | 帳篷, 睡袋, 露營燈, 折疊椅 | 簡單
-釣魚工具 | 魚竿, 漁網, 餌桶, 浮標 | 簡單
-水果攤 | 蘋果, 柳丁, 葡萄, 檸檬 | 簡單
-蔬菜攤 | 紅蘿蔔, 番茄, 馬鈴薯, 玉米 | 簡單
-海鮮市場 | 龍蝦, 螃蟹, 生蠔, 鮭魚 | 簡單
-麵包店 | 麵包, 可頌, 法國麵包, 貝果 | 簡單
-冰品 | 甜筒, 雪糕, 冰棒, 聖代 | 簡單
-中式主餐 | 炒飯, 麵條, 餃子, 火鍋 | 簡單
-西式主餐 | 牛排, 義大利麵, 沙拉, 披薩 | 簡單
-印度風味 | 咖哩, 印度烤餅, 坦都里烤雞, 優格醬 | 簡單
-日式料理 | 壽司, 拉麵, 天婦羅, 飯糰 | 簡單
-韓式料理 | 泡菜, 炸雞, 辣炒年糕, 韓式飯捲 | 簡單
-泰式料理 | 泰式酸辣湯, 泰式炒河粉, 涼拌青木瓜, 綠咖哩 | 簡單
-越南風味 | 河粉, 春捲, 越式法國麵包, 越南滴漏咖啡 | 簡單
-港式茶餐廳 | 菠蘿麵包, 港式奶茶, 蛋塔, 餛飩麵 | 簡單
-臺式小吃 | 滷肉飯, 蚵仔煎, 珍珠奶茶, 雞排 | 簡單
-澳洲小吃 | 肉派, 香腸捲, 萊明頓蛋糕, 仙女麵包 | 簡單
-超市購物 | 購物推車, 收銀台, 購物袋, 價格標籤 | 簡單
-澳洲國徽 | 袋鼠, 鴯鶓, 金合歡, 盾牌 | 簡單
-澳洲運動 | 板球拍, 橄欖球, 泳帽, 網球拍 | 簡單
-海灘救生 | 紅黃旗, 救生板, 哨子, 救生衣 | 簡單
-雪梨地標 | 雪梨歌劇院, 雪梨港灣大橋, 雪梨塔, 達令港 | 簡單
-布里斯班地標 | 故事橋, 南岸摩天輪, 市政廳, 昆士蘭博物館 | 簡單
-墨爾本地標 | 福林德斯車站, 聯邦廣場, 路面電車, 塗鴉巷 | 簡單
-中國地標 | 天安門, 長城, 東方明珠塔, 兵馬俑 | 簡單
-世界地標 | 艾菲爾鐵塔, 自由女神像, 金字塔, 大笨鐘 | 簡單
-日本地標 | 富士山, 鳥居, 東京塔, 櫻花 | 簡單
-自然景觀 | 瀑布, 雪山, 沙漠, 草原 | 簡單
-天空景象 | 彩虹, 閃電, 雲朵, 日落 | 簡單
-天氣符號 | 太陽, 雨滴, 雪花, 烏雲 | 簡單
-四季象徵 | 櫻花, 西瓜, 楓葉, 雪人 | 簡單
-農場場景 | 穀倉, 風車, 柵欄, 稻草人 | 簡單
-動物園設施 | 動物園柵欄, 指示牌, 售票亭, 長椅 | 簡單
-遊樂園 | 摩天輪, 旋轉木馬, 雲霄飛車, 碰碰車 | 簡單
-電影院 | 爆米花, 電影票, 3D眼鏡, 大銀幕 | 簡單
-圖書館 | 書架, 借書證, 閱讀燈, 還書箱 | 簡單
-健身房 | 跑步機, 啞鈴, 沙包, 置物櫃 | 簡單
-游泳池 | 泳道, 跳水台, 浮板, 救生圈 | 簡單
-浴室 | 浴缸, 蓮蓬頭, 馬桶, 洗手檯 | 簡單
-廚房電器 | 微波爐, 烤箱, 冰箱, 洗碗機 | 簡單
-清潔工具 | 拖把, 掃把, 吸塵器, 垃圾袋 | 簡單
-嬰兒用品 | 奶瓶, 尿布, 嬰兒車, 安撫奶嘴 | 簡單
-老人用品 | 拐杖, 老花眼鏡, 助聽器, 輪椅 | 簡單
-醫護用品 | 口罩, 手套, 繃帶, 點滴袋 | 簡單
-電子裝置 | 手機, 平板, 筆電, 相機 | 簡單
-影音裝置 | 電視, 音響, 投影機, 遊戲機 | 簡單
-家用工具 | 鐵鎚, 螺絲起子, 電鑽, 捲尺 | 簡單
-縫紉工具 | 針, 線軸, 剪刀, 鈕扣 | 簡單
-珠寶首飾 | 項鍊, 戒指, 耳環, 手鐲 | 簡單
-鞋櫃裡 | 球鞋, 拖鞋, 靴子, 高跟鞋 | 簡單
-冬季穿戴 | 圍巾, 手套, 毛帽, 厚襪子 | 簡單
-澳洲穿戴 | 澳洲牛仔帽, UGG雪靴, 防寒衣, 夾腳拖 | 簡單
-常見水果 | 蘋果, 桃子, 梨, 柳丁 | 中等
-陸上車輛 | 廂型車, 轎車, 公車, 卡車 | 中等
-空中飛鳥 | 海鷗, 老鷹, 鴿子, 烏鴉 | 中等
-西式麵點 | 吐司, 可頌, 甜甜圈, 瑪芬 | 中等
-上衣 | T恤, 外套, 帽T, 襯衫 | 中等
-海洋動物 | 海豚, 鯊魚, 鯨魚, 魟魚 | 中等
-盛水器皿 | 馬克杯, 玻璃杯, 保溫瓶, 啤酒杯 | 中等
-觀賞花卉 | 玫瑰, 向日葵, 鬱金香, 蓮花 | 中等
-滑行工具 | 滑板, 直排輪, 平衡車, 腳踏車 | 中等
-海中鮮味 | 龍蝦, 螃蟹, 蝦, 魷魚 | 中等
-柑橘家族 | 橘子, 柳丁, 檸檬, 柚子 | 中等
-漿果小盒 | 草莓, 藍莓, 覆盆子, 桑椹 | 中等
-熱帶水果 | 芒果, 木瓜, 鳳梨, 火龍果 | 中等
-瓜類 | 西瓜, 哈密瓜, 冬瓜, 南瓜 | 中等
-葉類蔬菜 | 萵苣, 菠菜, 青江菜, 高麗菜 | 中等
-根莖蔬菜 | 馬鈴薯, 地瓜, 山藥, 芋頭 | 中等
-咖啡飲品 | 拿鐵, 卡布奇諾, 摩卡, 冰美式 | 中等
-茶飲杯裝 | 紅茶, 綠茶, 奶茶, 水果茶 | 中等
-酒類 | 啤酒, 紅酒, 香檳, 威士忌 | 中等
-麵包切片 | 吐司, 法國麵包, 貝果, 餐包 | 中等
-中式麵點 | 包子, 饅頭, 花捲, 燒賣 | 中等
-麵食一碗 | 拉麵, 烏龍麵, 義大利麵, 米粉 | 中等
-米飯料理 | 炒飯, 丼飯, 壽司, 飯糰 | 中等
-一盅湯 | 雞湯, 番茄湯, 南瓜湯, 味噌湯 | 中等
-早餐搭配 | 穀片, 吐司, 煎蛋, 優格 | 中等
-糖果罐 | 棒棒糖, 軟糖, 巧克力, 棉花糖 | 中等
-餅乾盒 | 餅乾, 威化餅, 蘇打餅乾, 夾心餅乾 | 中等
-堅果盤 | 花生, 核桃, 腰果, 杏仁 | 中等
-休閒零食 | 洋芋片, 爆米花, 玉米片, 蝴蝶餅 | 中等
-澳式燒烤 | 香腸, 牛排, 羊排, 鮮蝦串 | 中等
-小型犬 | 吉娃娃, 柯基犬, 貴賓狗, 臘腸狗 | 中等
-大型貓科 | 老虎, 獅子, 花豹, 猞猁 | 中等
-靈長類 | 大猩猩, 黑猩猩, 長臂猿, 狒狒 | 中等
-澳洲鳥類 | 虎皮鸚鵡, 鳳頭鸚鵡, 笑翠鳥, 鵜鶘 | 中等
-有袋類 | 袋鼠, 袋熊, 無尾熊, 袋獾 | 中等
-農用機械 | 拖拉機, 收割機, 播種機, 割草機 | 中等
-施工機械 | 挖土機, 推土機, 鏟裝機, 壓路機 | 中等
-兩輪出行 | 腳踏車, 機車, 電動滑板車, 電動滑板 | 中等
-水上交通 | 帆船, 遊艇, 獨木舟, 渡輪 | 中等
-空中交通 | 客機, 直升機, 滑翔翼, 無人機 | 中等
-公共設施 | 長椅, 垃圾桶, 公車站, 飲水機 | 中等
-街邊店鋪 | 便利商店, 咖啡店, 麵包店, 藥局 | 中等
-學校場所 | 教室, 操場, 圖書館, 學生餐廳 | 中等
-醫院科室 | 門診, 急診室, 手術室, 藥房 | 中等
-廚房小工具 | 打蛋器, 削皮刀, 濾網, 開瓶器 | 中等
-餐具 | 刀, 叉, 勺, 筷子 | 中等
-清潔耗材 | 拖把, 掃把, 抹布, 刷子 | 中等
-室內燈具 | 檯燈, 吊燈, 立燈, 壁燈 | 中等
-坐具 | 餐椅, 辦公椅, 沙發, 吧檯椅 | 中等
-小家電 | 微波爐, 烤箱, 氣炸鍋, 電鍋 | 中等
-絃樂器 | 吉他, 貝斯, 烏克麗麗, 大提琴 | 中等
-打擊樂器 | 架子鼓, 木琴, 鈴鼓, 三角鐵 | 中等
-書寫工具 | 鋼筆, 鉛筆, 麥克筆, 毛筆 | 中等
-紙類用品 | 便利貼, 信紙, 報紙, 雜誌 | 中等
-包裝容器 | 紙箱, 塑膠袋, 玻璃瓶, 鐵罐 | 中等
-海灘裝備 | 沙灘巾, 衝浪板, 遮陽帽, 保冷箱 | 中等
-國家公園 | 尤加利樹, 白蟻丘, 岩壁, 瀑布 | 中等
-澳洲奇景 | 烏魯魯, 大堡礁, 十二使徒岩, 藍山 | 中等
-澳洲城市地標 | 雪梨歌劇院, 故事橋, 福林德斯車站, 天鵝鐘塔 | 中等
-中國城市地標 | 東方明珠塔, 廣州塔, 黃鶴樓, 天壇 | 中等
-亞洲地標 | 富士山, 泰姬瑪哈陵, 吳哥窟, 魚尾獅 | 中等
-歐洲地標 | 艾菲爾鐵塔, 大笨鐘, 羅馬競技場, 風車 | 中等
-美洲地標 | 自由女神像, 金門大橋, 里約基督像, 太陽金字塔 | 中等
-地形地貌 | 山峰, 峽谷, 洞穴, 懸崖 | 中等
-水體型別 | 河流, 湖泊, 瀑布, 海洋 | 中等
-樹木種類 | 松樹, 椰子樹, 柳樹, 竹子 | 中等
-盆栽植物 | 仙人掌, 多肉植物, 蕨類, 藤蔓 | 中等
-天氣狀況 | 晴天, 雨天, 雷雨, 起霧 | 中等
-球類運動 | 足球, 籃球, 排球, 橄欖球 | 中等
-球拍運動 | 網球拍, 羽毛球拍, 桌球拍, 壁球拍 | 中等
-運動鞋類 | 慢跑鞋, 籃球鞋, 足球鞋, 釘鞋 | 中等
-健身器械 | 啞鈴, 槓鈴, 壺鈴, 彈力帶 | 中等
-戶外活動 | 健行, 露營, 釣魚, 騎單車 | 中等
-澳洲休閒 | 衝浪, 沙灘排球, 板球, 後院烤肉 | 中等
-生日用品 | 氣球, 蛋糕, 蠟燭, 禮物 | 中等
-派對裝飾 | 彩帶, 三角旗, 氣球, 燈串 | 中等
-聖誕元素 | 聖誕樹, 聖誕花圈, 聖誕襪, 薑餅人 | 中等
-萬聖節 | 南瓜燈, 骷髏, 女巫帽, 幽靈 | 中等
-農曆新年 | 紅包, 春聯, 燈籠, 鞭炮 | 中等
-復活節 | 彩蛋, 兔子, 巧克力, 藤籃 | 中等
-首飾 | 項鍊, 手鍊, 戒指, 耳環 | 中等
-包袋 | 背包, 手提包, 錢包, 購物袋 | 中等
-帽型 | 棒球帽, 草帽, 漁夫帽, 毛帽 | 中等
-鞋款 | 運動鞋, 拖鞋, 涼鞋, 靴子 | 中等
-眼鏡 | 太陽眼鏡, 近視眼鏡, 護目鏡, 潛水面鏡 | 中等
-計時工具 | 電子錶, 機械錶, 智慧手錶, 掛鐘 | 中等
-床上用品 | 枕頭, 棉被, 床單, 抱枕 | 中等
-浴室小件 | 牙刷, 牙膏, 漱口杯, 肥皂 | 中等
-嬰兒小件 | 奶瓶, 奶嘴, 尿布, 嬰兒車 | 中等
-助行用品 | 拐杖, 輪椅, 助行器, 老花眼鏡 | 中等
-手動工具 | 鐵鎚, 螺絲起子, 鉗子, 扳手 | 中等
-五金配件 | 釘子, 螺絲, 鉸鏈, 鎖 | 中等
-園藝器具 | 鏟子, 耙子, 修枝剪, 水管 | 中等
-澳洲後院訪客 | 喜鵲, 負鼠, 藍舌蜥, 蜘蛛 | 中等
-花園昆蟲 | 蝴蝶, 蜻蜓, 蜜蜂, 瓢蟲 | 中等
-爬行動物 | 蛇, 鱷魚, 蜥蜴, 烏龜 | 中等
-兩棲動物 | 青蛙, 蟾蜍, 蠑螈, 蝌蚪 | 中等
-職業道具 | 聽診器, 廚師帽, 調色盤, 方向盤 | 中等
-道路標誌 | 速限標誌, 停車標誌, 讓路標誌, 圓環標誌 | 中等
-澳洲路牌 | 袋鼠警示牌, 無尾熊警示牌, 袋熊警示牌, 鴯鶓警示牌 | 中等
-褐色飲料 | 珍珠奶茶, 可樂, 咖啡, 焦糖瑪奇朵 | 困難
-中型犬 | 黃金獵犬, 拉布拉多, 米克斯, 秋田犬 | 困難
-透明飲料 | 雪碧, 七喜, 礦泉水, 氣泡水 | 困難
-深色漿果 | 藍莓, 葡萄, 桑椹, 黑醋栗 | 困難
-熱飲 | 抹茶拿鐵, 可可牛奶, 綠茶, 美式咖啡 | 困難
-猛禽 | 貓頭鷹, 老鷹, 隼, 禿鷲 | 困難
-圓型點心 | 銅鑼燒, 美式鬆餅, 小蛋糕, 漢堡麵包 | 困難
-海獸 | 海獅, 海豹, 海象, 水獺 | 困難
-柑橘細分 | 橘子, 葡萄柚, 金桔, 柳丁 | 困難
-製圖工具 | 三角尺, 量角器, 直尺, 丁字尺 | 困難
-堅果細分 | 夏威夷豆, 杏仁, 榛子, 胡桃 | 困難
-咖啡點單 | 長黑咖啡, 澳白咖啡, 卡布奇諾, 短笛拿鐵 | 困難
-葡萄酒 | 紅酒, 白酒, 粉紅酒, 香檳 | 困難
-長條麵包 | 法國麵包, 熱狗麵包, 潛艇堡, 墨西哥捲餅 | 困難
-圓形水果 | 蘋果, 梨, 桃, 李子 | 困難
-小蛋糕 | 瑪芬, 杯子蛋糕, 瑪德蓮, 司康 | 困難
-澳洲甜點 | 萊明頓蛋糕, 帕芙洛娃, Tim Tam, 仙女麵包 | 困難
-澳洲鹹點 | 肉派, 香腸捲, 奇科捲, 鹹派 | 困難
-三明治 | 火腿三明治, 吐司夾蛋, 帕尼尼, 捲餅 | 困難
-亞洲麵條 | 拉麵, 烏龍麵, 蕎麥麵, 米線 | 困難
-壽司樣式 | 海苔捲, 握壽司, 手捲, 豆皮壽司 | 困難
-餃子類 | 水餃, 鍋貼, 蒸餃, 小籠包 | 困難
-包子餡 | 肉包, 菜包, 豆沙包, 奶黃包 | 困難
-粥類 | 白粥, 皮蛋瘦肉粥, 南瓜粥, 八寶粥 | 困難
-糯米點心 | 湯圓, 元宵, 麻糬, 糯米糍 | 困難
-蒸麵點 | 饅頭, 花捲, 銀絲卷, 窩窩頭 | 困難
-餅乾細分 | 餅乾, 消化餅, 手指餅乾, 威化餅 | 困難
-巧克力 | 黑巧克力, 牛奶巧克力, 白巧克力, 夾心巧克力 | 困難
-冰淇淋樣式 | 甜筒, 聖代, 冰棒, 杯裝冰淇淋 | 困難
-冰咖啡 | 冰美式, 冰拿鐵, 冷萃咖啡, 冰摩卡 | 困難
-澳洲鳳頭鸚鵡 | 葵花鳳頭鸚鵡, 粉紅鳳頭鸚鵡, 玄鳳鸚鵡, 黑鳳頭鸚鵡 | 困難
-小型鳥 | 麻雀, 燕子, 金絲雀, 文鳥 | 困難
-水鳥 | 鴨, 鵝, 天鵝, 鵜鶘 | 困難
-犬種細分 | 柴犬, 秋田犬, 柯基犬, 邊境牧羊犬 | 困難
-貓品種 | 英國短毛貓, 美國短毛貓, 暹羅貓, 布偶貓 | 困難
-有袋動物細分 | 袋鼠, 沙袋鼠, 樹袋鼠, 袋熊 | 困難
-蜥蜴 | 巨蜥, 壁虎, 鬣蜥, 石龍子 | 困難
-蛇類 | 蟒蛇, 眼鏡蛇, 響尾蛇, 蝰蛇 | 困難
-鯊魚 | 大白鯊, 虎鯊, 鯨鯊, 雙髻鯊 | 困難
-鯨類 | 座頭鯨, 藍鯨, 抹香鯨, 虎鯨 | 困難
-海豚類 | 寬吻海豚, 飛旋海豚, 鼠海豚, 白鯨 | 困難
-蟹類 | 帝王蟹, 雪蟹, 花蟹, 青蟹 | 困難
-蝦類 | 草蝦, 虎蝦, 龍蝦, 小龍蝦 | 困難
-貝類 | 生蠔, 淡菜, 扇貝, 蛤蜊 | 困難
-魚類 | 鮭魚, 鮪魚, 鱈魚, 尖吻鱸 | 困難
-觀賞魚 | 小丑魚, 藍倒吊, 金魚, 鬥魚 | 困難
-粉色花 | 玫瑰, 月季, 牡丹, 芍藥 | 困難
-白色花 | 百合, 茉莉, 梔子花, 白玫瑰 | 困難
-黃色花 | 向日葵, 菊花, 油菜花, 金合歡 | 困難
-澳洲植物 | 金合歡, 袋鼠爪花, 紅千層, 尤加利 | 困難
-樹葉 | 楓葉, 銀杏葉, 橡樹葉, 尤加利葉 | 困難
-樹形 | 尤加利樹, 橡樹, 松樹, 棕櫚 | 困難
-山的樣子 | 雪山, 火山, 岩山, 沙丘 | 困難
-水景 | 瀑布, 溪流, 噴泉, 水塘 | 困難
-雲的形狀 | 積雲, 卷雲, 層雲, 雨雲 | 困難
-天空時刻 | 日落, 日出, 極光, 星空 | 困難
-住宅型別 | 獨棟房屋, 連棟透天, 公寓大樓, 小公寓 | 困難
-屋頂 | 鐵皮屋頂, 瓦片屋頂, 平屋頂, 斜屋頂 | 困難
-圍欄 | 木柵欄, 鐵絲網, 磚牆, 樹籬 | 困難
-門的型別 | 拉門, 紗門, 鐵捲門, 旋轉門 | 困難
-窗戶 | 落地窗, 百葉窗, 天窗, 凸窗 | 困難
-梯子 | 直梯, 旋轉樓梯, 折疊梯, 手扶梯 | 困難
-椅子 | 餐椅, 辦公椅, 躺椅, 折疊椅 | 困難
-桌子 | 圓桌, 方桌, 長桌, 折疊桌 | 困難
-杯子細分 | 咖啡杯, 茶杯, 酒杯, 水杯 | 困難
-碗 | 湯碗, 飯碗, 沙拉碗, 穀片碗 | 困難
-盤子 | 平盤, 深盤, 托盤, 點心盤 | 困難
-鍋 | 炒鍋, 湯鍋, 平底鍋, 蒸鍋 | 困難
-刀 | 菜刀, 水果刀, 麵包刀, 削皮刀 | 困難
-勺 | 湯勺, 茶勺, 漏勺, 量勺 | 困難
-筆 | 原子筆, 中性筆, 鉛筆, 鋼筆 | 困難
-本子 | 筆記本, 活頁本, 素描本, 便籤本 | 困難
-膠帶 | 透明膠帶, 紙膠帶, 雙面膠, 封箱膠帶 | 困難
-紙張 | A4紙, 彩紙, 卡紙, 宣紙 | 困難
-包款 | 手提包, 斜背包, 後背包, 腰包 | 困難
-錢包 | 長錢包, 短錢包, 卡包, 零錢包 | 困難
-鞋細分 | 帆布鞋, 滑板鞋, 慢跑鞋, 皮鞋 | 困難
-帽型細分 | 棒球帽, 漁夫帽, 貝雷帽, 紳士帽 | 困難
-鏡框 | 圓框眼鏡, 方框眼鏡, 貓眼眼鏡, 飛行員墨鏡 | 困難
-表細分 | 石英錶, 機械錶, 智慧手錶, 運動錶 | 困難
-手機形態 | 直立式手機, 折疊螢幕手機, 摺疊式手機, 滑蓋手機 | 困難
-電腦型別 | 桌上型電腦, 筆記本, 一體成型電腦, 平板電腦 | 困難
-耳機 | 頭戴式耳機, 入耳式耳機, 骨傳導耳機, 耳掛式耳機 | 困難
-車型 | 轎車, 掀背車, SUV, 皮卡車 | 困難
-皮卡 | 單排皮卡, 雙排皮卡, 廂型貨車, 越野車 | 困難
-卡車 | 平板貨車, 廂型貨車, 砂石車, 油罐車 | 困難
-腳踏車 | 登山車, 公路車, 折疊車, 淑女車 | 困難
-船 | 帆船, 遊艇, 漁船, 獨木舟 | 困難
-救生裝備 | 救生圈, 救生衣, 浮板, 哨子 | 困難
-澳洲動物剪影 | 袋鼠剪影, 無尾熊剪影, 袋熊剪影, 鴯鶓剪影 | 困難
-澳洲球場用球 | 板球, 澳式足球, 橄欖球, 足球 | 困難
-澳洲快餐 | 肉派, 香腸捲, 奇科捲, 炸魚薯條 | 困難
-澳洲咖啡點單 | 澳白咖啡, 長黑咖啡, 冰咖啡, 熱巧克力 | 困難
-澳洲早餐 | 維吉麥吐司, 酪梨吐司, 煎蛋培根, 穀片優格 | 困難
-中式街頭餅 | 煎餅果子, 手抓餅, 雞蛋灌餅, 蔥油餅 | 困難
-街頭串燒 | 烤肉串, 關東煮, 缽缽雞, 滷味 | 困難
-火鍋料 | 毛肚, 鴨血, 豆皮, 寬粉 | 困難
-冰涼甜點 | 布丁, 慕斯, 果凍, 奶酪 | 困難
-夾餡麵包 | 漢堡, 三明治, 熱狗, 貝果三明治 | 困難
-觀景塔 | 雪梨塔, 尤里卡觀景台, 天空塔, 東京塔 | 困難
+街頭小吃 | 珍珠奶茶, 雞排, 飯糰, 大腸包小腸 | 簡單 | Street Bites | Bubble Tea, Fried Chicken Fillet, Sticky Rice Roll, Sausage Rice Wrap
+夏日水果 | 西瓜, 香蕉, 草莓, 鳳梨 | 簡單 | Summer Fruit | Watermelon, Banana, Strawberry, Pineapple
+家中寵物 | 貓咪, 小狗, 兔子, 金魚 | 簡單 | Home Pets | Cat, Puppy, Rabbit, Goldfish
+出門必帶 | 雨傘, 背包, 太陽眼鏡, 水壺 | 簡單 | Daily Carry | Umbrella, Backpack, Sunglasses, Water Bottle
+城市代步 | 腳踏車, 機車, 公車, 小貨車 | 簡單 | Getting Around | Bicycle, Motorbike, Bus, Small Van
+天空飛行 | 飛機, 直升機, 熱氣球, 風箏 | 簡單 | In the Sky | Airplane, Helicopter, Hot-Air Balloon, Kite
+澳洲萌獸 | 袋鼠, 無尾熊, 鴯鶓, 笑翠鳥 | 簡單 | Aussie Critters | Kangaroo, Koala, Emu, Kookaburra
+海灘一景 | 沙灘, 衝浪板, 遮陽傘, 海鷗 | 簡單 | Beach Scene | Beach, Surfboard, Beach Umbrella, Seagull
+早餐桌上 | 吐司, 煎蛋, 牛奶, 柳橙汁 | 簡單 | Breakfast Table | Toast, Fried Egg, Milk, Orange Juice
+廚房三寶 | 炒鍋, 菜刀, 湯勺, 砧板 | 簡單 | Kitchen Basics | Wok, Cleaver, Ladle, Chopping Board
+辦公桌面 | 電腦, 檯燈, 筆筒, 釘書機 | 簡單 | Desk Setup | Computer, Desk Lamp, Pen Holder, Stapler
+學生文具 | 鉛筆, 橡皮擦, 直尺, 書包 | 簡單 | School Kit | Pencil, Eraser, Ruler, School Bag
+雨天裝備 | 雨衣, 雨鞋, 雨傘, 毛巾 | 簡單 | Rain Gear | Raincoat, Rain Boots, Umbrella, Towel
+手機配件 | 充電線, 耳機, 手機殼, 行動電源 | 簡單 | Phone Extras | Charging Cable, Earphones, Phone Case, Power Bank
+浴室用品 | 牙刷, 毛巾, 洗髮精, 沐浴球 | 簡單 | Bathroom Items | Toothbrush, Towel, Shampoo, Loofah
+臥室傢俱 | 床, 衣櫃, 化妝台, 床頭櫃 | 簡單 | Bedroom Furniture | Bed, Wardrobe, Vanity, Nightstand
+客廳傢俱 | 沙發, 茶几, 電視, 地毯 | 簡單 | Living Room Set | Sofa, Coffee Table, TV, Rug
+球類用品 | 籃球, 足球, 羽毛球拍, 跳繩 | 簡單 | Court Sports | Basketball, Soccer Ball, Badminton Racket, Skipping Rope
+健身器材 | 啞鈴, 跑步機, 瑜伽墊, 跳繩 | 簡單 | Gym Gear | Dumbbell, Treadmill, Yoga Mat, Skipping Rope
+診所用品 | 聽診器, 體溫計, 針筒, OK繃 | 簡單 | Clinic Items | Stethoscope, Thermometer, Syringe, Band-Aid
+消防裝備 | 消防車, 滅火器, 消防栓, 雲梯車 | 簡單 | Fire Kit | Fire Truck, Fire Extinguisher, Fire Hydrant, Ladder Truck
+警察裝備 | 警車, 手銬, 警棍, 對講機 | 簡單 | Police Kit | Police Car, Handcuffs, Baton, Walkie-Talkie
+工地現場 | 挖土機, 塔式起重機, 安全帽, 水泥車 | 簡單 | Construction Site | Excavator, Tower Crane, Hard Hat, Cement Mixer
+農場動物 | 乳牛, 綿羊, 公雞, 小豬 | 簡單 | Farm Animals | Cow, Sheep, Rooster, Piglet
+非洲草原 | 大象, 長頸鹿, 獅子, 猴子 | 簡單 | Safari Animals | Elephant, Giraffe, Lion, Monkey
+極地動物 | 企鵝, 北極熊, 雪橇犬, 海豹 | 簡單 | Polar Animals | Penguin, Polar Bear, Sled Dog, Seal
+森林動物 | 松鼠, 狐狸, 鹿, 熊 | 簡單 | Forest Animals | Squirrel, Fox, Deer, Bear
+小小昆蟲 | 蝴蝶, 蜜蜂, 瓢蟲, 螞蟻 | 簡單 | Tiny Bugs | Butterfly, Bee, Ladybug, Ant
+海洋生物 | 章魚, 海星, 水母, 小丑魚 | 簡單 | Sea Creatures | Octopus, Starfish, Jellyfish, Clownfish
+海上活動 | 衝浪, 潛水, 帆船, 釣魚 | 簡單 | Water Fun | Surfing, Diving, Sailing, Fishing
+中式早點 | 包子, 油條, 豆漿, 燒賣 | 簡單 | Chinese Breakfast | Steamed Bun, Fried Dough Stick, Soy Milk, Steamed Dumpling
+中式小吃 | 烤肉串, 臭豆腐, 糖葫蘆, 煎餅果子 | 簡單 | Night Market | Skewers, Stinky Tofu, Candied Fruit Stick, Jianbing
+速食套餐 | 漢堡, 薯條, 可樂, 炸雞 | 簡單 | Fast Food | Burger, Fries, Cola, Fried Chicken
+甜品櫃 | 蛋糕, 冰淇淋, 甜甜圈, 布丁 | 簡單 | Dessert Case | Cake, Ice Cream, Donut, Pudding
+桌上飲料 | 咖啡, 果汁, 汽水, 礦泉水 | 簡單 | Table Drinks | Coffee, Fruit Juice, Soft Drink, Bottled Water
+聖誕佈置 | 聖誕樹, 聖誕襪, 雪人, 禮物盒 | 簡單 | Christmas Setup | Christmas Tree, Stocking, Snowman, Gift Box
+生日派對 | 蛋糕, 氣球, 禮物, 彩帶 | 簡單 | Birthday Party | Cake, Balloons, Gift, Streamers
+婚禮現場 | 婚紗, 戒指, 捧花, 婚禮蛋糕 | 簡單 | Wedding Day | Wedding Dress, Ring, Bouquet, Wedding Cake
+樂隊樂器 | 吉他, 鋼琴, 小提琴, 架子鼓 | 簡單 | Band Instruments | Guitar, Piano, Violin, Drum Kit
+舞臺裝置 | 麥克風, 舞台, 聚光燈, 布幕 | 簡單 | Stage Gear | Microphone, Stage, Spotlight, Curtain
+藥房用品 | 藥瓶, 藥丸, 體溫計, 口罩 | 簡單 | Pharmacy Items | Medicine Bottle, Pills, Thermometer, Face Mask
+路口標誌 | 紅綠燈, 斑馬線, 減速丘, 停車標誌 | 簡單 | Road Markings | Traffic Light, Crosswalk, Speed Bump, Stop Sign
+加油站 | 加油槍, 油桶, 便利商店, 洗車 | 簡單 | Petrol Station | Fuel Nozzle, Fuel Can, Convenience Store, Car Wash
+修車工具 | 扳手, 輪胎, 千斤頂, 機油 | 簡單 | Car Repair | Wrench, Tire, Jack, Engine Oil
+洗衣房 | 洗衣機, 曬衣架, 洗衣粉, 熨斗 | 簡單 | Laundry Room | Washing Machine, Drying Rack, Laundry Powder, Iron
+花園工具 | 鏟子, 澆水壺, 花盆, 割草機 | 簡單 | Garden Tools | Spade, Watering Can, Flower Pot, Lawnmower
+澳洲後院 | 烤肉架, 泳池, 曬衣繩, 彈跳床 | 簡單 | Aussie Backyard | BBQ Grill, Pool, Clothesline, Trampoline
+野餐裝備 | 野餐籃, 野餐墊, 保冰箱, 三明治 | 簡單 | Picnic Kit | Picnic Basket, Picnic Mat, Cooler Box, Sandwich
+露營裝備 | 帳篷, 睡袋, 露營燈, 折疊椅 | 簡單 | Camping Gear | Tent, Sleeping Bag, Camp Lantern, Folding Chair
+釣魚工具 | 魚竿, 漁網, 餌桶, 浮標 | 簡單 | Angling Gear | Fishing Rod, Fishing Net, Bait Bucket, Float
+水果攤 | 蘋果, 柳丁, 葡萄, 檸檬 | 簡單 | Fruit Stall | Apple, Orange, Grapes, Lemon
+蔬菜攤 | 紅蘿蔔, 番茄, 馬鈴薯, 玉米 | 簡單 | Veg Stall | Carrot, Tomato, Potato, Corn
+海鮮市場 | 龍蝦, 螃蟹, 生蠔, 鮭魚 | 簡單 | Seafood Market | Lobster, Crab, Oyster, Salmon
+麵包店 | 麵包, 可頌, 法國麵包, 貝果 | 簡單 | Bakery | Bread Loaf, Croissant, Baguette, Bagel
+冰品 | 甜筒, 雪糕, 冰棒, 聖代 | 簡單 | Frozen Treats | Ice Cream Cone, Ice Cream Bar, Popsicle, Sundae
+中式主餐 | 炒飯, 麵條, 餃子, 火鍋 | 簡單 | Chinese Mains | Fried Rice, Noodles, Dumplings, Hot Pot
+西式主餐 | 牛排, 義大利麵, 沙拉, 披薩 | 簡單 | Western Mains | Steak, Pasta, Salad, Pizza
+印度風味 | 咖哩, 印度烤餅, 坦都里烤雞, 優格醬 | 簡單 | Indian Flavours | Curry, Naan, Tandoori Chicken, Raita
+日式料理 | 壽司, 拉麵, 天婦羅, 飯糰 | 簡單 | Japanese Dishes | Sushi, Ramen, Tempura, Onigiri
+韓式料理 | 泡菜, 炸雞, 辣炒年糕, 韓式飯捲 | 簡單 | Korean Dishes | Kimchi, Fried Chicken, Tteokbokki, Kimbap
+泰式料理 | 泰式酸辣湯, 泰式炒河粉, 涼拌青木瓜, 綠咖哩 | 簡單 | Thai Dishes | Tom Yum Soup, Pad Thai, Papaya Salad, Green Curry
+越南風味 | 河粉, 春捲, 越式法國麵包, 越南滴漏咖啡 | 簡單 | Vietnamese Dishes | Pho, Spring Roll, Banh Mi, Drip Coffee
+港式茶餐廳 | 菠蘿麵包, 港式奶茶, 蛋塔, 餛飩麵 | 簡單 | HK Cafe | Pineapple Bun, HK Milk Tea, Egg Tart, Wonton Noodles
+臺式小吃 | 滷肉飯, 蚵仔煎, 珍珠奶茶, 雞排 | 簡單 | Taiwanese Snacks | Braised Pork Rice, Oyster Omelette, Bubble Tea, Chicken Fillet
+澳洲小吃 | 肉派, 香腸捲, 萊明頓蛋糕, 仙女麵包 | 簡單 | Aussie Snacks | Meat Pie, Sausage Roll, Lamington, Fairy Bread
+超市購物 | 購物推車, 收銀台, 購物袋, 價格標籤 | 簡單 | Supermarket Run | Trolley, Checkout Counter, Shopping Bag, Price Tag
+澳洲國徽 | 袋鼠, 鴯鶓, 金合歡, 盾牌 | 簡單 | Coat of Arms | Kangaroo, Emu, Wattle, Shield
+澳洲運動 | 板球拍, 橄欖球, 泳帽, 網球拍 | 簡單 | Aussie Sports | Cricket Bat, Rugby Ball, Swim Cap, Tennis Racket
+海灘救生 | 紅黃旗, 救生板, 哨子, 救生衣 | 簡單 | Beach Patrol | Red-Yellow Flag, Rescue Board, Whistle, Life Vest
+雪梨地標 | 雪梨歌劇院, 雪梨港灣大橋, 雪梨塔, 達令港 | 簡單 | Sydney Sights | Opera House, Harbour Bridge, Sydney Tower, Darling Harbour
+布里斯班地標 | 故事橋, 南岸摩天輪, 市政廳, 昆士蘭博物館 | 簡單 | Brisbane Sights | Story Bridge, South Bank Wheel, City Hall, Queensland Museum
+墨爾本地標 | 福林德斯車站, 聯邦廣場, 路面電車, 塗鴉巷 | 簡單 | Melbourne Sights | Flinders St Station, Federation Square, Tram, Hosier Lane
+中國地標 | 天安門, 長城, 東方明珠塔, 兵馬俑 | 簡單 | China Landmarks | Tiananmen, Great Wall, Oriental Pearl Tower, Terracotta Army
+世界地標 | 艾菲爾鐵塔, 自由女神像, 金字塔, 大笨鐘 | 簡單 | World Landmarks | Eiffel Tower, Statue of Liberty, Pyramids, Big Ben
+日本地標 | 富士山, 鳥居, 東京塔, 櫻花 | 簡單 | Japan Landmarks | Mt Fuji, Torii Gate, Tokyo Tower, Cherry Blossom
+自然景觀 | 瀑布, 雪山, 沙漠, 草原 | 簡單 | Natural Scenes | Waterfall, Snow Mountain, Desert, Grassland
+天空景象 | 彩虹, 閃電, 雲朵, 日落 | 簡單 | Sky Phenomena | Rainbow, Lightning, Cloud, Sunset
+天氣符號 | 太陽, 雨滴, 雪花, 烏雲 | 簡單 | Weather Symbols | Sun, Raindrop, Snowflake, Dark Cloud
+四季象徵 | 櫻花, 西瓜, 楓葉, 雪人 | 簡單 | Four Seasons | Cherry Blossom, Watermelon, Maple Leaf, Snowman
+農場場景 | 穀倉, 風車, 柵欄, 稻草人 | 簡單 | Farm View | Barn, Windmill, Fence, Scarecrow
+動物園設施 | 動物園柵欄, 指示牌, 售票亭, 長椅 | 簡單 | Zoo Layout | Animal Enclosure, Signboard, Ticket Booth, Bench
+遊樂園 | 摩天輪, 旋轉木馬, 雲霄飛車, 碰碰車 | 簡單 | Theme Park | Ferris Wheel, Carousel, Roller Coaster, Bumper Car
+電影院 | 爆米花, 電影票, 3D眼鏡, 大銀幕 | 簡單 | Cinema Trip | Popcorn, Movie Ticket, 3D Glasses, Screen
+圖書館 | 書架, 借書證, 閱讀燈, 還書箱 | 簡單 | Library | Bookshelf, Library Card, Reading Lamp, Return Bin
+健身房 | 跑步機, 啞鈴, 沙包, 置物櫃 | 簡單 | Gym Floor | Treadmill, Dumbbell, Punching Bag, Locker
+游泳池 | 泳道, 跳水台, 浮板, 救生圈 | 簡單 | Swimming Pool | Lane, Diving Board, Kickboard, Life Ring
+浴室 | 浴缸, 蓮蓬頭, 馬桶, 洗手檯 | 簡單 | Bathroom | Bathtub, Shower Head, Toilet, Sink
+廚房電器 | 微波爐, 烤箱, 冰箱, 洗碗機 | 簡單 | Kitchen Appliances | Microwave, Oven, Fridge, Dishwasher
+清潔工具 | 拖把, 掃把, 吸塵器, 垃圾袋 | 簡單 | Cleaning Tools | Mop, Broom, Vacuum Cleaner, Garbage Bag
+嬰兒用品 | 奶瓶, 尿布, 嬰兒車, 安撫奶嘴 | 簡單 | Baby Items | Baby Bottle, Nappy, Pram, Dummy
+老人用品 | 拐杖, 老花眼鏡, 助聽器, 輪椅 | 簡單 | Senior Aids | Walking Stick, Reading Glasses, Hearing Aid, Wheelchair
+醫護用品 | 口罩, 手套, 繃帶, 點滴袋 | 簡單 | Medical Supplies | Face Mask, Gloves, Bandage, IV Bag
+電子裝置 | 手機, 平板, 筆電, 相機 | 簡單 | Electronics | Phone, Tablet, Laptop, Camera
+影音裝置 | 電視, 音響, 投影機, 遊戲機 | 簡單 | Media Devices | TV, Speaker, Projector, Console
+家用工具 | 鐵鎚, 螺絲起子, 電鑽, 捲尺 | 簡單 | Home Tools | Hammer, Screwdriver, Power Drill, Tape Measure
+縫紉工具 | 針, 線軸, 剪刀, 鈕扣 | 簡單 | Sewing Kit | Needle, Thread Spool, Scissors, Button
+珠寶首飾 | 項鍊, 戒指, 耳環, 手鐲 | 簡單 | Jewellery | Necklace, Ring, Earrings, Bracelet
+鞋櫃裡 | 球鞋, 拖鞋, 靴子, 高跟鞋 | 簡單 | Shoe Rack | Sneakers, Slippers, Boots, High Heels
+冬季穿戴 | 圍巾, 手套, 毛帽, 厚襪子 | 簡單 | Winter Wear | Scarf, Gloves, Beanie, Thick Socks
+澳洲穿戴 | 澳洲牛仔帽, UGG雪靴, 防寒衣, 夾腳拖 | 簡單 | Aussie Wear | Akubra Hat, UGG Boots, Wetsuit, Flip-Flops
+常見水果 | 蘋果, 桃子, 梨, 柳丁 | 中等 | Common Fruits | Apple, Peach, Pear, Orange
+陸上車輛 | 廂型車, 轎車, 公車, 卡車 | 中等 | Road Vehicles | Van, Sedan, Bus, Truck
+空中飛鳥 | 海鷗, 老鷹, 鴿子, 烏鴉 | 中等 | Birds in Flight | Seagull, Eagle, Pigeon, Crow
+西式麵點 | 吐司, 可頌, 甜甜圈, 瑪芬 | 中等 | Baked Goods | Toast, Croissant, Donut, Muffin
+上衣 | T恤, 外套, 帽T, 襯衫 | 中等 | Tops | T-Shirt, Jacket, Hoodie, Shirt
+海洋動物 | 海豚, 鯊魚, 鯨魚, 魟魚 | 中等 | Sea Swimmers | Dolphin, Shark, Whale, Stingray
+盛水器皿 | 馬克杯, 玻璃杯, 保溫瓶, 啤酒杯 | 中等 | Drinking Vessels | Mug, Glass, Thermos, Beer Glass
+觀賞花卉 | 玫瑰, 向日葵, 鬱金香, 蓮花 | 中等 | Garden Flowers | Rose, Sunflower, Tulip, Lotus
+滑行工具 | 滑板, 直排輪, 平衡車, 腳踏車 | 中等 | Ride-Ons | Skateboard, Roller Skates, Hoverboard, Bicycle
+海中鮮味 | 龍蝦, 螃蟹, 蝦, 魷魚 | 中等 | Ocean Catch | Lobster, Crab, Prawn, Squid
+柑橘家族 | 橘子, 柳丁, 檸檬, 柚子 | 中等 | Citrus Family | Mandarin, Orange, Lemon, Pomelo
+漿果小盒 | 草莓, 藍莓, 覆盆子, 桑椹 | 中等 | Berry Box | Strawberry, Blueberry, Raspberry, Mulberry
+熱帶水果 | 芒果, 木瓜, 鳳梨, 火龍果 | 中等 | Tropical Fruit | Mango, Papaya, Pineapple, Dragon Fruit
+瓜類 | 西瓜, 哈密瓜, 冬瓜, 南瓜 | 中等 | Melon Patch | Watermelon, Rockmelon, Winter Melon, Pumpkin
+葉類蔬菜 | 萵苣, 菠菜, 青江菜, 高麗菜 | 中等 | Leafy Greens | Lettuce, Spinach, Bok Choy, Cabbage
+根莖蔬菜 | 馬鈴薯, 地瓜, 山藥, 芋頭 | 中等 | Root Veg | Potato, Sweet Potato, Yam, Taro
+咖啡飲品 | 拿鐵, 卡布奇諾, 摩卡, 冰美式 | 中等 | Coffee Menu | Latte, Cappuccino, Mocha, Iced Americano
+茶飲杯裝 | 紅茶, 綠茶, 奶茶, 水果茶 | 中等 | Tea Cups | Black Tea, Green Tea, Milk Tea, Fruit Tea
+酒類 | 啤酒, 紅酒, 香檳, 威士忌 | 中等 | Drinks Cabinet | Beer, Red Wine, Champagne, Whisky
+麵包切片 | 吐司, 法國麵包, 貝果, 餐包 | 中等 | Bread Slices | Toast, Baguette, Bagel, Dinner Roll
+中式麵點 | 包子, 饅頭, 花捲, 燒賣 | 中等 | Chinese Buns and Bites | Steamed Bun, Mantou, Flower Roll, Siumai
+麵食一碗 | 拉麵, 烏龍麵, 義大利麵, 米粉 | 中等 | Noodle Bowl | Ramen, Udon, Pasta, Rice Noodles
+米飯料理 | 炒飯, 丼飯, 壽司, 飯糰 | 中等 | Rice Dishes | Fried Rice, Rice Bowl, Sushi, Onigiri
+一盅湯 | 雞湯, 番茄湯, 南瓜湯, 味噌湯 | 中等 | Soup Bowl | Chicken Soup, Tomato Soup, Pumpkin Soup, Miso Soup
+早餐搭配 | 穀片, 吐司, 煎蛋, 優格 | 中等 | Brekkie Plate | Cereal, Toast, Fried Egg, Yoghurt
+糖果罐 | 棒棒糖, 軟糖, 巧克力, 棉花糖 | 中等 | Lolly Jar | Lollipop, Gummy, Chocolate, Marshmallow
+餅乾盒 | 餅乾, 威化餅, 蘇打餅乾, 夾心餅乾 | 中等 | Biscuit Tin | Cookie, Wafer, Soda Cracker, Sandwich Biscuit
+堅果盤 | 花生, 核桃, 腰果, 杏仁 | 中等 | Nut Bowl | Peanut, Walnut, Cashew, Almond
+休閒零食 | 洋芋片, 爆米花, 玉米片, 蝴蝶餅 | 中等 | Snack Pack | Potato Chips, Popcorn, Corn Chips, Pretzel
+澳式燒烤 | 香腸, 牛排, 羊排, 鮮蝦串 | 中等 | BBQ Spread | Sausage, Steak, Lamb Chop, Prawn Skewer
+小型犬 | 吉娃娃, 柯基犬, 貴賓狗, 臘腸狗 | 中等 | Small Breeds | Chihuahua, Corgi, Poodle, Dachshund
+大型貓科 | 老虎, 獅子, 花豹, 猞猁 | 中等 | Big Cats | Tiger, Lion, Leopard, Lynx
+靈長類 | 大猩猩, 黑猩猩, 長臂猿, 狒狒 | 中等 | Apes and Monkeys | Gorilla, Chimpanzee, Gibbon, Baboon
+澳洲鳥類 | 虎皮鸚鵡, 鳳頭鸚鵡, 笑翠鳥, 鵜鶘 | 中等 | Aussie Birds | Budgie, Cockatoo, Kookaburra, Pelican
+有袋類 | 袋鼠, 袋熊, 無尾熊, 袋獾 | 中等 | Pouch Animals | Kangaroo, Wombat, Koala, Tasmanian Devil
+農用機械 | 拖拉機, 收割機, 播種機, 割草機 | 中等 | Farm Machinery | Tractor, Harvester, Seeder, Lawnmower
+施工機械 | 挖土機, 推土機, 鏟裝機, 壓路機 | 中等 | Site Machines | Excavator, Bulldozer, Loader, Road Roller
+兩輪出行 | 腳踏車, 機車, 電動滑板車, 電動滑板 | 中等 | Two Wheels | Bicycle, Motorbike, E-Scooter, Electric Skateboard
+水上交通 | 帆船, 遊艇, 獨木舟, 渡輪 | 中等 | Water Transport | Sailboat, Yacht, Kayak, Ferry
+空中交通 | 客機, 直升機, 滑翔翼, 無人機 | 中等 | Air Transport | Airliner, Helicopter, Glider, Drone
+公共設施 | 長椅, 垃圾桶, 公車站, 飲水機 | 中等 | Public Facilities | Bench, Bin, Bus Stop, Water Fountain
+街邊店鋪 | 便利商店, 咖啡店, 麵包店, 藥局 | 中等 | Street Shops | Convenience Store, Coffee Shop, Bakery, Pharmacy
+學校場所 | 教室, 操場, 圖書館, 學生餐廳 | 中等 | School Places | Classroom, Playground, Library, Canteen
+醫院科室 | 門診, 急診室, 手術室, 藥房 | 中等 | Hospital Wards | Outpatient Clinic, Emergency, Operating Room, Pharmacy
+廚房小工具 | 打蛋器, 削皮刀, 濾網, 開瓶器 | 中等 | Kitchen Gadgets | Whisk, Peeler, Strainer, Bottle Opener
+餐具 | 刀, 叉, 勺, 筷子 | 中等 | Cutlery Set | Knife, Fork, Spoon, Chopsticks
+清潔耗材 | 拖把, 掃把, 抹布, 刷子 | 中等 | Cleaning Supplies | Mop, Broom, Cloth, Brush
+室內燈具 | 檯燈, 吊燈, 立燈, 壁燈 | 中等 | Indoor Lights | Desk Lamp, Pendant Light, Floor Lamp, Wall Lamp
+坐具 | 餐椅, 辦公椅, 沙發, 吧檯椅 | 中等 | Seating | Dining Chair, Office Chair, Sofa, Bar Stool
+小家電 | 微波爐, 烤箱, 氣炸鍋, 電鍋 | 中等 | Small Appliances | Microwave, Oven, Air Fryer, Rice Cooker
+絃樂器 | 吉他, 貝斯, 烏克麗麗, 大提琴 | 中等 | String Instruments | Guitar, Bass, Ukulele, Cello
+打擊樂器 | 架子鼓, 木琴, 鈴鼓, 三角鐵 | 中等 | Percussion | Drum Kit, Xylophone, Tambourine, Triangle
+書寫工具 | 鋼筆, 鉛筆, 麥克筆, 毛筆 | 中等 | Writing Tools | Fountain Pen, Pencil, Marker, Calligraphy Brush
+紙類用品 | 便利貼, 信紙, 報紙, 雜誌 | 中等 | Paper Reads | Sticky Note, Letter Paper, Newspaper, Magazine
+包裝容器 | 紙箱, 塑膠袋, 玻璃瓶, 鐵罐 | 中等 | Packaging | Cardboard Box, Plastic Bag, Glass Bottle, Tin Can
+海灘裝備 | 沙灘巾, 衝浪板, 遮陽帽, 保冷箱 | 中等 | Beach Gear | Beach Towel, Surfboard, Sun Hat, Esky
+國家公園 | 尤加利樹, 白蟻丘, 岩壁, 瀑布 | 中等 | National Park | Gum Tree, Termite Mound, Cliff, Waterfall
+澳洲奇景 | 烏魯魯, 大堡礁, 十二使徒岩, 藍山 | 中等 | Aussie Icons | Uluru, Great Barrier Reef, Twelve Apostles, Blue Mountains
+澳洲城市地標 | 雪梨歌劇院, 故事橋, 福林德斯車站, 天鵝鐘塔 | 中等 | Aussie City Sights | Opera House, Story Bridge, Flinders St Station, Swan Bell Tower
+中國城市地標 | 東方明珠塔, 廣州塔, 黃鶴樓, 天壇 | 中等 | China City Sights | Oriental Pearl Tower, Canton Tower, Yellow Crane Tower, Temple of Heaven
+亞洲地標 | 富士山, 泰姬瑪哈陵, 吳哥窟, 魚尾獅 | 中等 | Asia Landmarks | Mt Fuji, Taj Mahal, Angkor Wat, Merlion
+歐洲地標 | 艾菲爾鐵塔, 大笨鐘, 羅馬競技場, 風車 | 中等 | Europe Landmarks | Eiffel Tower, Big Ben, Colosseum, Windmill
+美洲地標 | 自由女神像, 金門大橋, 里約基督像, 太陽金字塔 | 中等 | Americas Landmarks | Statue of Liberty, Golden Gate Bridge, Christ the Redeemer, Pyramid of the Sun
+地形地貌 | 山峰, 峽谷, 洞穴, 懸崖 | 中等 | Landforms | Mountain Peak, Canyon, Cave, Cliff
+水體型別 | 河流, 湖泊, 瀑布, 海洋 | 中等 | Water Bodies | River, Lake, Waterfall, Ocean
+樹木種類 | 松樹, 椰子樹, 柳樹, 竹子 | 中等 | Tree Types | Pine, Palm, Willow, Bamboo
+盆栽植物 | 仙人掌, 多肉植物, 蕨類, 藤蔓 | 中等 | Potted Plants | Cactus, Succulent, Fern, Vine
+天氣狀況 | 晴天, 雨天, 雷雨, 起霧 | 中等 | Weather Report | Sunny, Rainy, Thunderstorm, Foggy
+球類運動 | 足球, 籃球, 排球, 橄欖球 | 中等 | Ball Sports | Soccer, Basketball, Volleyball, Rugby
+球拍運動 | 網球拍, 羽毛球拍, 桌球拍, 壁球拍 | 中等 | Racket Sports | Tennis Racket, Badminton Racket, Table Tennis Bat, Squash Racket
+運動鞋類 | 慢跑鞋, 籃球鞋, 足球鞋, 釘鞋 | 中等 | Sports Shoes | Runners, Basketball Shoes, Football Boots, Spikes
+健身器械 | 啞鈴, 槓鈴, 壺鈴, 彈力帶 | 中等 | Gym Equipment | Dumbbell, Barbell, Kettlebell, Resistance Band
+戶外活動 | 健行, 露營, 釣魚, 騎單車 | 中等 | Outdoor Pursuits | Hiking, Camping, Fishing, Cycling
+澳洲休閒 | 衝浪, 沙灘排球, 板球, 後院烤肉 | 中等 | Aussie Leisure | Surfing, Beach Volleyball, Cricket, Backyard BBQ
+生日用品 | 氣球, 蛋糕, 蠟燭, 禮物 | 中等 | Birthday Kit | Balloons, Cake, Candles, Gift
+派對裝飾 | 彩帶, 三角旗, 氣球, 燈串 | 中等 | Party Decorations | Streamers, Bunting, Balloons, Fairy Lights
+聖誕元素 | 聖誕樹, 聖誕花圈, 聖誕襪, 薑餅人 | 中等 | Christmas Icons | Christmas Tree, Wreath, Stocking, Gingerbread Man
+萬聖節 | 南瓜燈, 骷髏, 女巫帽, 幽靈 | 中等 | Halloween | Jack-o'-Lantern, Skull, Witch Hat, Ghost
+農曆新年 | 紅包, 春聯, 燈籠, 鞭炮 | 中等 | Lunar New Year | Red Envelope, Couplets, Lantern, Firecrackers
+復活節 | 彩蛋, 兔子, 巧克力, 藤籃 | 中等 | Easter | Easter Egg, Bunny, Chocolate, Wicker Basket
+首飾 | 項鍊, 手鍊, 戒指, 耳環 | 中等 | Jewellery | Necklace, Bracelet, Ring, Earrings
+包袋 | 背包, 手提包, 錢包, 購物袋 | 中等 | Bags | Backpack, Handbag, Wallet, Shopping Bag
+帽型 | 棒球帽, 草帽, 漁夫帽, 毛帽 | 中等 | Hat Styles | Cap, Straw Hat, Bucket Hat, Beanie
+鞋款 | 運動鞋, 拖鞋, 涼鞋, 靴子 | 中等 | Footwear | Sneakers, Slippers, Sandals, Boots
+眼鏡 | 太陽眼鏡, 近視眼鏡, 護目鏡, 潛水面鏡 | 中等 | Eyewear | Sunglasses, Glasses, Goggles, Dive Mask
+計時工具 | 電子錶, 機械錶, 智慧手錶, 掛鐘 | 中等 | Timepieces | Digital Watch, Mechanical Watch, Smartwatch, Wall Clock
+床上用品 | 枕頭, 棉被, 床單, 抱枕 | 中等 | Bedding | Pillow, Doona, Bed Sheet, Cushion
+浴室小件 | 牙刷, 牙膏, 漱口杯, 肥皂 | 中等 | Bathroom Bits | Toothbrush, Toothpaste, Rinsing Cup, Soap
+嬰兒小件 | 奶瓶, 奶嘴, 尿布, 嬰兒車 | 中等 | Baby Bits | Baby Bottle, Dummy, Nappy, Pram
+助行用品 | 拐杖, 輪椅, 助行器, 老花眼鏡 | 中等 | Mobility Aids | Walking Stick, Wheelchair, Walking Frame, Reading Glasses
+手動工具 | 鐵鎚, 螺絲起子, 鉗子, 扳手 | 中等 | Hand Tools | Hammer, Screwdriver, Pliers, Wrench
+五金配件 | 釘子, 螺絲, 鉸鏈, 鎖 | 中等 | Hardware Bits | Nail, Screw, Hinge, Lock
+園藝器具 | 鏟子, 耙子, 修枝剪, 水管 | 中等 | Garden Gear | Spade, Rake, Pruning Shears, Hose
+澳洲後院訪客 | 喜鵲, 負鼠, 藍舌蜥, 蜘蛛 | 中等 | Backyard Visitors | Magpie, Possum, Blue-Tongue Lizard, Spider
+花園昆蟲 | 蝴蝶, 蜻蜓, 蜜蜂, 瓢蟲 | 中等 | Garden Bugs | Butterfly, Dragonfly, Bee, Ladybug
+爬行動物 | 蛇, 鱷魚, 蜥蜴, 烏龜 | 中等 | Reptiles | Snake, Crocodile, Lizard, Turtle
+兩棲動物 | 青蛙, 蟾蜍, 蠑螈, 蝌蚪 | 中等 | Amphibians | Frog, Toad, Salamander, Tadpole
+職業道具 | 聽診器, 廚師帽, 調色盤, 方向盤 | 中等 | Job Tools | Stethoscope, Chef Hat, Palette, Steering Wheel
+道路標誌 | 速限標誌, 停車標誌, 讓路標誌, 圓環標誌 | 中等 | Road Signs | Speed Limit Sign, Stop Sign, Give Way Sign, Roundabout Sign
+澳洲路牌 | 袋鼠警示牌, 無尾熊警示牌, 袋熊警示牌, 鴯鶓警示牌 | 中等 | Aussie Road Signs | Kangaroo Sign, Koala Sign, Wombat Sign, Emu Sign
+褐色飲料 | 珍珠奶茶, 可樂, 咖啡, 焦糖瑪奇朵 | 困難 | Brown Drinks | Bubble Tea, Cola, Coffee, Caramel Macchiato
+中型犬 | 黃金獵犬, 拉布拉多, 米克斯, 秋田犬 | 困難 | Medium Dogs | Golden Retriever, Labrador, Mixed Breed, Akita
+透明飲料 | 雪碧, 七喜, 礦泉水, 氣泡水 | 困難 | Clear Drinks | Sprite, 7Up, Bottled Water, Sparkling Water
+深色漿果 | 藍莓, 葡萄, 桑椹, 黑醋栗 | 困難 | Dark Berries | Blueberry, Grape, Mulberry, Blackcurrant
+熱飲 | 抹茶拿鐵, 可可牛奶, 綠茶, 美式咖啡 | 困難 | Warm Drinks | Matcha Latte, Cocoa Milk, Green Tea, Americano
+猛禽 | 貓頭鷹, 老鷹, 隼, 禿鷲 | 困難 | Birds of Prey | Owl, Eagle, Falcon, Vulture
+圓型點心 | 銅鑼燒, 美式鬆餅, 小蛋糕, 漢堡麵包 | 困難 | Round Bakes | Dorayaki, Pancake, Cupcake, Burger Bun
+海獸 | 海獅, 海豹, 海象, 水獺 | 困難 | Sea Mammals | Sea Lion, Seal, Walrus, Otter
+柑橘細分 | 橘子, 葡萄柚, 金桔, 柳丁 | 困難 | Citrus Types | Mandarin, Grapefruit, Kumquat, Orange
+製圖工具 | 三角尺, 量角器, 直尺, 丁字尺 | 困難 | Drawing Tools | Set Square, Protractor, Ruler, T-Square
+堅果細分 | 夏威夷豆, 杏仁, 榛子, 胡桃 | 困難 | Nut Mix | Macadamia, Almond, Hazelnut, Pecan
+咖啡點單 | 長黑咖啡, 澳白咖啡, 卡布奇諾, 短笛拿鐵 | 困難 | Coffee Orders | Long Black, Flat White, Cappuccino, Piccolo Latte
+葡萄酒 | 紅酒, 白酒, 粉紅酒, 香檳 | 困難 | Wine Types | Red Wine, White Wine, Rosé, Champagne
+長條麵包 | 法國麵包, 熱狗麵包, 潛艇堡, 墨西哥捲餅 | 困難 | Long Bites | Baguette, Hot Dog Bun, Sub Sandwich, Burrito
+圓形水果 | 蘋果, 梨, 桃, 李子 | 困難 | Round Fruit | Apple, Pear, Peach, Plum
+小蛋糕 | 瑪芬, 杯子蛋糕, 瑪德蓮, 司康 | 困難 | Small Cakes | Muffin, Cupcake, Madeleine, Scone
+澳洲甜點 | 萊明頓蛋糕, 帕芙洛娃, Tim Tam, 仙女麵包 | 困難 | Aussie Sweets | Lamington, Pavlova, Tim Tam, Fairy Bread
+澳洲鹹點 | 肉派, 香腸捲, 奇科捲, 鹹派 | 困難 | Aussie Savoury | Meat Pie, Sausage Roll, Chiko Roll, Quiche
+三明治 | 火腿三明治, 吐司夾蛋, 帕尼尼, 捲餅 | 困難 | Sandwich Types | Ham Sandwich, Egg Toastie, Panini, Wrap
+亞洲麵條 | 拉麵, 烏龍麵, 蕎麥麵, 米線 | 困難 | Asian Noodles | Ramen, Udon, Soba, Rice Noodles
+壽司樣式 | 海苔捲, 握壽司, 手捲, 豆皮壽司 | 困難 | Sushi Styles | Maki Roll, Nigiri, Hand Roll, Inari
+餃子類 | 水餃, 鍋貼, 蒸餃, 小籠包 | 困難 | Dumpling Types | Boiled Dumpling, Potsticker, Steamed Dumpling, Xiaolongbao
+包子餡 | 肉包, 菜包, 豆沙包, 奶黃包 | 困難 | Bun Fillings | Pork Bun, Veggie Bun, Red Bean Bun, Custard Bun
+粥類 | 白粥, 皮蛋瘦肉粥, 南瓜粥, 八寶粥 | 困難 | Congee Types | Plain Congee, Century Egg Congee, Pumpkin Congee, Mixed Grain Congee
+糯米點心 | 湯圓, 元宵, 麻糬, 糯米糍 | 困難 | Glutinous Bites | Tangyuan, Yuanxiao, Mochi, Glutinous Rice Cake
+蒸麵點 | 饅頭, 花捲, 銀絲卷, 窩窩頭 | 困難 | Steamed Bites | Mantou, Flower Roll, Silk Roll, Corn Cob Bun
+餅乾細分 | 餅乾, 消化餅, 手指餅乾, 威化餅 | 困難 | Biscuit Types | Cookie, Digestive, Ladyfinger, Wafer
+巧克力 | 黑巧克力, 牛奶巧克力, 白巧克力, 夾心巧克力 | 困難 | Chocolate Types | Dark Chocolate, Milk Chocolate, White Chocolate, Filled Chocolate
+冰淇淋樣式 | 甜筒, 聖代, 冰棒, 杯裝冰淇淋 | 困難 | Ice Cream Styles | Cone, Sundae, Popsicle, Tub
+冰咖啡 | 冰美式, 冰拿鐵, 冷萃咖啡, 冰摩卡 | 困難 | Iced Coffee | Iced Long Black, Iced Latte, Cold Brew, Iced Mocha
+澳洲鳳頭鸚鵡 | 葵花鳳頭鸚鵡, 粉紅鳳頭鸚鵡, 玄鳳鸚鵡, 黑鳳頭鸚鵡 | 困難 | Aussie Cockatoos | Sulphur-Crested, Pink Cockatoo, Cockatiel, Black Cockatoo
+小型鳥 | 麻雀, 燕子, 金絲雀, 文鳥 | 困難 | Small Birds | Sparrow, Swallow, Canary, Finch
+水鳥 | 鴨, 鵝, 天鵝, 鵜鶘 | 困難 | Water Birds | Duck, Goose, Swan, Pelican
+犬種細分 | 柴犬, 秋田犬, 柯基犬, 邊境牧羊犬 | 困難 | Dog Breeds | Shiba Inu, Akita, Corgi, Border Collie
+貓品種 | 英國短毛貓, 美國短毛貓, 暹羅貓, 布偶貓 | 困難 | Cat Breeds | British Shorthair, American Shorthair, Siamese, Ragdoll
+有袋動物細分 | 袋鼠, 沙袋鼠, 樹袋鼠, 袋熊 | 困難 | Pouch Types | Kangaroo, Wallaby, Tree Kangaroo, Wombat
+蜥蜴 | 巨蜥, 壁虎, 鬣蜥, 石龍子 | 困難 | Lizards | Monitor Lizard, Gecko, Iguana, Skink
+蛇類 | 蟒蛇, 眼鏡蛇, 響尾蛇, 蝰蛇 | 困難 | Snakes | Python, Cobra, Rattlesnake, Viper
+鯊魚 | 大白鯊, 虎鯊, 鯨鯊, 雙髻鯊 | 困難 | Shark Types | Great White, Tiger Shark, Whale Shark, Hammerhead
+鯨類 | 座頭鯨, 藍鯨, 抹香鯨, 虎鯨 | 困難 | Whale Types | Humpback, Blue Whale, Sperm Whale, Orca
+海豚類 | 寬吻海豚, 飛旋海豚, 鼠海豚, 白鯨 | 困難 | Dolphin Types | Bottlenose, Spinner Dolphin, Porpoise, Beluga
+蟹類 | 帝王蟹, 雪蟹, 花蟹, 青蟹 | 困難 | Crab Types | King Crab, Snow Crab, Blue Swimmer, Mud Crab
+蝦類 | 草蝦, 虎蝦, 龍蝦, 小龍蝦 | 困難 | Prawn Types | Prawn, Tiger Prawn, Lobster, Crayfish
+貝類 | 生蠔, 淡菜, 扇貝, 蛤蜊 | 困難 | Shellfish | Oyster, Mussel, Scallop, Clam
+魚類 | 鮭魚, 鮪魚, 鱈魚, 尖吻鱸 | 困難 | Fish Types | Salmon, Tuna, Cod, Barramundi
+觀賞魚 | 小丑魚, 藍倒吊, 金魚, 鬥魚 | 困難 | Aquarium Fish | Clownfish, Blue Tang, Goldfish, Betta
+粉色花 | 玫瑰, 月季, 牡丹, 芍藥 | 困難 | Pink Blooms | Rose, China Rose, Peony, Herbaceous Peony
+白色花 | 百合, 茉莉, 梔子花, 白玫瑰 | 困難 | White Blooms | Lily, Jasmine, Gardenia, White Rose
+黃色花 | 向日葵, 菊花, 油菜花, 金合歡 | 困難 | Yellow Blooms | Sunflower, Chrysanthemum, Rapeseed Flower, Wattle
+澳洲植物 | 金合歡, 袋鼠爪花, 紅千層, 尤加利 | 困難 | Aussie Plants | Wattle, Kangaroo Paw, Bottlebrush, Eucalyptus
+樹葉 | 楓葉, 銀杏葉, 橡樹葉, 尤加利葉 | 困難 | Leaves | Maple Leaf, Ginkgo Leaf, Oak Leaf, Eucalyptus Leaf
+樹形 | 尤加利樹, 橡樹, 松樹, 棕櫚 | 困難 | Tree Shapes | Eucalyptus, Oak, Pine, Palm
+山的樣子 | 雪山, 火山, 岩山, 沙丘 | 困難 | Mountain Types | Snow Mountain, Volcano, Rocky Peak, Sand Dune
+水景 | 瀑布, 溪流, 噴泉, 水塘 | 困難 | Water Views | Waterfall, Stream, Fountain, Pond
+雲的形狀 | 積雲, 卷雲, 層雲, 雨雲 | 困難 | Cloud Types | Cumulus, Cirrus, Stratus, Nimbus
+天空時刻 | 日落, 日出, 極光, 星空 | 困難 | Sky Moments | Sunset, Sunrise, Aurora, Star Field
+住宅型別 | 獨棟房屋, 連棟透天, 公寓大樓, 小公寓 | 困難 | Homes | House, Townhouse, Apartment Block, Unit
+屋頂 | 鐵皮屋頂, 瓦片屋頂, 平屋頂, 斜屋頂 | 困難 | Roof Styles | Tin Roof, Tile Roof, Flat Roof, Gabled Roof
+圍欄 | 木柵欄, 鐵絲網, 磚牆, 樹籬 | 困難 | Boundaries | Wood Fence, Wire Fence, Brick Wall, Hedge
+門的型別 | 拉門, 紗門, 鐵捲門, 旋轉門 | 困難 | Door Types | Sliding Door, Screen Door, Roller Door, Revolving Door
+窗戶 | 落地窗, 百葉窗, 天窗, 凸窗 | 困難 | Windows | Floor-to-Ceiling Window, Blinds, Skylight, Bay Window
+梯子 | 直梯, 旋轉樓梯, 折疊梯, 手扶梯 | 困難 | Ladder Types | Straight Ladder, Spiral Staircase, Folding Ladder, Escalator
+椅子 | 餐椅, 辦公椅, 躺椅, 折疊椅 | 困難 | Chair Types | Dining Chair, Office Chair, Lounge Chair, Folding Chair
+桌子 | 圓桌, 方桌, 長桌, 折疊桌 | 困難 | Table Types | Round Table, Square Table, Long Table, Folding Table
+杯子細分 | 咖啡杯, 茶杯, 酒杯, 水杯 | 困難 | Cup Types | Coffee Cup, Teacup, Wine Glass, Water Glass
+碗 | 湯碗, 飯碗, 沙拉碗, 穀片碗 | 困難 | Bowl Types | Soup Bowl, Rice Bowl, Salad Bowl, Cereal Bowl
+盤子 | 平盤, 深盤, 托盤, 點心盤 | 困難 | Plate Types | Flat Plate, Deep Plate, Serving Tray, Dessert Plate
+鍋 | 炒鍋, 湯鍋, 平底鍋, 蒸鍋 | 困難 | Pot Types | Wok, Stock Pot, Frying Pan, Steamer
+刀 | 菜刀, 水果刀, 麵包刀, 削皮刀 | 困難 | Knife Types | Cleaver, Paring Knife, Bread Knife, Peeler
+勺 | 湯勺, 茶勺, 漏勺, 量勺 | 困難 | Spoon Types | Soup Ladle, Teaspoon, Slotted Spoon, Measuring Spoon
+筆 | 原子筆, 中性筆, 鉛筆, 鋼筆 | 困難 | Pen Types | Ballpoint, Gel Pen, Pencil, Fountain Pen
+本子 | 筆記本, 活頁本, 素描本, 便籤本 | 困難 | Notebook Types | Notebook, Ring Binder, Sketchbook, Notepad
+膠帶 | 透明膠帶, 紙膠帶, 雙面膠, 封箱膠帶 | 困難 | Tape Types | Clear Tape, Masking Tape, Double-Sided Tape, Packing Tape
+紙張 | A4紙, 彩紙, 卡紙, 宣紙 | 困難 | Paper Types | A4 Paper, Coloured Paper, Card Stock, Rice Paper
+包款 | 手提包, 斜背包, 後背包, 腰包 | 困難 | Bag Styles | Handbag, Crossbody Bag, Backpack, Bum Bag
+錢包 | 長錢包, 短錢包, 卡包, 零錢包 | 困難 | Wallet Types | Long Wallet, Small Wallet, Card Holder, Coin Purse
+鞋細分 | 帆布鞋, 滑板鞋, 慢跑鞋, 皮鞋 | 困難 | Shoe Styles | Canvas Shoes, Skate Shoes, Running Shoes, Leather Shoes
+帽型細分 | 棒球帽, 漁夫帽, 貝雷帽, 紳士帽 | 困難 | Hat Types | Baseball Cap, Bucket Hat, Beret, Fedora
+鏡框 | 圓框眼鏡, 方框眼鏡, 貓眼眼鏡, 飛行員墨鏡 | 困難 | Frame Shapes | Round Frames, Square Frames, Cat-Eye Frames, Aviators
+表細分 | 石英錶, 機械錶, 智慧手錶, 運動錶 | 困難 | Watch Types | Quartz Watch, Mechanical Watch, Smartwatch, Sports Watch
+手機形態 | 直立式手機, 折疊螢幕手機, 摺疊式手機, 滑蓋手機 | 困難 | Phone Shapes | Slab Phone, Foldable Phone, Flip Phone, Slider Phone
+電腦型別 | 桌上型電腦, 筆記本, 一體成型電腦, 平板電腦 | 困難 | Computer Types | Desktop, Laptop, All-in-One, Tablet
+耳機 | 頭戴式耳機, 入耳式耳機, 骨傳導耳機, 耳掛式耳機 | 困難 | Headphone Types | Over-Ear, In-Ear, Bone Conduction, Ear-Hook
+車型 | 轎車, 掀背車, SUV, 皮卡車 | 困難 | Car Types | Sedan, Hatchback, SUV, Ute
+皮卡 | 單排皮卡, 雙排皮卡, 廂型貨車, 越野車 | 困難 | Ute Styles | Single-Cab Ute, Dual-Cab Ute, Panel Van, 4WD
+卡車 | 平板貨車, 廂型貨車, 砂石車, 油罐車 | 困難 | Truck Types | Flatbed, Box Truck, Tipper, Tanker
+腳踏車 | 登山車, 公路車, 折疊車, 淑女車 | 困難 | Bike Types | Mountain Bike, Road Bike, Folding Bike, City Bike
+船 | 帆船, 遊艇, 漁船, 獨木舟 | 困難 | Boat Types | Sailboat, Yacht, Fishing Boat, Kayak
+救生裝備 | 救生圈, 救生衣, 浮板, 哨子 | 困難 | Rescue Gear | Life Ring, Life Vest, Kickboard, Whistle
+澳洲動物剪影 | 袋鼠剪影, 無尾熊剪影, 袋熊剪影, 鴯鶓剪影 | 困難 | Aussie Silhouettes | Kangaroo Silhouette, Koala Silhouette, Wombat Silhouette, Emu Silhouette
+澳洲球場用球 | 板球, 澳式足球, 橄欖球, 足球 | 困難 | Match Balls | Cricket Ball, AFL Ball, Rugby Ball, Soccer Ball
+澳洲快餐 | 肉派, 香腸捲, 奇科捲, 炸魚薯條 | 困難 | Takeaway Bites | Meat Pie, Sausage Roll, Chiko Roll, Fish and Chips
+澳洲咖啡點單 | 澳白咖啡, 長黑咖啡, 冰咖啡, 熱巧克力 | 困難 | Cafe Orders | Flat White, Long Black, Iced Coffee, Hot Chocolate
+澳洲早餐 | 維吉麥吐司, 酪梨吐司, 煎蛋培根, 穀片優格 | 困難 | Brekkie Options | Vegemite Toast, Avocado Toast, Eggs and Bacon, Muesli and Yoghurt
+中式街頭餅 | 煎餅果子, 手抓餅, 雞蛋灌餅, 蔥油餅 | 困難 | Street Griddle Cakes | Jianbing, Hand-Torn Pancake, Egg-Stuffed Pancake, Scallion Pancake
+街頭串燒 | 烤肉串, 關東煮, 缽缽雞, 滷味 | 困難 | Street Skewers | BBQ Skewers, Oden, Bobo Chicken, Braised Snacks
+火鍋料 | 毛肚, 鴨血, 豆皮, 寬粉 | 困難 | Hot Pot Add-Ins | Beef Tripe, Duck Blood, Tofu Skin, Wide Sweet Potato Noodles
+冰涼甜點 | 布丁, 慕斯, 果凍, 奶酪 | 困難 | Chilled Sweets | Pudding, Mousse, Jelly, Milk Pudding
+夾餡麵包 | 漢堡, 三明治, 熱狗, 貝果三明治 | 困難 | Filled Bites | Burger, Sandwich, Hot Dog, Bagel Sandwich
+觀景塔 | 雪梨塔, 尤里卡觀景台, 天空塔, 東京塔 | 困難 | Observation Towers | Sydney Tower, Eureka Skydeck, Sky Tower, Tokyo Tower
