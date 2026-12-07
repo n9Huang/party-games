@@ -12,6 +12,7 @@ const RTT_INTERVAL_MS = 4000;
 // 互動按鈕（手機按表情 → 大螢幕飄出來）
 const REACT_EMOJIS = ["👏", "😂", "🔥", "❤️", "🎉", "😱"];
 const REACT_GAP_MS = 600; // 表情：每人 0.6 秒最多 1 個
+const STREAM_PER_SEC = 30; // 即時通道：每支手機每秒最多幾筆
 const POKE_GAP_MS = 2000; // 戳一下：每人 2 秒 1 次
 
 const cleanLang = (x) => (LANGS.includes(x) ? x : null);
@@ -378,6 +379,24 @@ class RoomManager {
       } catch (e) {
         console.error("player action error:", e);
       }
+    });
+
+    // 即時通道（派對冰壺的瞄準、擦冰）：volatile、不回覆、不存；遊戲用 streamFilter 決定誰能送、送什麼，伺服器只轉給大螢幕
+    let streamWin = 0;
+    let streamN = 0;
+    socket.on("player:stream", (data) => {
+      const room = roomOf();
+      if (!room || socket.data.role !== "player" || !room.game || !room.game.streamFilter || !room.screenSocketId) return;
+      const p = room.getPlayer(socket.data.playerId);
+      if (!p || p.socketId !== socket.id) return;
+      const now = Date.now();
+      if (now - streamWin >= 1000) {
+        streamWin = now;
+        streamN = 0;
+      }
+      if (++streamN > STREAM_PER_SEC) return; // 每支手機每秒最多 30 筆
+      const out = room.game.streamFilter(p.id, data);
+      if (out) this.io.to(room.screenSocketId).volatile.emit("stream", out);
     });
 
     // 互動按鈕：不回覆、不存

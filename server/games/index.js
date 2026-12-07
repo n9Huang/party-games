@@ -3,6 +3,7 @@ const BuzzerGame = require("./buzzer");
 const QuizGame = require("./quiz");
 const BingoGame = require("./bingo");
 const DrawGame = require("./draw");
+const CurlingGame = require("./curling");
 
 // 順序＝大廳遊戲卡順序
 const GAMES = {
@@ -10,6 +11,7 @@ const GAMES = {
   quiz: QuizGame,
   bingo: BingoGame,
   draw: DrawGame,
+  curling: CurlingGame,
 };
 
 // 還沒做的遊戲，先在大廳顯示「即將推出」

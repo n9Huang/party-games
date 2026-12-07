@@ -259,6 +259,12 @@
     const s2 = tIn(lang2, key, vars);
     return s2 && s2 !== t(key, vars) ? `<span class="t2" lang="${PG.i18n.info(lang2).html}">${s2}</span>` : "";
   }
+  // 即時通道（派對冰壺的瞄準、擦冰）：伺服器只轉送，直接交給遊戲模組
+  socket.on("stream", (d) => {
+    const g = state && state.game;
+    const mod = g && PG.games[g.id + ":screen"];
+    if (mod && mod.onStream) mod.onStream(d, ctx);
+  });
   socket.on("replaced", (d) => {
     socket.disconnect();
     PG.showOverlay(t("screen.replaced", { msg: tOr(d.messageKey, d.message) }), true);
@@ -539,6 +545,11 @@
     const hint = document.getElementById("startHint");
     hint.className = short ? "need" : "muted";
     hint.textContent = !gm ? "" : active === 0 ? t("screen.waitPlayers") : short ? t("screen.shortN", { n: short }) : t("screen.readyN", { n: active });
+    // 要用手機感應器的遊戲（派對冰壺）：手機開的是 http 網址就用不了，先提醒
+    if (gm && gm.sensor && !/^https:/.test(baseUrl())) {
+      hint.className = "need";
+      hint.textContent = t("screen.needHttps");
+    }
     document.getElementById("startBtn").disabled = !gm || !gm.available || active === 0 || short > 0;
   }
 

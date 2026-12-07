@@ -533,6 +533,10 @@
     send(type, data) {
       socket.emit("player:action", { type, data: data || {} });
     },
+    // 即時通道：volatile（網路忙就丟掉），只有遊戲允許的人送得過去
+    stream(data) {
+      socket.volatile.emit("player:stream", data);
+    },
     // 這個揭曉是不是「新的」：重連／重整後第一次畫面一律 false（不重播動畫）
     firstTime(key) {
       const fresh = !freshConnect && !played.has(key);

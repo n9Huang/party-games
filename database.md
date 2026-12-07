@@ -140,6 +140,21 @@
 - **筆畫**：只在平板本機（不經伺服器），存 sessionStorage `pg:draw:strokes:<回合>`，重新整理補回；下一回合清掉。
 - 測試：`test/draw.test.js`（含題庫格式檢查）。
 
+## 三之五、派對冰壺 CurlingGame（`server/games/curling.js`，即時遊戲：物理在大螢幕跑）
+- **meta**：`sensor: true`（要手機動作感應；大廳在非 https 網址時提示）、`theme: "dark"`。
+- **設定 options**：`ends` 局數 3／4／5（預設 3）。
+- **分隊**：2–3 人一人一隊（個人賽）、4–8 人 2 隊、9–11 人 3 隊、12 人以上 4 隊（`teamCountFor`），平均分。每局每隊挑 3 人上場（上場次數少的優先），每隊投 3 顆（`PER_END`），隊伍輪流；上場的人照「投過幾顆」（`throwCount`）由少到多排，投手 `c[k % 人數]`（2 人小隊：上一局投 2 顆的人這局投 1 顆），同隊另外最多 2 人擦冰。**一人隊 `sweepers` 放自己**：瞄準時是投手、出手後變擦冰員。第 1 局順序隨機，之後上一局分數低的隊最後投。
+- **擦冰強度**：大螢幕算，擦冰員 2 人時一人全力 0.6、兩人 1；只有 1 個擦冰員（含自己擦）時一人全力就是 1。只有 1 個擦冰員時手機不用 3 秒／4 秒冷卻（`soloSweep`）。
+- **phase**：`teams`（分隊＋手機校正）→ `aim`（瞄準，20 秒後只提醒、不代投）→ `slide`（滑行，45 秒沒回報就重投）→ `settled`（4.5 秒後自動下一顆）→ … → `endScore`（主持按下一局）→ `final`。
+- **計分**：冰壺邊緣碰到圈就算裡面那圈，50／30／15（`ringScore`）；局末才算場上冰壺，每位隊員加「隊伍這局分 ÷ 3」（取 0.1）。預測：沒上場的人每顆猜 50／30／15／0（出局），出手後鎖定；最後加「命中率 × 30」（四捨五入）。
+- **主持動作**（`screen:cmd game`）：`next`、`pause`、`resume`、`finish`、`reshuffle`（只有 teams）、`result {throwId, stones:[{id,x,y}]}`（大螢幕回報這一投結束後的冰壺位置；沒列在裡面＝出界）、`redo {throwId}`（大螢幕滑行中重整 → 這一投作廢重投，編號不變）。
+- **玩家動作**：`calibrated`、`throw {throwId, a(-7…7 度), spin(bool), power(0–1)}`（只有投手、aim 時）、`predict {throwId, pick}`。
+- **斷線**：投手斷線 10 秒 → 換同一投的在線擦冰員來投。
+- **共用畫面欄位**：`phase`、`paused`、`timerDue`、`pausedRemaining`、`end`、`ends`、`throwNo`、`throws`、`throwId`、`teams [{id,total,ends,size}]`、`cur {team, thrower, sweepers}`（aim／slide／settled）、`lastShot`（settled）、`endResult`（endScore）、`final`。
+- **大螢幕另有**：`stones [{id,team,x,y}]`、`shot {a,spin,power}`（只有 slide）、`teamList`（含校正完成 `ready`）、`predCount`、`predHits`、`reactOK`。
+- **手機另有**：`myTeam`、`teammates`、`role`（`thrower`／`sweeper`／`off`）、`canPredict`、`myPick`、`myLastPred`、`predStats`、`calibrated`、`soloSweep`（擦冰員只有自己一個 → 不冷卻）。
+- 測試：`test/curling.test.js`。
+
 ## 四、Socket 事件
 
 ### 大螢幕 → 伺服器
@@ -171,6 +186,7 @@
 | `player:leave` | （無） | `{ ok }` |
 | `presence` | `{ visible }` | （不回覆） |
 | `player:react` | `{ kind:"emoji", emoji }` 或 `{ kind:"poke" }` | （不回覆、不存）互動按鈕。伺服器把關：表情只收 👏😂🔥❤️🎉😱、每人 0.6 秒 1 個；戳一下每人 2 秒 1 次、只在大廳 STAGE 1；只在「沒有遊戲」或遊戲 `final` 時收（遊戲有 `allowReact(playerId)` 就照它，例如賓果觀眾）；大螢幕沒連著就丟掉 |
+| `player:stream` | 冰壺：`{ kind:"aim", a, spin }`（投手、瞄準中，手機每秒最多 15 次）或 `{ kind:"sweep", p(0–1), d(-1…1), cool }`（擦冰員、滑行中，每 50ms） | （不回覆、volatile）即時通道。伺服器用遊戲的 `streamFilter(playerId, data)` 把關（不是該角色或階段就丟掉、數值夾在範圍內），每支手機每秒最多 30 則，轉給大螢幕 `stream` |
 | `room:check` | `{ code }` | `{ ok, exists }`：手動輸入房號時先檢查房間在不在（任何連線都能問） |
 
 ### 共用
@@ -185,6 +201,7 @@
 | `state` | 大螢幕：`{ role:"screen", serverNow, theme, room:{ code, voice, players[], counts, langs[] }, game: screenView() }`（`room.lobby` = `{ step, gameId }`；`room.langs` = 在線玩家用的語言，不重複；`players[]` 每人多 `lang`）<br>手機：`{ role:"player", serverNow, theme, room:{ code, counts, screenConnected, lobby:{ step, game:{ id, name, icon, tag, description, minPlayers, maxPlayers, minutes, color } } }, me:{ id, name, avatar, score, rank }, game: playerView(id) }`<br>`theme`：`"light"`／`"dark"`，畫面主題。遊戲 `meta.theme` 有宣告就用它（大螢幕＋手機都一樣）；沒有遊戲或沒宣告時，大螢幕 `dark`、手機 `light`。前端 `common.js` 收到就切 `<html data-theme>` |
 | `kicked` | `{ messageKey, message }` 被移出房間（`messageKey` 給前端翻譯，`message` 繁中備援） |
 | `replaced` | `{ messageKey, message }` 同一個大螢幕／玩家在別的裝置或分頁開啟 |
+| `stream` | 只送大螢幕（volatile）：`player:stream` 過濾後的內容；冰壺都另加 `throwId`，sweep 另加 `pid` |
 | `react` | 只送大螢幕：`{ kind:"emoji", emoji, playerId, avatar }` 或 `{ kind:"poke", playerId, avatar }` |
 
 ## 四之一、HTTP API（`server/index.js`、`server/tts.js`）
@@ -206,6 +223,8 @@
 | `pg:name` / `pg:avatar` | 手機 | 上次用的暱稱、頭像 |
 | `pg:host:<房號>` | 大螢幕 | 該房間的 hostKey |
 | `pg:screen:game` | 大螢幕 | 上次選的遊戲 |
+| `pg:curl:cal` | 手機 | 冰壺試揮校正值（揮動峰值 × 0.9，最低 18；沒有就用 35） |
+| `pg:curl:inv` | 手機 | 冰壺傾斜方向是否反過來（往右斜校正時量到負值） |
 | `pg:debug` | 全部 | `"1"` = 除錯面板開啟 |
 | `pg:sfx` | 大螢幕 | `"0"` = 音效關（右上 🎵／🔕；`public/js/sfx.js` 的 `PG.sfx`），沒有或 `"1"` = 開 |
 | `pg:lang` | 全部 | 介面語言（`"zh-TW"`／`"en"`）；沒有就照瀏覽器語言（中文 → 繁中，其他 → 英文）。同一個網址的大螢幕和手機共用（同一台裝置開兩種才會互相影響） |
