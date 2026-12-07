@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>派對冰壺 3D 試作</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* 派對冰壺 3D 試作：獨立實驗頁，不屬於正式遊戲，不走 i18n。物理在 2D 平面算，Three.js 只負責畫面
+   顏色、按鈕、方塊一律用平台 style.css（糖果街機・深色），這裡只寫版面 */
+html, body { overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.wrap { position: fixed; left: 0; right: 0; padding-left: max(12px, var(--safe-left)); padding-right: max(12px, var(--safe-right)); pointer-events: none; }
+.wrap > * { pointer-events: auto; }
+#top { top: 0; padding-top: max(12px, var(--safe-top)); display: flex; gap: 8px; align-items: center; }
+#msg { flex: 1; min-width: 0; text-align: left; padding: 10px 18px; border-radius: var(--r-pill); font-weight: 900; font-size: 1.05rem; }
+#score { font-size: 1.05rem; padding: .45em 1em; box-shadow: var(--pop-1); border: 2px solid var(--edge); }
+#fps { font-size: .75rem; color: var(--muted); }
+#aim { position: fixed; left: 50%; bottom: calc(max(12px, var(--safe-bottom)) + 92px); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; align-items: center; padding: 10px 14px; border-radius: var(--r-lg); white-space: nowrap; width: max-content; max-width: calc(100% - 24px); }
+#aim .num { color: var(--accent); min-width: 3.2em; display: inline-block; }
+#aim .chip { padding: .45em 1em; }
+#hud { position: fixed; left: max(12px, var(--safe-left)); bottom: calc(max(12px, var(--safe-bottom)) + 92px); width: min(340px, calc(100% - 24px)); display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: var(--r-md); text-align: left; }
+#arrow { width: 60px; height: 60px; flex: none; border-radius: var(--r-md); display: grid; place-items: center; font-size: 36px; font-weight: 900; background: var(--surface-2); }
+#bars { flex: 1; min-width: 0; font-size: .82rem; font-weight: 800; }
+.bar { height: 10px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; margin: 3px 0 6px; }
+.bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--tertiary); }
+#cool { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) rotate(-3deg); font-size: 1.5rem; padding: .6em 1.4em; white-space: pre-line; text-align: center; line-height: 1.3; pointer-events: none; box-shadow: var(--pop-2); }
+#bottom { bottom: 0; padding-bottom: max(12px, var(--safe-bottom)); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#go { flex: 1; min-width: 150px; }
+#set { position: fixed; right: max(12px, var(--safe-right)); bottom: calc(max(12px, var(--safe-bottom)) + 84px); width: min(360px, calc(100% - 24px)); padding: 16px; display: grid; gap: 10px; text-align: left; font-weight: 800; }
+#set .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+#set input[type=range] { flex: 1; accent-color: var(--accent); }
+#dbg { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); }
+.sheet { position: fixed; inset: 0; background: var(--scrim); display: none; overflow: auto; padding: calc(24px + var(--safe-top)) 16px calc(24px + var(--safe-bottom)); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.sheet.on { display: grid; place-items: center; }
+.sheet .card { max-width: 560px; width: 100%; }
+.sheet h1 { font-size: 1.7rem; margin: 4px 0 12px; }
+.sheet ul { padding-left: 1.2em; line-height: 1.6; }
+.sheet .btn { width: 100%; margin-top: 14px; }
+.sheet .icon { font-size: 56px; margin: 16px 0; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="wrap" id="top">
+  <div class="card" id="msg">載入中…</div>
+  <div class="pill num" id="score"></div>
+  <div class="pill num" id="fps"></div>
+</div>
+<div class="card hidden" id="aim">
+  <span>👆 左右拖曳瞄準　<span class="num" id="aimv">0.0°</span></span>
+  <div class="chip-row"><button class="chip active" id="spinOn">↺ 旋轉</button><button class="chip" id="spinOff">↑ 不旋轉</button></div>
+  <button class="btn small secondary" id="recenter">回中心</button>
+</div>
+<div class="card hidden" id="hud">
+  <div id="arrow">↑</div>
+  <div id="bars">擦冰強度 <span class="num" id="pv">0</span><div class="bar"><i id="pb"></i></div>連續擦冰 <span class="num" id="tv">0.0</span> / 3 秒<div class="bar"><i id="tb"></i></div></div>
+</div>
+<div class="sticker hidden" id="cool"></div>
+<div class="wrap" id="bottom">
+  <button class="btn big" id="go">投壺</button>
+  <button class="btn secondary" id="auto">自動擦冰：關</button>
+  <button class="btn secondary" id="gear">⚙</button>
+</div>
+<div class="card hidden" id="set">
+  <div class="row">
+    <button class="btn small secondary" id="q">畫質：高</button>
+    <button class="btn small secondary" id="flip">左右反了</button>
+    <button class="btn small secondary" id="lim">3 秒限制：開</button>
+  </div>
+  <div class="row">靈敏度 <input type="range" id="sens" min="0.2" max="3" step="0.1" value="1"> <span class="num" id="sv">1.0</span></div>
+  <div id="dbg"></div>
+</div>
+
+<div class="sheet on" id="intro"><div class="card stage-card">
+  <h1>🥌 派對冰壺 3D 試作</h1>
+  <div class="text-left">
+    <p>看 3D 畫面在你的裝置上順不順、鏡頭跟拍和瞄準線的感覺好不好。</p>
+    <ul>
+      <li>一局投 3 顆紅壺，場上已經有 3 顆黃壺，可以把它們撞開。</li>
+      <li><b>瞄準</b>：出手前左右拖曳畫面調整方向；黃色虛線是會走的彎線，終點是目標點；碰到別的壺會打紅圈。</li>
+      <li><b>旋轉／不旋轉</b>：出手前自己選。旋轉＝往右出就往左彎回中線（偏越多彎越多）；不旋轉＝走直線。</li>
+      <li><b>手機擦冰</b>：直拿、前後抖動，往左斜／往右斜控制方向。</li>
+      <li><b>iPad／電腦擦冰</b>：按住畫面左／中／右三分之一；或打開「自動擦冰」只看鏡頭。</li>
+      <li>右上角 FPS 接近 60 很順，低於 30 會卡；卡的話到 ⚙ 把畫質改成低。</li>
+    </ul>
+  </div>
+  <button class="btn big go" id="start">開始（手機：允許動作感應）</button>
+  <button class="btn secondary" id="touch">iPad／電腦：用觸控或自動擦冰</button>
+</div></div>
+<div class="sheet" id="calib"><div class="card stage-card">
+  <h1>校正方向</h1><p>把手機像方向盤一樣<b>往右斜</b>，停一下。</p>
+  <div class="icon">↻ →</div><p class="muted num" id="calv"></p>
+</div></div>
+
+<script type="module">
+import * as THREE from "../vendor/three-0.170.0.module.min.js";
+{
+const $ = (id) => document.getElementById(id);
+const show = (id, on) => $(id).classList.toggle("hidden", !on);
+const store = { get(k, d) { try { const v = localStorage.getItem("sweep." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+                set(k, v) { try { localStorage.setItem("sweep." + k, JSON.stringify(v)); } catch {} } };
+
+// ---------- 規則常數（公尺、秒） ----------
+const HOUSE_Y = 27, R12 = 1.83, R = 0.145, SHEET_W = 4.75, BACK = HOUSE_Y + R12, HOG = HOUSE_Y - 6.4;
+const RINGS = [[0.61, 50], [1.22, 30], [R12, 15]];
+const BANNER_Y = [4.5, 11.5, 18.5];
+const LIMIT = 3, COOL = 4, DEAD = 15, A0 = 0.604, PER_END = 3;
+// 12-08 定案：沒有隱藏亂數；旋轉由投手選，開旋轉時往哪邊出就往反方向彎回中線，彎的大小跟角度成正比
+const DT = 1 / 120;                         // 固定步長：同樣的出手＋同樣的擦冰＝同樣的結果
+const CURL = 0.05;                          // 旋轉 1 份的側向彎曲（不擦冰滑到中心約彎 1 公尺）
+const CURL_DEG = 4;                         // 開旋轉時每偏 4° 彎 1 份（太小會彎回來抵掉角度，怎麼瞄都停中心）
+const V_THROW = Math.sqrt(2 * A0 * 25.4);   // 方案 B：全力甩、不擦冰 → 停在營壘前緣（5.54 m/s）
+const V_AIM = Math.sqrt(2 * A0 * HOUSE_Y);  // 瞄準線用：剛好滑到中心的速度（5.71 m/s）
+const AIM_MAX = 7;                          // 瞄準可偏 ±7°（開旋轉時終點約到營壘邊）
+let sens = store.get("sens", 1), inv = store.get("inv", 0), useLimit = true, autoSweep = false;
+$("sens").value = sens; $("sv").textContent = (+sens).toFixed(1);
+
+// ---------- 感應器（與 sweep.html 相同） ----------
+const G = { x: 0, y: 0, z: 0 };
+let I = 0, tilt = 0, got = false, lastT = 0, mode = "none", touch = { on: false, dir: 0 };
+function onMotion(e) {
+  const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+  const now = performance.now(), dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0.016; lastT = now;
+  if (!got) { got = true; G.x = g.x; G.y = g.y; G.z = g.z; }
+  const k = 1 - Math.exp(-dt / 0.3);
+  G.x += (g.x - G.x) * k; G.y += (g.y - G.y) * k; G.z += (g.z - G.z) * k;
+  const l = e.acceleration && e.acceleration.x != null ? e.acceleration : { x: g.x - G.x, y: g.y - G.y, z: g.z - G.z };
+  I += (Math.hypot(l.x || 0, l.y || 0, l.z || 0) - I) * (1 - Math.exp(-dt / 0.15));
+  tilt = Math.atan2(G.x, Math.hypot(G.y, G.z)) * 180 / Math.PI;
+}
+const tiltDeg = () => (inv || 1) * tilt;
+function input() {
+  if (touch.on) return { power: 1, dir: touch.dir };
+  if (autoSweep && cur && state === "slide") return autoPilot();
+  if (mode !== "sensor") return { power: 0, dir: 0 };
+  const power = Math.max(0, Math.min(1, (I * sens - 3) / 15));
+  const t = tiltDeg(), a = Math.abs(t);
+  return { power, dir: a < DEAD ? 0 : Math.sign(t) * Math.min(1, (a - DEAD) / 20) };
+}
+function autoPilot() { // 示範用：預測會停太短就擦（方向交給瞄準線）
+  const stop = cur.y + cur.vy * cur.vy / (2 * A0);
+  return { power: stop < HOUSE_Y - 0.1 ? 0.75 : 0, dir: 0 };
+}
+async function startSensor() {
+  try {
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      if ((await DeviceMotionEvent.requestPermission()) !== "granted") return useTouch("沒有允許動作感應，改用觸控");
+    }
+  } catch (err) { return useTouch("要求權限失敗，改用觸控"); }
+  addEventListener("devicemotion", onMotion); wake();
+  setTimeout(() => {
+    if (!got) return useTouch("收不到感應器資料，改用觸控");
+    mode = "sensor"; $("intro").classList.remove("on");
+    if (!inv) calibrate(); else newEnd();
+  }, 900);
+}
+function useTouch(why) { mode = "touch"; $("intro").classList.remove("on"); newEnd(); if (typeof why === "string") setMsg(why); wake(); }
+function calibrate() {
+  $("calib").classList.add("on"); let hold = 0;
+  const tick = () => {
+    $("calv").textContent = "目前傾斜 " + tilt.toFixed(0) + "°";
+    hold = Math.abs(tilt) > 25 ? hold + 16 : 0;
+    if (hold > 450) { inv = tilt > 0 ? 1 : -1; store.set("inv", inv); $("calib").classList.remove("on"); newEnd(); return; }
+    requestAnimationFrame(tick);
+  }; tick();
+}
+async function wake() { try { await navigator.wakeLock?.request("screen"); } catch {} }
+
+// ---------- 物理（2D 平面：x 左右、y 往前；固定步長 DT） ----------
+let stones = [], cur = null, thrown = 0, state = "intro", cont = 0, idle = 0, cool = 0, eff = 0;
+let useSpin = true, aimOff = 0; // aimOff：出手角（度），0 = 正對中心
+const spinNow = () => (useSpin ? -aimOff / CURL_DEG : 0);
+const mk = (x, y, team) => ({ x, y, vx: 0, vy: 0, team, spin: 0, rot: Math.random() * 6, free: true, out: false, mesh: null });
+// 投出的壺（還沒撞到別人）每一步怎麼動：遊戲和瞄準線共用同一條公式，畫出來的線就是真的會走的線
+function slideStep(s, e, dir, dt) {
+  const slow = 1 - s.vy / s.v0;
+  s.vy = Math.max(0, s.vy - A0 * (1 - 0.4 * e) * dt);
+  s.vx += (s.spin * CURL * (0.3 + slow) + dir * e * 0.35) * dt; s.vx *= 1 - 0.15 * dt;
+  if (s.vy <= 0) s.vx = 0;
+  s.x += s.vx * dt; s.y += s.vy * dt;
+}
+const launch = (th, v, sp) => ({ x: 0, y: 0, vx: v * Math.sin(th), vy: v * Math.cos(th), v0: v * Math.cos(th), spin: sp });
+const isOut = (s) => Math.abs(s.x) > SHEET_W / 2 - R || s.y > BACK + R;
+// 不擦冰滑行的整條路線；every：每隔幾公尺記一點；others：要檢查碰撞的靜止壺
+function simulate(th, v, sp, others = [], every = 0.3) {
+  const s = launch(th, v, sp), pts = [{ x: 0, y: 0 }];
+  let hit = null, dist = 0, lx = 0, ly = 0;
+  while (s.vy > 0 && !isOut(s)) {
+    slideStep(s, 0, 0, DT);
+    dist += Math.hypot(s.x - lx, s.y - ly); lx = s.x; ly = s.y;
+    if (!hit) for (const o of others) if (Math.hypot(o.x - s.x, o.y - s.y) < 2 * R) { hit = { x: s.x, y: s.y, n: pts.length, o }; break; }
+    if (dist >= every) { pts.push({ x: s.x, y: s.y }); dist = 0; }
+  }
+  pts.push({ x: s.x, y: s.y });
+  return { pts, hit, end: { x: s.x, y: s.y }, out: isOut(s) };
+}
+const aimAngle = () => aimOff * Math.PI / 180;
+
+function newEnd() {
+  stones.forEach((s) => s.mesh && scene.remove(s.mesh));
+  const sets = [[[-0.45, 27.3], [0.7, 26.3], [0.15, 22.2]], [[0.3, 27.6], [-0.9, 26.8], [-0.2, 21.8]], [[0, 26.9], [1.1, 27.9], [0.5, 22.5]]];
+  stones = sets[Math.floor(Math.random() * sets.length)].map(([x, y]) => mk(x, y, "y"));
+  stones.forEach(addMesh);
+  thrown = 0; cur = null; ready();
+}
+function ready() {
+  state = "ready"; $("go").textContent = "投第 " + (thrown + 1) + " 顆";
+  aimOff = 0;
+  setMsg("左右拖曳瞄準，按「投壺」出手");
+  updateScore(); updateAim();
+}
+function throwIt() {
+  cur = mk(0, 0, "r");
+  Object.assign(cur, launch(aimAngle(), V_THROW, spinNow()), { free: false });
+  stones.push(cur); addMesh(cur); thrown++;
+  cont = idle = cool = 0; state = "slide"; $("go").textContent = "…";
+  setMsg(mode === "sensor" ? "擦！抖手機，斜一邊改方向" : "擦！按住畫面左／中／右");
+}
+function step(dt) {
+  const inp = input(); eff = 0;
+  if (state !== "slide") return inp;
+  if (cool > 0) cool -= dt;
+  else if (cur && !cur.out && cur.vy > 0 && !cur.free) {
+    if (inp.power > 0.12) { cont += dt; idle = 0; eff = inp.power; } else if ((idle += dt) > 0.6) cont = 0;
+    if (useLimit && cont >= LIMIT) { cool = COOL; cont = 0; eff = 0; }
+  }
+  for (const s of stones) {
+    if (s.out) continue;
+    if (s === cur && !s.free) slideStep(s, eff, inp.dir, dt);
+    else {
+      const v = Math.hypot(s.vx, s.vy); if (!v) continue;
+      const nv = Math.max(0, v - A0 * dt); s.vx *= nv / v; s.vy *= nv / v;
+      s.x += s.vx * dt; s.y += s.vy * dt;
+    }
+    s.rot += (s.spin || 0.3) * Math.hypot(s.vx, s.vy) * dt * 0.3;
+  }
+  // 碰撞（同質量，恢復係數 0.85）
+  for (let i = 0; i < stones.length; i++) for (let j = i + 1; j < stones.length; j++) {
+    const a = stones[i], b = stones[j]; if (a.out || b.out) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d >= 2 * R || d === 0) continue;
+    const nx = dx / d, ny = dy / d, rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+    const push = (2 * R - d) / 2; a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+    if (rel <= 0) continue;
+    const j2 = rel * (1 + 0.85) / 2;
+    a.vx -= j2 * nx; a.vy -= j2 * ny; b.vx += j2 * nx; b.vy += j2 * ny;
+    a.free = b.free = true; bump = 0.25;
+  }
+  for (const s of stones) if (!s.out && isOut(s)) { s.out = true; s.vx = s.vy = 0; }
+  if (stones.every((s) => s.out || Math.hypot(s.vx, s.vy) < 0.005)) finishThrow();
+  return inp;
+}
+const ringScore = (s) => { if (s.out) return 0; const e = Math.hypot(s.x, s.y - HOUSE_Y) - R; return RINGS.find(([r]) => e <= r)?.[1] ?? 0; };
+const total = (t) => stones.filter((s) => s.team === t).reduce((n, s) => n + ringScore(s), 0);
+function updateScore() { $("score").textContent = "🔴 " + total("r") + "　🟡 " + total("y"); }
+function finishThrow() {
+  stones.forEach((s) => (s.vx = s.vy = 0));
+  updateScore();
+  const p = ringScore(cur);
+  if (p === 50) flash = 1.6;
+  const what = cur.out ? "出界了" : cur.y < HOUSE_Y - R12 - R ? "太短了" : "這顆 " + p + " 分";
+  if (thrown >= PER_END) { state = "end"; $("go").textContent = "再一局"; setMsg(what + "　一局結束：紅 " + total("r") + "／黃 " + total("y")); }
+  else { state = "done"; $("go").textContent = "下一顆"; setMsg(what); }
+}
+function setMsg(s) { $("msg").textContent = s; }
+
+// ---------- 3D 場景 ----------
+const cvs = $("gl");
+const renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true });
+let hiQ = store.get("hiQ", true);
+renderer.shadowMap.enabled = hiQ; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1d33); scene.fog = new THREE.Fog(0x0b1d33, 50, 110);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 120);
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x203048, 1.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 6, bottom: -6, near: 0.5, far: 30 });
+scene.add(sun, sun.target);
+const P = (x, y, h = 0) => new THREE.Vector3(x, h, -y); // 平面座標 → 3D
+
+// 冰面貼圖：用程式畫線、營壘、冰下 banner
+const Y0 = -4, Y1 = 32, PX = 108;
+const tc = document.createElement("canvas"); tc.width = 512; tc.height = Math.round((Y1 - Y0) * PX);
+const tx = tc.getContext("2d");
+const ty = (y) => (Y1 - y) * PX, txx = (x) => (x + SHEET_W / 2) / SHEET_W * tc.width;
+const iceTex = new THREE.CanvasTexture(tc);
+iceTex.colorSpace = THREE.SRGBColorSpace; iceTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const banner = new Image(); banner.onload = paintIce; banner.src = "../img/banner.webp";
+function paintIce() {
+  const g = tx.createLinearGradient(0, 0, tc.width, 0);
+  g.addColorStop(0, "#dbe9f3"); g.addColorStop(0.5, "#f5fafd"); g.addColorStop(1, "#dbe9f3");
+  tx.fillStyle = g; tx.fillRect(0, 0, tc.width, tc.height);
+  for (let i = 0; i < 2500; i++) { tx.fillStyle = "rgba(160,190,215," + Math.random() * 0.25 + ")"; tx.fillRect(Math.random() * tc.width, Math.random() * tc.height, 2, 2); }
+  if (banner.naturalWidth) {
+    const bw = 1.6 * PX, bl = bw * banner.naturalWidth / banner.naturalHeight;
+    tx.globalAlpha = 0.5;
+    BANNER_Y.forEach((y, i) => { tx.save(); tx.translate(txx(0), ty(y)); tx.rotate(i % 2 ? Math.PI / 2 : -Math.PI / 2); tx.drawImage(banner, -bl / 2, -bw / 2, bl, bw); tx.restore(); });
+    tx.globalAlpha = 1;
+  }
+  [[R12, "#2d7fd3"], [1.22, "#f5fafd"], [0.61, "#e23b4a"], [0.15, "#f5fafd"]].forEach(([r, c]) => { tx.fillStyle = c; tx.beginPath(); tx.arc(txx(0), ty(HOUSE_Y), r * PX, 0, 7); tx.fill(); });
+  tx.font = "900 " + Math.round(0.3 * PX) + "px system-ui"; tx.textAlign = "center"; tx.textBaseline = "middle";
+  [[1.52, 15, "#fff"], [0.92, 30, "#2d7fd3"], [0.38, 50, "#fff"]].forEach(([r, p, c]) => { tx.fillStyle = c; tx.fillText(p, txx(-r), ty(HOUSE_Y)); tx.fillText(p, txx(r), ty(HOUSE_Y)); });
+  tx.strokeStyle = "#5f7c96"; tx.lineWidth = 3;
+  [HOUSE_Y, BACK].forEach((y) => { tx.beginPath(); tx.moveTo(0, ty(y)); tx.lineTo(tc.width, ty(y)); tx.stroke(); });
+  tx.strokeStyle = "#c8323f"; tx.lineWidth = 8; tx.beginPath(); tx.moveTo(0, ty(HOG)); tx.lineTo(tc.width, ty(HOG)); tx.stroke();
+  tx.strokeStyle = "#5f7c96"; tx.lineWidth = 2; tx.beginPath(); tx.moveTo(txx(0), ty(-1)); tx.lineTo(txx(0), ty(BACK)); tx.stroke();
+  iceTex.needsUpdate = true;
+}
+paintIce();
+const ice = new THREE.Mesh(new THREE.PlaneGeometry(SHEET_W, Y1 - Y0), new THREE.MeshStandardMaterial({ map: iceTex, roughness: 0.25, metalness: 0 }));
+ice.rotation.x = -Math.PI / 2; ice.position.copy(P(0, (Y0 + Y1) / 2)); ice.receiveShadow = true; scene.add(ice);
+// ---------- 場館：外圍冰面＋旁邊的冰道＋往外斜的觀眾看台 ----------
+const ARENA_Y = (Y0 + Y1) / 2, RB = 24, RT = 34, WALL = 1.2, STAND_H = 14, TIERS = 3, SECTIONS = 17, GAP = SHEET_W + 0.45;
+const iceFloor = new THREE.Mesh(new THREE.CircleGeometry(RB, 64), new THREE.MeshStandardMaterial({ color: 0xe2edf5, roughness: 0.3 }));
+iceFloor.rotation.x = -Math.PI / 2; iceFloor.position.copy(P(0, ARENA_Y, -0.01)); iceFloor.receiveShadow = true; scene.add(iceFloor);
+const boardMat = new THREE.MeshStandardMaterial({ color: 0x2d7fd3, roughness: 0.6 });
+const boardGeo = new THREE.BoxGeometry(0.12, 0.2, Y1 - Y0), endGeo = new THREE.BoxGeometry(SHEET_W + 0.24, 0.2, 0.12);
+[-2, 0, 2].forEach((k) => { // 12-08：5 條太擠，拿掉第 2、4 條
+  const cx = k * GAP;
+  if (k) { const n = new THREE.Mesh(ice.geometry, ice.material); n.rotation.x = -Math.PI / 2; n.position.copy(P(cx, ARENA_Y)); n.receiveShadow = true; scene.add(n); }
+  [-1, 1].forEach((sd) => { const b = new THREE.Mesh(boardGeo, boardMat); b.position.copy(P(cx + sd * (SHEET_W / 2 + 0.06), ARENA_Y, 0.1)); b.castShadow = b.receiveShadow = true; scene.add(b); });
+  const e = new THREE.Mesh(endGeo, boardMat); e.position.copy(P(cx, Y1 + 0.06, 0.1)); scene.add(e);
+});
+const wall = new THREE.Mesh(new THREE.CylinderGeometry(RB, RB, WALL, 64, 1, true), new THREE.MeshStandardMaterial({ color: 0x2d7fd3, roughness: 0.6, side: THREE.BackSide }));
+wall.position.copy(P(0, ARENA_Y, WALL / 2)); scene.add(wall);
+const crowdTex = new THREE.TextureLoader().load("../img/Gemini_Generated_Image_f3w3mcf3w3mcf3w3.webp");
+crowdTex.colorSpace = THREE.SRGBColorSpace; crowdTex.wrapS = crowdTex.wrapT = THREE.RepeatWrapping;
+crowdTex.repeat.set(-SECTIONS, TIERS); // 左右重複繞一圈、往上 3 層；負數＝從內側看不會左右顛倒
+crowdTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const stands = new THREE.Mesh(new THREE.CylinderGeometry(RT, RB, STAND_H, 64, 1, true), new THREE.MeshBasicMaterial({ map: crowdTex, side: THREE.BackSide, fog: false }));
+stands.position.copy(P(0, ARENA_Y, WALL + STAND_H / 2)); scene.add(stands);
+
+// 棚頂：從看台頂端收到中心的淺圓錐＋鋼骨桁架＋一圈圈的燈（全部程式畫，沒有圖檔）
+const H0 = WALL + STAND_H, ROOF_H = 7, TRUSS = 16;
+const roofH = (r) => H0 + ROOF_H * (RT - r) / RT; // 半徑 r 處的棚頂高度
+const rc = document.createElement("canvas"); rc.width = 256; rc.height = 256;
+{ const c = rc.getContext("2d"), g = c.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, "#0e1a2b"); g.addColorStop(1, "#24364f"); c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+  c.strokeStyle = "rgba(140,170,205,.18)"; c.lineWidth = 2;
+  for (let y = 16; y < 256; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); }   // 橫向鋼板接縫
+  for (let x = 0; x < 256; x += 64) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 256); c.stroke(); } }
+const roofTex = new THREE.CanvasTexture(rc); roofTex.colorSpace = THREE.SRGBColorSpace;
+roofTex.wrapS = THREE.RepeatWrapping; roofTex.repeat.set(TRUSS * 2, 1);
+const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, RT, ROOF_H, 64, 1, true), new THREE.MeshBasicMaterial({ map: roofTex, side: THREE.BackSide, fog: false }));
+roof.position.copy(P(0, ARENA_Y, H0 + ROOF_H / 2)); scene.add(roof);
+const steel = new THREE.MeshBasicMaterial({ color: 0x5a6b80, fog: false });
+const apex = P(0, ARENA_Y, H0 + ROOF_H - 0.4);
+for (let i = 0; i < TRUSS; i++) {
+  const a = i / TRUSS * Math.PI * 2, rim = P(Math.cos(a) * (RT - 0.5), ARENA_Y + Math.sin(a) * (RT - 0.5), roofH(RT - 0.5) - 0.4);
+  const len = rim.distanceTo(apex), beam = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.5, len), steel);
+  beam.position.copy(rim).add(apex).multiplyScalar(0.5); beam.lookAt(apex); scene.add(beam);
+}
+const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff1cc, fog: false }), lampGeo = new THREE.BoxGeometry(1.4, 0.15, 0.5);
+[[9, 10], [17, 16], [25, 22]].forEach(([r, n]) => {
+  for (let i = 0; i < n; i++) {
+    const a = (i + 0.5) / n * Math.PI * 2, l = new THREE.Mesh(lampGeo, lampMat);
+    l.position.copy(P(Math.cos(a) * r, ARENA_Y + Math.sin(a) * r, roofH(r) - 0.7)); l.rotation.y = a + Math.PI / 2; scene.add(l); // 長邊順著圓圈方向
+  }
+});
+let flash = 0; // 進 50 分圈：燈光閃
+const LAMP = new THREE.Color(0xfff1cc), LAMP_HOT = new THREE.Color(0xffffff), LAMP_DIM = new THREE.Color(0x8a8270);
+
+// 冰壺模型：車床體（花崗岩）＋彩色上蓋＋把手
+const profile = [[0, 0], [0.11, 0], [0.138, 0.012], [0.145, 0.045], [0.142, 0.075], [0.125, 0.1], [0.095, 0.112], [0, 0.112]].map(([r, h]) => new THREE.Vector2(r, h));
+const bodyGeo = new THREE.LatheGeometry(profile, 32);
+const granite = new THREE.MeshStandardMaterial({ color: 0x8a939c, roughness: 0.45, metalness: 0.05 });
+const teamMat = { r: new THREE.MeshStandardMaterial({ color: 0xe23b4a, roughness: 0.35 }), y: new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.35 }) };
+const rimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+const capInGeo = new THREE.CylinderGeometry(0.072, 0.072, 0.012, 32);
+const capGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.012, 32), barGeo = new THREE.BoxGeometry(0.035, 0.03, 0.17), postGeo = new THREE.BoxGeometry(0.03, 0.045, 0.03);
+function addMesh(s) {
+  const g = new THREE.Group(), m = teamMat[s.team];
+  const body = new THREE.Mesh(bodyGeo, granite); body.castShadow = true; g.add(body);
+  const rim = new THREE.Mesh(capGeo, rimMat); rim.position.y = 0.116; g.add(rim); // 白邊：停在同色圈上也看得清楚
+  const cap = new THREE.Mesh(capInGeo, m); cap.position.y = 0.122; g.add(cap);
+  const bar = new THREE.Mesh(barGeo, m); bar.position.set(0, 0.165, -0.02); bar.castShadow = true; g.add(bar);
+  const post = new THREE.Mesh(postGeo, m); post.position.set(0, 0.14, 0.05); g.add(post);
+  s.mesh = g; scene.add(g);
+}
+// 冰刷（兩支）
+const brushes = [0, 1].map(() => {
+  const g = new THREE.Group();
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.07), new THREE.MeshStandardMaterial({ color: 0x3ccf8e })); head.position.y = 0.02;
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1), new THREE.MeshStandardMaterial({ color: 0x222831 }));
+  stick.position.set(0, 0.5, 0.25); stick.rotation.x = -0.5;
+  g.add(head, stick); g.visible = false; scene.add(g); return g;
+});
+
+// ---------- 瞄準線：黃色圓點虛線＋目標圈；撞到壺的地方打紅圈，後面變淡 ----------
+const MAX_DOTS = 160, dummy = new THREE.Object3D();
+const dotGeo = new THREE.CircleGeometry(0.06, 14).rotateX(-Math.PI / 2);
+const AIM_C = 0xffe600, HIT_C = 0xff5545;
+const mkDots = (opacity) => {
+  const m = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: AIM_C, transparent: true, opacity, depthWrite: false }), MAX_DOTS);
+  m.count = 0; m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m;
+};
+const dotsOn = mkDots(0.95), dotsOff = mkDots(0.28);
+const flat = (geo, color, opacity = 1) => { const m = new THREE.Mesh(geo.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 3; scene.add(m); return m; };
+const target = new THREE.Group();
+target.add(flat(new THREE.RingGeometry(0.17, 0.23, 48), AIM_C), flat(new THREE.CircleGeometry(0.05, 20), AIM_C));
+scene.add(target);
+const hitMark = flat(new THREE.RingGeometry(0.2, 0.27, 48), HIT_C);
+let aimRes = null;
+function updateAim() {
+  const others = stones.filter((s) => !s.out && s !== cur);
+  aimRes = simulate(aimAngle(), V_AIM, spinNow(), others);
+  const { pts, hit } = aimRes, cut = hit ? hit.n : pts.length;
+  let a = 0, b = 0;
+  pts.forEach((p, i) => {
+    if (i === 0) return; // 起點壺本身底下不畫
+    dummy.position.copy(P(p.x, p.y, 0.006)); dummy.updateMatrix();
+    if (i < cut) { if (a < MAX_DOTS) dotsOn.setMatrixAt(a++, dummy.matrix); }
+    else if (b < MAX_DOTS) dotsOff.setMatrixAt(b++, dummy.matrix);
+  });
+  dotsOn.count = a; dotsOff.count = b;
+  dotsOn.instanceMatrix.needsUpdate = dotsOff.instanceMatrix.needsUpdate = true;
+  target.position.copy(P(aimRes.end.x, aimRes.end.y, 0.007));
+  target.children.forEach((m) => (m.material.opacity = hit ? 0.3 : 1));
+  hitMark.visible = !!hit; if (hit) hitMark.position.copy(P(hit.x, hit.y, 0.008));
+  $("aimv").textContent = (aimOff > 0 ? "+" : "") + aimOff.toFixed(1) + "°";
+}
+function setAimVisible(on) { dotsOn.visible = dotsOff.visible = target.visible = on; hitMark.visible = on && !!aimRes?.hit; }
+
+// ---------- 鏡頭 ----------
+const camPos = new THREE.Vector3(0, 2.4, 4), camLook = new THREE.Vector3(0, 0, -21), tmpP = new THREE.Vector3(), tmpL = new THREE.Vector3();
+let bump = 0;
+function focusStone() {
+  let best = cur, bv = cur ? Math.hypot(cur.vx, cur.vy) : 0;
+  for (const s of stones) { const v = Math.hypot(s.vx, s.vy); if (!s.out && v > bv + 0.05) { best = s; bv = v; } }
+  return best;
+}
+function camTarget() {
+  const portrait = camera.aspect < 1;
+  if (state === "ready" || state === "intro" || !cur) { // 瞄準：站在投手後面，高一點才看得到整條彎線
+    tmpP.copy(P(0, portrait ? -7 : -6, portrait ? 13 : 10)); tmpL.copy(P(0, portrait ? 13 : 14)); return 2;
+  }
+  if (state === "done" || state === "end") { // 結算：正上方俯視營壘
+    const h = (R12 * 1.35) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect);
+    tmpP.copy(P(0, HOUSE_Y - 0.01, h)); tmpL.copy(P(0, HOUSE_Y)); return 2.5;
+  }
+  const s = focusStone();
+  const k = THREE.MathUtils.clamp((s.y - (HOUSE_Y - 9)) / 6, 0, 1); // 接近營壘就拉高
+  const back = THREE.MathUtils.lerp(portrait ? 5.5 : 4.5, 1.2, k), high = THREE.MathUtils.lerp(2.2, portrait ? 7.5 : 5.5, k);
+  tmpP.copy(P(s.x * 0.6 * (1 - k), s.y - back, high));
+  tmpL.copy(P(s.x * (1 - k), THREE.MathUtils.lerp(s.y + 5, HOUSE_Y, k)));
+  return 4;
+}
+
+// ---------- 主迴圈（畫面跟著螢幕更新率，物理固定 120 步／秒） ----------
+let last = 0, acc = 0, frames = 0, fpsT = 0, lastInp = { power: 0, dir: 0 };
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, hiQ ? 2 : 1));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.fov = camera.aspect < 1 ? 66 : 50; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+function loop(t) {
+  const dt = last ? Math.min(0.1, (t - last) / 1000) : 0.016; last = t;
+  acc = Math.min(acc + dt, 0.25);
+  while (acc >= DT) { lastInp = step(DT); acc -= DT; }
+  const inp = lastInp;
+  for (const s of stones) if (s.mesh) { s.mesh.visible = !s.out; s.mesh.position.copy(P(s.x, s.y)); s.mesh.rotation.y = -s.rot; }
+  setAimVisible(state === "ready");
+  if (hitMark.visible) hitMark.scale.setScalar(1 + Math.sin(t / 160) * 0.12);
+  // 冰刷：擦冰時出現在投出的壺前面，往擦的那一側偏
+  brushes.forEach((b, i) => {
+    b.visible = eff > 0 && cur && !cur.out;
+    if (!b.visible) return;
+    const wob = Math.sin(t / 45 + i * 2) * 0.12;
+    b.position.copy(P(cur.x - inp.dir * 0.12 + wob, cur.y + 0.35 + i * 0.22));
+  });
+  const speed = camTarget();
+  const k = 1 - Math.exp(-dt * speed);
+  camPos.lerp(tmpP, k); camLook.lerp(tmpL, k);
+  if (bump > 0) bump -= dt;
+  if (flash > 0) { // 燈光一明一暗閃 4 下，場地跟著變亮
+    flash = Math.max(0, flash - dt);
+    const on = flash > 0 && Math.floor(flash * 5) % 2 === 0;
+    lampMat.color.copy(flash ? (on ? LAMP_HOT : LAMP_DIM) : LAMP);
+    hemi.intensity = flash && on ? 2.4 : 1.6;
+  }
+  camera.position.copy(camPos); if (bump > 0) camera.position.y += Math.sin(t / 20) * 0.02 * bump * 4;
+  camera.lookAt(camLook);
+  sun.position.set(camLook.x + 3, 8, camLook.z + 4); sun.target.position.copy(camLook);
+  renderer.render(scene, camera);
+  hud(inp);
+  frames++; if (t - fpsT > 1000) { $("fps").textContent = Math.round(frames * 1000 / (t - fpsT)) + " FPS"; frames = 0; fpsT = t; }
+  requestAnimationFrame(loop);
+}
+function hud(inp) {
+  show("aim", state === "ready");
+  show("hud", state === "slide");
+  $("pv").textContent = Math.round(inp.power * 100);
+  $("pb").style.width = inp.power * 100 + "%"; $("pb").style.background = eff > 0 ? "var(--tertiary)" : "var(--muted)";
+  $("tv").textContent = cont.toFixed(1);
+  $("tb").style.width = Math.min(100, cont / LIMIT * 100) + "%"; $("tb").style.background = cont > 2 ? "var(--accent)" : "var(--tertiary)";
+  $("arrow").textContent = inp.dir < -0.05 ? "←" : inp.dir > 0.05 ? "→" : "↑";
+  $("arrow").style.color = inp.power > 0.12 ? "var(--tertiary-soft)" : "var(--text)";
+  show("cool", cool > 0);
+  if (cool > 0) $("cool").textContent = "冷卻 " + cool.toFixed(1) + " 秒\n換隊友接力";
+  $("dbg").textContent = "抖動 " + I.toFixed(1) + "　傾斜 " + tiltDeg().toFixed(0) + "°" + (cur && state === "slide" ? "　速度 " + Math.hypot(cur.vx, cur.vy).toFixed(2) + " m/s" : "");
+}
+
+// ---------- 事件 ----------
+$("start").onclick = startSensor;
+$("touch").onclick = useTouch;
+$("go").onclick = () => {
+  if (state === "slide") return;
+  if (state === "end") newEnd(); else if (state === "done") ready(); else throwIt();
+};
+$("auto").onclick = () => { autoSweep = !autoSweep; $("auto").textContent = "自動擦冰：" + (autoSweep ? "開" : "關"); $("auto").classList.toggle("blue", autoSweep); $("auto").classList.toggle("secondary", !autoSweep); };
+$("gear").onclick = () => $("set").classList.toggle("hidden");
+$("q").onclick = () => { hiQ = !hiQ; store.set("hiQ", hiQ); $("q").textContent = "畫質：" + (hiQ ? "高" : "低"); renderer.shadowMap.enabled = hiQ; scene.traverse((o) => o.material && (o.material.needsUpdate = true)); resize(); };
+$("q").textContent = "畫質：" + (hiQ ? "高" : "低");
+$("flip").onclick = () => { inv = -(inv || 1); store.set("inv", inv); };
+$("lim").onclick = () => { useLimit = !useLimit; $("lim").textContent = "3 秒限制：" + (useLimit ? "開" : "關"); cool = 0; };
+$("sens").oninput = (e) => { sens = +e.target.value; $("sv").textContent = sens.toFixed(1); store.set("sens", sens); };
+const setAim = (v) => { aimOff = Math.max(-AIM_MAX, Math.min(AIM_MAX, v)); updateAim(); };
+$("recenter").onclick = () => setAim(0);
+const setSpin = (on) => { useSpin = on; $("spinOn").classList.toggle("active", on); $("spinOff").classList.toggle("active", !on); updateAim(); };
+$("spinOn").onclick = () => setSpin(true); $("spinOff").onclick = () => setSpin(false);
+// 瞄準：拖曳整個畫面寬 = 10°；擦冰：滑行中按住左／中／右三分之一
+let drag = null;
+cvs.addEventListener("pointerdown", (e) => {
+  if (state === "ready") { drag = { x: e.clientX, a: aimOff }; cvs.setPointerCapture(e.pointerId); return; }
+  const f = e.clientX / innerWidth; touch = { on: true, dir: f < 0.33 ? -1 : f > 0.67 ? 1 : 0 };
+});
+cvs.addEventListener("pointermove", (e) => { if (drag && state === "ready") setAim(drag.a + (e.clientX - drag.x) / innerWidth * 10); });
+const up = () => { touch.on = false; drag = null; };
+addEventListener("pointerup", up); addEventListener("pointercancel", up);
+addEventListener("keydown", (e) => {
+  if (state === "ready" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) setAim(aimOff + (e.key === "ArrowLeft" ? -0.1 : 0.1));
+  if (e.key === " " || e.key === "Enter") { e.preventDefault(); $("go").click(); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+
+newEnd(); state = "intro"; setMsg("派對冰壺 3D 試作");
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
