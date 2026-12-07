@@ -124,6 +124,22 @@
 - **手機另有**：`me`（`wait`／`canBuzz`／`queued`／`answering`／`out`）、`myPos`、`sessionScore`、`sessionRank`、`podium`（final）；排隊名單不含毫秒。
 - 測試：`test/buzzer.test.js`。
 
+## 三之四、我畫你猜 DrawGame（`server/games/draw.js`）
+規則照聖誕專案，分數 ×2 跟本平台平衡；畫在平板（大螢幕那台），手機只答題。
+- **設定 options**：`rounds` 回合數 5／8／10／15（預設 8）；`roundSec` 每回合 30／45／60／90／120 秒（預設 45）。不合法的值退回預設。
+- **phase**：`select`（搶畫家）→ `pick`（畫家手機選 3 張卡之一）→ `ready`（等畫家按開始）→ `drawing` → `reveal`（主持按下一回合；最後一回合 8 秒後自動）→ `final`。
+- **畫家優先**：畫過次數最少的人先搶 5 秒（`PRIORITY_MS`），之後開放所有人；大家次數一樣時不分優先。
+- **猜題**：每回合最多 2 次、同一個選項不能猜兩次；猜錯鎖 2.5 秒（`LOCK_MS`，伺服器把關）；答對就不能再猜。全部猜完提早公布。
+- **計分**：每次猜都算一筆再加總。前半時間答對 10→2、答錯 −5→−2（線性），後半 +2／−2；取到 0.1 → ×2（`SCALE`）→ ×難度（易 1、中 1.5、難 2）。畫家＝答對前 3 名「答對那一筆」的平均 × 0.5（`DRAWER_RATE`），沒人答對 0 分。
+- **跳過**：`skip` 不計分、不算回合數，重新搶畫家。畫家在 pick／ready 時斷線或被移出 → 自動重新搶；drawing 時斷線照常進行。
+- **主持動作**（`screen:cmd game`）：`start`（平板的「開始畫」）、`next`（drawing 提早公布／reveal 下一回合）、`skip`、`pause`、`resume`、`finish`。
+- **玩家動作**：`claim {round}`、`pick {idx}`（只有畫家）、`start`（只有畫家）、`guess {round, idx}`。
+- **共用畫面欄位**：`phase`、`round`、`totalRounds`、`roundMs`、`paused`、`timerDue`、`pausedRemaining`、`startAt`、`priorityUntil`、`drawer`、`level`、`cat {zh,en}`、`options`（drawing 起才有，打亂後的順序）、`answer`（reveal 才有）、`results`、`drawerResult`、`lastRound`。
+- **大螢幕另有**：`priority`（優先名單）、`doneCount`、`guesserCount`、`correctCount`、`leaderboard`（reveal 時含 `delta`）。**不含答案**（平板可能接電視）。
+- **手機另有**：`isDrawer`、`canClaim`、`priorityMe`、`candidates`（只有畫家、pick 時；含 `answer` 索引）、`myAnswer`（只有畫家）、`myGuesses [{idx,correct}]`、`lockUntil`、`done`、`myResult`、`sessionScore`、`sessionRank`、`podium`。
+- **筆畫**：只在平板本機（不經伺服器），存 sessionStorage `pg:draw:strokes:<回合>`，重新整理補回；下一回合清掉。
+- 測試：`test/draw.test.js`（含題庫格式檢查）。
+
 ## 四、Socket 事件
 
 ### 大螢幕 → 伺服器
@@ -138,9 +154,9 @@
 `screen:cmd` 的 `cmd`：
 | cmd | payload | 說明 |
 |---|---|---|
-| `start` | `{ gameId, options }` | 開始遊戲（搶答 options：`count` 題數 0=全部、`answerSec` 秒；賓果 options：`lines`、`toEnd`、`respond`、`hint`，見三之二；按鈴搶答見三之三） |
+| `start` | `{ gameId, options }` | 開始遊戲（搶答 options：`count` 題數 0=全部、`answerSec` 秒；賓果 options：`lines`、`toEnd`、`respond`、`hint`，見三之二；按鈴搶答見三之三；我畫你猜 `rounds`、`roundSec` 見三之四） |
 | `end` | — | 結束遊戲回大廳 |
-| `game` | `{ type, data }` | 轉給遊戲：`next`、`pause`、`resume`、`finish`、`readDone {q}`；按鈴搶答另有 `open`、`correct`、`wrong`、`skip` |
+| `game` | `{ type, data }` | 轉給遊戲：`next`、`pause`、`resume`、`finish`、`readDone {q}`；按鈴搶答另有 `open`、`correct`、`wrong`、`skip`；我畫你猜另有 `start`、`skip` |
 | `voice` | `{ on }` | 語音開關 |
 | `kick` | `{ playerId }` | 移出玩家 |
 | `lobby` | `{ step?, gameId? }` | 大廳步驟（1／2）、選中的遊戲；不合法的值忽略 |
@@ -151,7 +167,7 @@
 |---|---|---|
 | `player:join` | `{ code, playerId, name, avatar, lang }` | `{ ok, code }` 或錯誤回覆 |
 | `player:resume` | `{ code, playerId, lang }` | `{ ok, code }` |
-| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }`；賓果見「三之二」；按鈴搶答 `type:"buzz"`, `data:{ round }` |
+| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }`；賓果見「三之二」；按鈴搶答 `type:"buzz"`, `data:{ round }`；我畫你猜見「三之四」 |
 | `player:leave` | （無） | `{ ok }` |
 | `presence` | `{ visible }` | （不回覆） |
 | `player:react` | `{ kind:"emoji", emoji }` 或 `{ kind:"poke" }` | （不回覆、不存）互動按鈕。伺服器把關：表情只收 👏😂🔥❤️🎉😱、每人 0.6 秒 1 個；戳一下每人 2 秒 1 次、只在大廳 STAGE 1；只在「沒有遊戲」或遊戲 `final` 時收（遊戲有 `allowReact(playerId)` 就照它，例如賓果觀眾）；大螢幕沒連著就丟掉 |
@@ -196,6 +212,13 @@
 伺服器 `meta` 的中文名稱、說明保留當備援；前端用 `PG.tOr("game.<id>.name", 伺服器的字)`。玩家已離開時，伺服器在名單項目加 `left: true`（前端顯示「（已離開）」的翻譯）。
 
 ## 六、題庫檔
+
+### `data/draw-bank.json`（我畫你猜）
+一行一組；`level` 只能是 `easy`／`medium`／`hard`；4 個選項中英都要有、同一組不能重複（`npm test` 會檢查）。
+```json
+{ "id": "s001", "level": "easy", "cat": { "zh": "分類", "en": "Category" }, "options": [{ "zh": "選項", "en": "Option" }, …4 個], "region": "通用" }
+```
+來源：`設計稿/你畫我猜題庫/`（使用者提供 300 組簡體 → 繁體＋台灣用語，校對表 `題庫300-繁體校對.csv`）。改完存檔，下一局生效。
 
 ### `data/quiz-bank.json`（搶答）
 ```json

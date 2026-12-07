@@ -1,0 +1,8102 @@
+[
+ {
+  "no": 1,
+  "level": "Easy",
+  "cat": {
+   "zh": "街頭小吃",
+   "en": "Street Bites"
+  },
+  "options": [
+   {
+    "zh": "珍珠奶茶",
+    "en": "Bubble Tea"
+   },
+   {
+    "zh": "雞排",
+    "en": "Fried Chicken Fillet"
+   },
+   {
+    "zh": "飯糰",
+    "en": "Sticky Rice Roll"
+   },
+   {
+    "zh": "大腸包小腸",
+    "en": "Sausage Rice Wrap"
+   }
+  ],
+  "region": "臺灣"
+ },
+ {
+  "no": 2,
+  "level": "Easy",
+  "cat": {
+   "zh": "夏日水果",
+   "en": "Summer Fruit"
+  },
+  "options": [
+   {
+    "zh": "西瓜",
+    "en": "Watermelon"
+   },
+   {
+    "zh": "香蕉",
+    "en": "Banana"
+   },
+   {
+    "zh": "草莓",
+    "en": "Strawberry"
+   },
+   {
+    "zh": "鳳梨",
+    "en": "Pineapple"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 3,
+  "level": "Easy",
+  "cat": {
+   "zh": "家中寵物",
+   "en": "Home Pets"
+  },
+  "options": [
+   {
+    "zh": "貓咪",
+    "en": "Cat"
+   },
+   {
+    "zh": "小狗",
+    "en": "Puppy"
+   },
+   {
+    "zh": "兔子",
+    "en": "Rabbit"
+   },
+   {
+    "zh": "金魚",
+    "en": "Goldfish"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 4,
+  "level": "Easy",
+  "cat": {
+   "zh": "出門必帶",
+   "en": "Daily Carry"
+  },
+  "options": [
+   {
+    "zh": "雨傘",
+    "en": "Umbrella"
+   },
+   {
+    "zh": "背包",
+    "en": "Backpack"
+   },
+   {
+    "zh": "太陽眼鏡",
+    "en": "Sunglasses"
+   },
+   {
+    "zh": "水壺",
+    "en": "Water Bottle"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 5,
+  "level": "Easy",
+  "cat": {
+   "zh": "城市代步",
+   "en": "Getting Around"
+  },
+  "options": [
+   {
+    "zh": "腳踏車",
+    "en": "Bicycle"
+   },
+   {
+    "zh": "機車",
+    "en": "Motorbike"
+   },
+   {
+    "zh": "公車",
+    "en": "Bus"
+   },
+   {
+    "zh": "小貨車",
+    "en": "Small Van"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 6,
+  "level": "Easy",
+  "cat": {
+   "zh": "天空飛行",
+   "en": "In the Sky"
+  },
+  "options": [
+   {
+    "zh": "飛機",
+    "en": "Airplane"
+   },
+   {
+    "zh": "直升機",
+    "en": "Helicopter"
+   },
+   {
+    "zh": "熱氣球",
+    "en": "Hot-Air Balloon"
+   },
+   {
+    "zh": "風箏",
+    "en": "Kite"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 7,
+  "level": "Easy",
+  "cat": {
+   "zh": "澳洲萌獸",
+   "en": "Aussie Critters"
+  },
+  "options": [
+   {
+    "zh": "袋鼠",
+    "en": "Kangaroo"
+   },
+   {
+    "zh": "無尾熊",
+    "en": "Koala"
+   },
+   {
+    "zh": "鴯鶓",
+    "en": "Emu"
+   },
+   {
+    "zh": "笑翠鳥",
+    "en": "Kookaburra"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 8,
+  "level": "Easy",
+  "cat": {
+   "zh": "海灘一景",
+   "en": "Beach Scene"
+  },
+  "options": [
+   {
+    "zh": "沙灘",
+    "en": "Beach"
+   },
+   {
+    "zh": "衝浪板",
+    "en": "Surfboard"
+   },
+   {
+    "zh": "遮陽傘",
+    "en": "Beach Umbrella"
+   },
+   {
+    "zh": "海鷗",
+    "en": "Seagull"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 9,
+  "level": "Easy",
+  "cat": {
+   "zh": "早餐桌上",
+   "en": "Breakfast Table"
+  },
+  "options": [
+   {
+    "zh": "吐司",
+    "en": "Toast"
+   },
+   {
+    "zh": "煎蛋",
+    "en": "Fried Egg"
+   },
+   {
+    "zh": "牛奶",
+    "en": "Milk"
+   },
+   {
+    "zh": "柳橙汁",
+    "en": "Orange Juice"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 10,
+  "level": "Easy",
+  "cat": {
+   "zh": "廚房三寶",
+   "en": "Kitchen Basics"
+  },
+  "options": [
+   {
+    "zh": "炒鍋",
+    "en": "Wok"
+   },
+   {
+    "zh": "菜刀",
+    "en": "Cleaver"
+   },
+   {
+    "zh": "湯勺",
+    "en": "Ladle"
+   },
+   {
+    "zh": "砧板",
+    "en": "Chopping Board"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 11,
+  "level": "Easy",
+  "cat": {
+   "zh": "辦公桌面",
+   "en": "Desk Setup"
+  },
+  "options": [
+   {
+    "zh": "電腦",
+    "en": "Computer"
+   },
+   {
+    "zh": "檯燈",
+    "en": "Desk Lamp"
+   },
+   {
+    "zh": "筆筒",
+    "en": "Pen Holder"
+   },
+   {
+    "zh": "釘書機",
+    "en": "Stapler"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 12,
+  "level": "Easy",
+  "cat": {
+   "zh": "學生文具",
+   "en": "School Kit"
+  },
+  "options": [
+   {
+    "zh": "鉛筆",
+    "en": "Pencil"
+   },
+   {
+    "zh": "橡皮擦",
+    "en": "Eraser"
+   },
+   {
+    "zh": "直尺",
+    "en": "Ruler"
+   },
+   {
+    "zh": "書包",
+    "en": "School Bag"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 13,
+  "level": "Easy",
+  "cat": {
+   "zh": "雨天裝備",
+   "en": "Rain Gear"
+  },
+  "options": [
+   {
+    "zh": "雨衣",
+    "en": "Raincoat"
+   },
+   {
+    "zh": "雨鞋",
+    "en": "Rain Boots"
+   },
+   {
+    "zh": "雨傘",
+    "en": "Umbrella"
+   },
+   {
+    "zh": "毛巾",
+    "en": "Towel"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 14,
+  "level": "Easy",
+  "cat": {
+   "zh": "手機配件",
+   "en": "Phone Extras"
+  },
+  "options": [
+   {
+    "zh": "充電線",
+    "en": "Charging Cable"
+   },
+   {
+    "zh": "耳機",
+    "en": "Earphones"
+   },
+   {
+    "zh": "手機殼",
+    "en": "Phone Case"
+   },
+   {
+    "zh": "行動電源",
+    "en": "Power Bank"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 15,
+  "level": "Easy",
+  "cat": {
+   "zh": "浴室用品",
+   "en": "Bathroom Items"
+  },
+  "options": [
+   {
+    "zh": "牙刷",
+    "en": "Toothbrush"
+   },
+   {
+    "zh": "毛巾",
+    "en": "Towel"
+   },
+   {
+    "zh": "洗髮精",
+    "en": "Shampoo"
+   },
+   {
+    "zh": "沐浴球",
+    "en": "Loofah"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 16,
+  "level": "Easy",
+  "cat": {
+   "zh": "臥室傢俱",
+   "en": "Bedroom Furniture"
+  },
+  "options": [
+   {
+    "zh": "床",
+    "en": "Bed"
+   },
+   {
+    "zh": "衣櫃",
+    "en": "Wardrobe"
+   },
+   {
+    "zh": "化妝台",
+    "en": "Vanity"
+   },
+   {
+    "zh": "床頭櫃",
+    "en": "Nightstand"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 17,
+  "level": "Easy",
+  "cat": {
+   "zh": "客廳傢俱",
+   "en": "Living Room Set"
+  },
+  "options": [
+   {
+    "zh": "沙發",
+    "en": "Sofa"
+   },
+   {
+    "zh": "茶几",
+    "en": "Coffee Table"
+   },
+   {
+    "zh": "電視",
+    "en": "TV"
+   },
+   {
+    "zh": "地毯",
+    "en": "Rug"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 18,
+  "level": "Easy",
+  "cat": {
+   "zh": "球類用品",
+   "en": "Court Sports"
+  },
+  "options": [
+   {
+    "zh": "籃球",
+    "en": "Basketball"
+   },
+   {
+    "zh": "足球",
+    "en": "Soccer Ball"
+   },
+   {
+    "zh": "羽毛球拍",
+    "en": "Badminton Racket"
+   },
+   {
+    "zh": "跳繩",
+    "en": "Skipping Rope"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 19,
+  "level": "Easy",
+  "cat": {
+   "zh": "健身器材",
+   "en": "Gym Gear"
+  },
+  "options": [
+   {
+    "zh": "啞鈴",
+    "en": "Dumbbell"
+   },
+   {
+    "zh": "跑步機",
+    "en": "Treadmill"
+   },
+   {
+    "zh": "瑜伽墊",
+    "en": "Yoga Mat"
+   },
+   {
+    "zh": "跳繩",
+    "en": "Skipping Rope"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 20,
+  "level": "Easy",
+  "cat": {
+   "zh": "診所用品",
+   "en": "Clinic Items"
+  },
+  "options": [
+   {
+    "zh": "聽診器",
+    "en": "Stethoscope"
+   },
+   {
+    "zh": "體溫計",
+    "en": "Thermometer"
+   },
+   {
+    "zh": "針筒",
+    "en": "Syringe"
+   },
+   {
+    "zh": "OK繃",
+    "en": "Band-Aid"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 21,
+  "level": "Easy",
+  "cat": {
+   "zh": "消防裝備",
+   "en": "Fire Kit"
+  },
+  "options": [
+   {
+    "zh": "消防車",
+    "en": "Fire Truck"
+   },
+   {
+    "zh": "滅火器",
+    "en": "Fire Extinguisher"
+   },
+   {
+    "zh": "消防栓",
+    "en": "Fire Hydrant"
+   },
+   {
+    "zh": "雲梯車",
+    "en": "Ladder Truck"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 22,
+  "level": "Easy",
+  "cat": {
+   "zh": "警察裝備",
+   "en": "Police Kit"
+  },
+  "options": [
+   {
+    "zh": "警車",
+    "en": "Police Car"
+   },
+   {
+    "zh": "手銬",
+    "en": "Handcuffs"
+   },
+   {
+    "zh": "警棍",
+    "en": "Baton"
+   },
+   {
+    "zh": "對講機",
+    "en": "Walkie-Talkie"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 23,
+  "level": "Easy",
+  "cat": {
+   "zh": "工地現場",
+   "en": "Construction Site"
+  },
+  "options": [
+   {
+    "zh": "挖土機",
+    "en": "Excavator"
+   },
+   {
+    "zh": "塔式起重機",
+    "en": "Tower Crane"
+   },
+   {
+    "zh": "安全帽",
+    "en": "Hard Hat"
+   },
+   {
+    "zh": "水泥車",
+    "en": "Cement Mixer"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 24,
+  "level": "Easy",
+  "cat": {
+   "zh": "農場動物",
+   "en": "Farm Animals"
+  },
+  "options": [
+   {
+    "zh": "乳牛",
+    "en": "Cow"
+   },
+   {
+    "zh": "綿羊",
+    "en": "Sheep"
+   },
+   {
+    "zh": "公雞",
+    "en": "Rooster"
+   },
+   {
+    "zh": "小豬",
+    "en": "Piglet"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 25,
+  "level": "Easy",
+  "cat": {
+   "zh": "非洲草原",
+   "en": "Safari Animals"
+  },
+  "options": [
+   {
+    "zh": "大象",
+    "en": "Elephant"
+   },
+   {
+    "zh": "長頸鹿",
+    "en": "Giraffe"
+   },
+   {
+    "zh": "獅子",
+    "en": "Lion"
+   },
+   {
+    "zh": "猴子",
+    "en": "Monkey"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 26,
+  "level": "Easy",
+  "cat": {
+   "zh": "極地動物",
+   "en": "Polar Animals"
+  },
+  "options": [
+   {
+    "zh": "企鵝",
+    "en": "Penguin"
+   },
+   {
+    "zh": "北極熊",
+    "en": "Polar Bear"
+   },
+   {
+    "zh": "雪橇犬",
+    "en": "Sled Dog"
+   },
+   {
+    "zh": "海豹",
+    "en": "Seal"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 27,
+  "level": "Easy",
+  "cat": {
+   "zh": "森林動物",
+   "en": "Forest Animals"
+  },
+  "options": [
+   {
+    "zh": "松鼠",
+    "en": "Squirrel"
+   },
+   {
+    "zh": "狐狸",
+    "en": "Fox"
+   },
+   {
+    "zh": "鹿",
+    "en": "Deer"
+   },
+   {
+    "zh": "熊",
+    "en": "Bear"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 28,
+  "level": "Easy",
+  "cat": {
+   "zh": "小小昆蟲",
+   "en": "Tiny Bugs"
+  },
+  "options": [
+   {
+    "zh": "蝴蝶",
+    "en": "Butterfly"
+   },
+   {
+    "zh": "蜜蜂",
+    "en": "Bee"
+   },
+   {
+    "zh": "瓢蟲",
+    "en": "Ladybug"
+   },
+   {
+    "zh": "螞蟻",
+    "en": "Ant"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 29,
+  "level": "Easy",
+  "cat": {
+   "zh": "海洋生物",
+   "en": "Sea Creatures"
+  },
+  "options": [
+   {
+    "zh": "章魚",
+    "en": "Octopus"
+   },
+   {
+    "zh": "海星",
+    "en": "Starfish"
+   },
+   {
+    "zh": "水母",
+    "en": "Jellyfish"
+   },
+   {
+    "zh": "小丑魚",
+    "en": "Clownfish"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 30,
+  "level": "Easy",
+  "cat": {
+   "zh": "海上活動",
+   "en": "Water Fun"
+  },
+  "options": [
+   {
+    "zh": "衝浪",
+    "en": "Surfing"
+   },
+   {
+    "zh": "潛水",
+    "en": "Diving"
+   },
+   {
+    "zh": "帆船",
+    "en": "Sailing"
+   },
+   {
+    "zh": "釣魚",
+    "en": "Fishing"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 31,
+  "level": "Easy",
+  "cat": {
+   "zh": "中式早點",
+   "en": "Chinese Breakfast"
+  },
+  "options": [
+   {
+    "zh": "包子",
+    "en": "Steamed Bun"
+   },
+   {
+    "zh": "油條",
+    "en": "Fried Dough Stick"
+   },
+   {
+    "zh": "豆漿",
+    "en": "Soy Milk"
+   },
+   {
+    "zh": "燒賣",
+    "en": "Steamed Dumpling"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 32,
+  "level": "Easy",
+  "cat": {
+   "zh": "中式小吃",
+   "en": "Night Market"
+  },
+  "options": [
+   {
+    "zh": "烤肉串",
+    "en": "Skewers"
+   },
+   {
+    "zh": "臭豆腐",
+    "en": "Stinky Tofu"
+   },
+   {
+    "zh": "糖葫蘆",
+    "en": "Candied Fruit Stick"
+   },
+   {
+    "zh": "煎餅果子",
+    "en": "Jianbing"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 33,
+  "level": "Easy",
+  "cat": {
+   "zh": "速食套餐",
+   "en": "Fast Food"
+  },
+  "options": [
+   {
+    "zh": "漢堡",
+    "en": "Burger"
+   },
+   {
+    "zh": "薯條",
+    "en": "Fries"
+   },
+   {
+    "zh": "可樂",
+    "en": "Cola"
+   },
+   {
+    "zh": "炸雞",
+    "en": "Fried Chicken"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 34,
+  "level": "Easy",
+  "cat": {
+   "zh": "甜品櫃",
+   "en": "Dessert Case"
+  },
+  "options": [
+   {
+    "zh": "蛋糕",
+    "en": "Cake"
+   },
+   {
+    "zh": "冰淇淋",
+    "en": "Ice Cream"
+   },
+   {
+    "zh": "甜甜圈",
+    "en": "Donut"
+   },
+   {
+    "zh": "布丁",
+    "en": "Pudding"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 35,
+  "level": "Easy",
+  "cat": {
+   "zh": "桌上飲料",
+   "en": "Table Drinks"
+  },
+  "options": [
+   {
+    "zh": "咖啡",
+    "en": "Coffee"
+   },
+   {
+    "zh": "果汁",
+    "en": "Fruit Juice"
+   },
+   {
+    "zh": "汽水",
+    "en": "Soft Drink"
+   },
+   {
+    "zh": "礦泉水",
+    "en": "Bottled Water"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 36,
+  "level": "Easy",
+  "cat": {
+   "zh": "聖誕佈置",
+   "en": "Christmas Setup"
+  },
+  "options": [
+   {
+    "zh": "聖誕樹",
+    "en": "Christmas Tree"
+   },
+   {
+    "zh": "聖誕襪",
+    "en": "Stocking"
+   },
+   {
+    "zh": "雪人",
+    "en": "Snowman"
+   },
+   {
+    "zh": "禮物盒",
+    "en": "Gift Box"
+   }
+  ],
+  "region": "西方"
+ },
+ {
+  "no": 37,
+  "level": "Easy",
+  "cat": {
+   "zh": "生日派對",
+   "en": "Birthday Party"
+  },
+  "options": [
+   {
+    "zh": "蛋糕",
+    "en": "Cake"
+   },
+   {
+    "zh": "氣球",
+    "en": "Balloons"
+   },
+   {
+    "zh": "禮物",
+    "en": "Gift"
+   },
+   {
+    "zh": "彩帶",
+    "en": "Streamers"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 38,
+  "level": "Easy",
+  "cat": {
+   "zh": "婚禮現場",
+   "en": "Wedding Day"
+  },
+  "options": [
+   {
+    "zh": "婚紗",
+    "en": "Wedding Dress"
+   },
+   {
+    "zh": "戒指",
+    "en": "Ring"
+   },
+   {
+    "zh": "捧花",
+    "en": "Bouquet"
+   },
+   {
+    "zh": "婚禮蛋糕",
+    "en": "Wedding Cake"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 39,
+  "level": "Easy",
+  "cat": {
+   "zh": "樂隊樂器",
+   "en": "Band Instruments"
+  },
+  "options": [
+   {
+    "zh": "吉他",
+    "en": "Guitar"
+   },
+   {
+    "zh": "鋼琴",
+    "en": "Piano"
+   },
+   {
+    "zh": "小提琴",
+    "en": "Violin"
+   },
+   {
+    "zh": "架子鼓",
+    "en": "Drum Kit"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 40,
+  "level": "Easy",
+  "cat": {
+   "zh": "舞臺裝置",
+   "en": "Stage Gear"
+  },
+  "options": [
+   {
+    "zh": "麥克風",
+    "en": "Microphone"
+   },
+   {
+    "zh": "舞台",
+    "en": "Stage"
+   },
+   {
+    "zh": "聚光燈",
+    "en": "Spotlight"
+   },
+   {
+    "zh": "布幕",
+    "en": "Curtain"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 41,
+  "level": "Easy",
+  "cat": {
+   "zh": "藥房用品",
+   "en": "Pharmacy Items"
+  },
+  "options": [
+   {
+    "zh": "藥瓶",
+    "en": "Medicine Bottle"
+   },
+   {
+    "zh": "藥丸",
+    "en": "Pills"
+   },
+   {
+    "zh": "體溫計",
+    "en": "Thermometer"
+   },
+   {
+    "zh": "口罩",
+    "en": "Face Mask"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 42,
+  "level": "Easy",
+  "cat": {
+   "zh": "路口標誌",
+   "en": "Road Markings"
+  },
+  "options": [
+   {
+    "zh": "紅綠燈",
+    "en": "Traffic Light"
+   },
+   {
+    "zh": "斑馬線",
+    "en": "Crosswalk"
+   },
+   {
+    "zh": "減速丘",
+    "en": "Speed Bump"
+   },
+   {
+    "zh": "停車標誌",
+    "en": "Stop Sign"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 43,
+  "level": "Easy",
+  "cat": {
+   "zh": "加油站",
+   "en": "Petrol Station"
+  },
+  "options": [
+   {
+    "zh": "加油槍",
+    "en": "Fuel Nozzle"
+   },
+   {
+    "zh": "油桶",
+    "en": "Fuel Can"
+   },
+   {
+    "zh": "便利商店",
+    "en": "Convenience Store"
+   },
+   {
+    "zh": "洗車",
+    "en": "Car Wash"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 44,
+  "level": "Easy",
+  "cat": {
+   "zh": "修車工具",
+   "en": "Car Repair"
+  },
+  "options": [
+   {
+    "zh": "扳手",
+    "en": "Wrench"
+   },
+   {
+    "zh": "輪胎",
+    "en": "Tire"
+   },
+   {
+    "zh": "千斤頂",
+    "en": "Jack"
+   },
+   {
+    "zh": "機油",
+    "en": "Engine Oil"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 45,
+  "level": "Easy",
+  "cat": {
+   "zh": "洗衣房",
+   "en": "Laundry Room"
+  },
+  "options": [
+   {
+    "zh": "洗衣機",
+    "en": "Washing Machine"
+   },
+   {
+    "zh": "曬衣架",
+    "en": "Drying Rack"
+   },
+   {
+    "zh": "洗衣粉",
+    "en": "Laundry Powder"
+   },
+   {
+    "zh": "熨斗",
+    "en": "Iron"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 46,
+  "level": "Easy",
+  "cat": {
+   "zh": "花園工具",
+   "en": "Garden Tools"
+  },
+  "options": [
+   {
+    "zh": "鏟子",
+    "en": "Spade"
+   },
+   {
+    "zh": "澆水壺",
+    "en": "Watering Can"
+   },
+   {
+    "zh": "花盆",
+    "en": "Flower Pot"
+   },
+   {
+    "zh": "割草機",
+    "en": "Lawnmower"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 47,
+  "level": "Easy",
+  "cat": {
+   "zh": "澳洲後院",
+   "en": "Aussie Backyard"
+  },
+  "options": [
+   {
+    "zh": "烤肉架",
+    "en": "BBQ Grill"
+   },
+   {
+    "zh": "泳池",
+    "en": "Pool"
+   },
+   {
+    "zh": "曬衣繩",
+    "en": "Clothesline"
+   },
+   {
+    "zh": "彈跳床",
+    "en": "Trampoline"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 48,
+  "level": "Easy",
+  "cat": {
+   "zh": "野餐裝備",
+   "en": "Picnic Kit"
+  },
+  "options": [
+   {
+    "zh": "野餐籃",
+    "en": "Picnic Basket"
+   },
+   {
+    "zh": "野餐墊",
+    "en": "Picnic Mat"
+   },
+   {
+    "zh": "保冰箱",
+    "en": "Cooler Box"
+   },
+   {
+    "zh": "三明治",
+    "en": "Sandwich"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 49,
+  "level": "Easy",
+  "cat": {
+   "zh": "露營裝備",
+   "en": "Camping Gear"
+  },
+  "options": [
+   {
+    "zh": "帳篷",
+    "en": "Tent"
+   },
+   {
+    "zh": "睡袋",
+    "en": "Sleeping Bag"
+   },
+   {
+    "zh": "露營燈",
+    "en": "Camp Lantern"
+   },
+   {
+    "zh": "折疊椅",
+    "en": "Folding Chair"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 50,
+  "level": "Easy",
+  "cat": {
+   "zh": "釣魚工具",
+   "en": "Angling Gear"
+  },
+  "options": [
+   {
+    "zh": "魚竿",
+    "en": "Fishing Rod"
+   },
+   {
+    "zh": "漁網",
+    "en": "Fishing Net"
+   },
+   {
+    "zh": "餌桶",
+    "en": "Bait Bucket"
+   },
+   {
+    "zh": "浮標",
+    "en": "Float"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 51,
+  "level": "Easy",
+  "cat": {
+   "zh": "水果攤",
+   "en": "Fruit Stall"
+  },
+  "options": [
+   {
+    "zh": "蘋果",
+    "en": "Apple"
+   },
+   {
+    "zh": "柳丁",
+    "en": "Orange"
+   },
+   {
+    "zh": "葡萄",
+    "en": "Grapes"
+   },
+   {
+    "zh": "檸檬",
+    "en": "Lemon"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 52,
+  "level": "Easy",
+  "cat": {
+   "zh": "蔬菜攤",
+   "en": "Veg Stall"
+  },
+  "options": [
+   {
+    "zh": "紅蘿蔔",
+    "en": "Carrot"
+   },
+   {
+    "zh": "番茄",
+    "en": "Tomato"
+   },
+   {
+    "zh": "馬鈴薯",
+    "en": "Potato"
+   },
+   {
+    "zh": "玉米",
+    "en": "Corn"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 53,
+  "level": "Easy",
+  "cat": {
+   "zh": "海鮮市場",
+   "en": "Seafood Market"
+  },
+  "options": [
+   {
+    "zh": "龍蝦",
+    "en": "Lobster"
+   },
+   {
+    "zh": "螃蟹",
+    "en": "Crab"
+   },
+   {
+    "zh": "生蠔",
+    "en": "Oyster"
+   },
+   {
+    "zh": "鮭魚",
+    "en": "Salmon"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 54,
+  "level": "Easy",
+  "cat": {
+   "zh": "麵包店",
+   "en": "Bakery"
+  },
+  "options": [
+   {
+    "zh": "麵包",
+    "en": "Bread Loaf"
+   },
+   {
+    "zh": "可頌",
+    "en": "Croissant"
+   },
+   {
+    "zh": "法國麵包",
+    "en": "Baguette"
+   },
+   {
+    "zh": "貝果",
+    "en": "Bagel"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 55,
+  "level": "Easy",
+  "cat": {
+   "zh": "冰品",
+   "en": "Frozen Treats"
+  },
+  "options": [
+   {
+    "zh": "甜筒",
+    "en": "Ice Cream Cone"
+   },
+   {
+    "zh": "雪糕",
+    "en": "Ice Cream Bar"
+   },
+   {
+    "zh": "冰棒",
+    "en": "Popsicle"
+   },
+   {
+    "zh": "聖代",
+    "en": "Sundae"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 56,
+  "level": "Easy",
+  "cat": {
+   "zh": "中式主餐",
+   "en": "Chinese Mains"
+  },
+  "options": [
+   {
+    "zh": "炒飯",
+    "en": "Fried Rice"
+   },
+   {
+    "zh": "麵條",
+    "en": "Noodles"
+   },
+   {
+    "zh": "餃子",
+    "en": "Dumplings"
+   },
+   {
+    "zh": "火鍋",
+    "en": "Hot Pot"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 57,
+  "level": "Easy",
+  "cat": {
+   "zh": "西式主餐",
+   "en": "Western Mains"
+  },
+  "options": [
+   {
+    "zh": "牛排",
+    "en": "Steak"
+   },
+   {
+    "zh": "義大利麵",
+    "en": "Pasta"
+   },
+   {
+    "zh": "沙拉",
+    "en": "Salad"
+   },
+   {
+    "zh": "披薩",
+    "en": "Pizza"
+   }
+  ],
+  "region": "西方"
+ },
+ {
+  "no": 58,
+  "level": "Easy",
+  "cat": {
+   "zh": "印度風味",
+   "en": "Indian Flavours"
+  },
+  "options": [
+   {
+    "zh": "咖哩",
+    "en": "Curry"
+   },
+   {
+    "zh": "印度烤餅",
+    "en": "Naan"
+   },
+   {
+    "zh": "坦都里烤雞",
+    "en": "Tandoori Chicken"
+   },
+   {
+    "zh": "優格醬",
+    "en": "Raita"
+   }
+  ],
+  "region": "印度"
+ },
+ {
+  "no": 59,
+  "level": "Easy",
+  "cat": {
+   "zh": "日式料理",
+   "en": "Japanese Dishes"
+  },
+  "options": [
+   {
+    "zh": "壽司",
+    "en": "Sushi"
+   },
+   {
+    "zh": "拉麵",
+    "en": "Ramen"
+   },
+   {
+    "zh": "天婦羅",
+    "en": "Tempura"
+   },
+   {
+    "zh": "飯糰",
+    "en": "Onigiri"
+   }
+  ],
+  "region": "日本"
+ },
+ {
+  "no": 60,
+  "level": "Easy",
+  "cat": {
+   "zh": "韓式料理",
+   "en": "Korean Dishes"
+  },
+  "options": [
+   {
+    "zh": "泡菜",
+    "en": "Kimchi"
+   },
+   {
+    "zh": "炸雞",
+    "en": "Fried Chicken"
+   },
+   {
+    "zh": "辣炒年糕",
+    "en": "Tteokbokki"
+   },
+   {
+    "zh": "韓式飯捲",
+    "en": "Kimbap"
+   }
+  ],
+  "region": "韓國"
+ },
+ {
+  "no": 61,
+  "level": "Easy",
+  "cat": {
+   "zh": "泰式料理",
+   "en": "Thai Dishes"
+  },
+  "options": [
+   {
+    "zh": "泰式酸辣湯",
+    "en": "Tom Yum Soup"
+   },
+   {
+    "zh": "泰式炒河粉",
+    "en": "Pad Thai"
+   },
+   {
+    "zh": "涼拌青木瓜",
+    "en": "Papaya Salad"
+   },
+   {
+    "zh": "綠咖哩",
+    "en": "Green Curry"
+   }
+  ],
+  "region": "泰國"
+ },
+ {
+  "no": 62,
+  "level": "Easy",
+  "cat": {
+   "zh": "越南風味",
+   "en": "Vietnamese Dishes"
+  },
+  "options": [
+   {
+    "zh": "河粉",
+    "en": "Pho"
+   },
+   {
+    "zh": "春捲",
+    "en": "Spring Roll"
+   },
+   {
+    "zh": "越式法國麵包",
+    "en": "Banh Mi"
+   },
+   {
+    "zh": "越南滴漏咖啡",
+    "en": "Drip Coffee"
+   }
+  ],
+  "region": "越南"
+ },
+ {
+  "no": 63,
+  "level": "Easy",
+  "cat": {
+   "zh": "港式茶餐廳",
+   "en": "HK Cafe"
+  },
+  "options": [
+   {
+    "zh": "菠蘿麵包",
+    "en": "Pineapple Bun"
+   },
+   {
+    "zh": "港式奶茶",
+    "en": "HK Milk Tea"
+   },
+   {
+    "zh": "蛋塔",
+    "en": "Egg Tart"
+   },
+   {
+    "zh": "餛飩麵",
+    "en": "Wonton Noodles"
+   }
+  ],
+  "region": "香港"
+ },
+ {
+  "no": 64,
+  "level": "Easy",
+  "cat": {
+   "zh": "臺式小吃",
+   "en": "Taiwanese Snacks"
+  },
+  "options": [
+   {
+    "zh": "滷肉飯",
+    "en": "Braised Pork Rice"
+   },
+   {
+    "zh": "蚵仔煎",
+    "en": "Oyster Omelette"
+   },
+   {
+    "zh": "珍珠奶茶",
+    "en": "Bubble Tea"
+   },
+   {
+    "zh": "雞排",
+    "en": "Chicken Fillet"
+   }
+  ],
+  "region": "臺灣"
+ },
+ {
+  "no": 65,
+  "level": "Easy",
+  "cat": {
+   "zh": "澳洲小吃",
+   "en": "Aussie Snacks"
+  },
+  "options": [
+   {
+    "zh": "肉派",
+    "en": "Meat Pie"
+   },
+   {
+    "zh": "香腸捲",
+    "en": "Sausage Roll"
+   },
+   {
+    "zh": "萊明頓蛋糕",
+    "en": "Lamington"
+   },
+   {
+    "zh": "仙女麵包",
+    "en": "Fairy Bread"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 66,
+  "level": "Easy",
+  "cat": {
+   "zh": "超市購物",
+   "en": "Supermarket Run"
+  },
+  "options": [
+   {
+    "zh": "購物推車",
+    "en": "Trolley"
+   },
+   {
+    "zh": "收銀台",
+    "en": "Checkout Counter"
+   },
+   {
+    "zh": "購物袋",
+    "en": "Shopping Bag"
+   },
+   {
+    "zh": "價格標籤",
+    "en": "Price Tag"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 67,
+  "level": "Easy",
+  "cat": {
+   "zh": "澳洲國徽",
+   "en": "Coat of Arms"
+  },
+  "options": [
+   {
+    "zh": "袋鼠",
+    "en": "Kangaroo"
+   },
+   {
+    "zh": "鴯鶓",
+    "en": "Emu"
+   },
+   {
+    "zh": "金合歡",
+    "en": "Wattle"
+   },
+   {
+    "zh": "盾牌",
+    "en": "Shield"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 68,
+  "level": "Easy",
+  "cat": {
+   "zh": "澳洲運動",
+   "en": "Aussie Sports"
+  },
+  "options": [
+   {
+    "zh": "板球拍",
+    "en": "Cricket Bat"
+   },
+   {
+    "zh": "橄欖球",
+    "en": "Rugby Ball"
+   },
+   {
+    "zh": "泳帽",
+    "en": "Swim Cap"
+   },
+   {
+    "zh": "網球拍",
+    "en": "Tennis Racket"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 69,
+  "level": "Easy",
+  "cat": {
+   "zh": "海灘救生",
+   "en": "Beach Patrol"
+  },
+  "options": [
+   {
+    "zh": "紅黃旗",
+    "en": "Red-Yellow Flag"
+   },
+   {
+    "zh": "救生板",
+    "en": "Rescue Board"
+   },
+   {
+    "zh": "哨子",
+    "en": "Whistle"
+   },
+   {
+    "zh": "救生衣",
+    "en": "Life Vest"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 70,
+  "level": "Easy",
+  "cat": {
+   "zh": "雪梨地標",
+   "en": "Sydney Sights"
+  },
+  "options": [
+   {
+    "zh": "雪梨歌劇院",
+    "en": "Opera House"
+   },
+   {
+    "zh": "雪梨港灣大橋",
+    "en": "Harbour Bridge"
+   },
+   {
+    "zh": "雪梨塔",
+    "en": "Sydney Tower"
+   },
+   {
+    "zh": "達令港",
+    "en": "Darling Harbour"
+   }
+  ],
+  "region": "悉尼"
+ },
+ {
+  "no": 71,
+  "level": "Easy",
+  "cat": {
+   "zh": "布里斯班地標",
+   "en": "Brisbane Sights"
+  },
+  "options": [
+   {
+    "zh": "故事橋",
+    "en": "Story Bridge"
+   },
+   {
+    "zh": "南岸摩天輪",
+    "en": "South Bank Wheel"
+   },
+   {
+    "zh": "市政廳",
+    "en": "City Hall"
+   },
+   {
+    "zh": "昆士蘭博物館",
+    "en": "Queensland Museum"
+   }
+  ],
+  "region": "布里斯班"
+ },
+ {
+  "no": 72,
+  "level": "Easy",
+  "cat": {
+   "zh": "墨爾本地標",
+   "en": "Melbourne Sights"
+  },
+  "options": [
+   {
+    "zh": "福林德斯車站",
+    "en": "Flinders St Station"
+   },
+   {
+    "zh": "聯邦廣場",
+    "en": "Federation Square"
+   },
+   {
+    "zh": "路面電車",
+    "en": "Tram"
+   },
+   {
+    "zh": "塗鴉巷",
+    "en": "Hosier Lane"
+   }
+  ],
+  "region": "墨爾本"
+ },
+ {
+  "no": 73,
+  "level": "Easy",
+  "cat": {
+   "zh": "中國地標",
+   "en": "China Landmarks"
+  },
+  "options": [
+   {
+    "zh": "天安門",
+    "en": "Tiananmen"
+   },
+   {
+    "zh": "長城",
+    "en": "Great Wall"
+   },
+   {
+    "zh": "東方明珠塔",
+    "en": "Oriental Pearl Tower"
+   },
+   {
+    "zh": "兵馬俑",
+    "en": "Terracotta Army"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 74,
+  "level": "Easy",
+  "cat": {
+   "zh": "世界地標",
+   "en": "World Landmarks"
+  },
+  "options": [
+   {
+    "zh": "艾菲爾鐵塔",
+    "en": "Eiffel Tower"
+   },
+   {
+    "zh": "自由女神像",
+    "en": "Statue of Liberty"
+   },
+   {
+    "zh": "金字塔",
+    "en": "Pyramids"
+   },
+   {
+    "zh": "大笨鐘",
+    "en": "Big Ben"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 75,
+  "level": "Easy",
+  "cat": {
+   "zh": "日本地標",
+   "en": "Japan Landmarks"
+  },
+  "options": [
+   {
+    "zh": "富士山",
+    "en": "Mt Fuji"
+   },
+   {
+    "zh": "鳥居",
+    "en": "Torii Gate"
+   },
+   {
+    "zh": "東京塔",
+    "en": "Tokyo Tower"
+   },
+   {
+    "zh": "櫻花",
+    "en": "Cherry Blossom"
+   }
+  ],
+  "region": "日本"
+ },
+ {
+  "no": 76,
+  "level": "Easy",
+  "cat": {
+   "zh": "自然景觀",
+   "en": "Natural Scenes"
+  },
+  "options": [
+   {
+    "zh": "瀑布",
+    "en": "Waterfall"
+   },
+   {
+    "zh": "雪山",
+    "en": "Snow Mountain"
+   },
+   {
+    "zh": "沙漠",
+    "en": "Desert"
+   },
+   {
+    "zh": "草原",
+    "en": "Grassland"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 77,
+  "level": "Easy",
+  "cat": {
+   "zh": "天空景象",
+   "en": "Sky Phenomena"
+  },
+  "options": [
+   {
+    "zh": "彩虹",
+    "en": "Rainbow"
+   },
+   {
+    "zh": "閃電",
+    "en": "Lightning"
+   },
+   {
+    "zh": "雲朵",
+    "en": "Cloud"
+   },
+   {
+    "zh": "日落",
+    "en": "Sunset"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 78,
+  "level": "Easy",
+  "cat": {
+   "zh": "天氣符號",
+   "en": "Weather Symbols"
+  },
+  "options": [
+   {
+    "zh": "太陽",
+    "en": "Sun"
+   },
+   {
+    "zh": "雨滴",
+    "en": "Raindrop"
+   },
+   {
+    "zh": "雪花",
+    "en": "Snowflake"
+   },
+   {
+    "zh": "烏雲",
+    "en": "Dark Cloud"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 79,
+  "level": "Easy",
+  "cat": {
+   "zh": "四季象徵",
+   "en": "Four Seasons"
+  },
+  "options": [
+   {
+    "zh": "櫻花",
+    "en": "Cherry Blossom"
+   },
+   {
+    "zh": "西瓜",
+    "en": "Watermelon"
+   },
+   {
+    "zh": "楓葉",
+    "en": "Maple Leaf"
+   },
+   {
+    "zh": "雪人",
+    "en": "Snowman"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 80,
+  "level": "Easy",
+  "cat": {
+   "zh": "農場場景",
+   "en": "Farm View"
+  },
+  "options": [
+   {
+    "zh": "穀倉",
+    "en": "Barn"
+   },
+   {
+    "zh": "風車",
+    "en": "Windmill"
+   },
+   {
+    "zh": "柵欄",
+    "en": "Fence"
+   },
+   {
+    "zh": "稻草人",
+    "en": "Scarecrow"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 81,
+  "level": "Easy",
+  "cat": {
+   "zh": "動物園設施",
+   "en": "Zoo Layout"
+  },
+  "options": [
+   {
+    "zh": "動物園柵欄",
+    "en": "Animal Enclosure"
+   },
+   {
+    "zh": "指示牌",
+    "en": "Signboard"
+   },
+   {
+    "zh": "售票亭",
+    "en": "Ticket Booth"
+   },
+   {
+    "zh": "長椅",
+    "en": "Bench"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 82,
+  "level": "Easy",
+  "cat": {
+   "zh": "遊樂園",
+   "en": "Theme Park"
+  },
+  "options": [
+   {
+    "zh": "摩天輪",
+    "en": "Ferris Wheel"
+   },
+   {
+    "zh": "旋轉木馬",
+    "en": "Carousel"
+   },
+   {
+    "zh": "雲霄飛車",
+    "en": "Roller Coaster"
+   },
+   {
+    "zh": "碰碰車",
+    "en": "Bumper Car"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 83,
+  "level": "Easy",
+  "cat": {
+   "zh": "電影院",
+   "en": "Cinema Trip"
+  },
+  "options": [
+   {
+    "zh": "爆米花",
+    "en": "Popcorn"
+   },
+   {
+    "zh": "電影票",
+    "en": "Movie Ticket"
+   },
+   {
+    "zh": "3D眼鏡",
+    "en": "3D Glasses"
+   },
+   {
+    "zh": "大銀幕",
+    "en": "Screen"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 84,
+  "level": "Easy",
+  "cat": {
+   "zh": "圖書館",
+   "en": "Library"
+  },
+  "options": [
+   {
+    "zh": "書架",
+    "en": "Bookshelf"
+   },
+   {
+    "zh": "借書證",
+    "en": "Library Card"
+   },
+   {
+    "zh": "閱讀燈",
+    "en": "Reading Lamp"
+   },
+   {
+    "zh": "還書箱",
+    "en": "Return Bin"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 85,
+  "level": "Easy",
+  "cat": {
+   "zh": "健身房",
+   "en": "Gym Floor"
+  },
+  "options": [
+   {
+    "zh": "跑步機",
+    "en": "Treadmill"
+   },
+   {
+    "zh": "啞鈴",
+    "en": "Dumbbell"
+   },
+   {
+    "zh": "沙包",
+    "en": "Punching Bag"
+   },
+   {
+    "zh": "置物櫃",
+    "en": "Locker"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 86,
+  "level": "Easy",
+  "cat": {
+   "zh": "游泳池",
+   "en": "Swimming Pool"
+  },
+  "options": [
+   {
+    "zh": "泳道",
+    "en": "Lane"
+   },
+   {
+    "zh": "跳水台",
+    "en": "Diving Board"
+   },
+   {
+    "zh": "浮板",
+    "en": "Kickboard"
+   },
+   {
+    "zh": "救生圈",
+    "en": "Life Ring"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 87,
+  "level": "Easy",
+  "cat": {
+   "zh": "浴室",
+   "en": "Bathroom"
+  },
+  "options": [
+   {
+    "zh": "浴缸",
+    "en": "Bathtub"
+   },
+   {
+    "zh": "蓮蓬頭",
+    "en": "Shower Head"
+   },
+   {
+    "zh": "馬桶",
+    "en": "Toilet"
+   },
+   {
+    "zh": "洗手檯",
+    "en": "Sink"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 88,
+  "level": "Easy",
+  "cat": {
+   "zh": "廚房電器",
+   "en": "Kitchen Appliances"
+  },
+  "options": [
+   {
+    "zh": "微波爐",
+    "en": "Microwave"
+   },
+   {
+    "zh": "烤箱",
+    "en": "Oven"
+   },
+   {
+    "zh": "冰箱",
+    "en": "Fridge"
+   },
+   {
+    "zh": "洗碗機",
+    "en": "Dishwasher"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 89,
+  "level": "Easy",
+  "cat": {
+   "zh": "清潔工具",
+   "en": "Cleaning Tools"
+  },
+  "options": [
+   {
+    "zh": "拖把",
+    "en": "Mop"
+   },
+   {
+    "zh": "掃把",
+    "en": "Broom"
+   },
+   {
+    "zh": "吸塵器",
+    "en": "Vacuum Cleaner"
+   },
+   {
+    "zh": "垃圾袋",
+    "en": "Garbage Bag"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 90,
+  "level": "Easy",
+  "cat": {
+   "zh": "嬰兒用品",
+   "en": "Baby Items"
+  },
+  "options": [
+   {
+    "zh": "奶瓶",
+    "en": "Baby Bottle"
+   },
+   {
+    "zh": "尿布",
+    "en": "Nappy"
+   },
+   {
+    "zh": "嬰兒車",
+    "en": "Pram"
+   },
+   {
+    "zh": "安撫奶嘴",
+    "en": "Dummy"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 91,
+  "level": "Easy",
+  "cat": {
+   "zh": "老人用品",
+   "en": "Senior Aids"
+  },
+  "options": [
+   {
+    "zh": "拐杖",
+    "en": "Walking Stick"
+   },
+   {
+    "zh": "老花眼鏡",
+    "en": "Reading Glasses"
+   },
+   {
+    "zh": "助聽器",
+    "en": "Hearing Aid"
+   },
+   {
+    "zh": "輪椅",
+    "en": "Wheelchair"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 92,
+  "level": "Easy",
+  "cat": {
+   "zh": "醫護用品",
+   "en": "Medical Supplies"
+  },
+  "options": [
+   {
+    "zh": "口罩",
+    "en": "Face Mask"
+   },
+   {
+    "zh": "手套",
+    "en": "Gloves"
+   },
+   {
+    "zh": "繃帶",
+    "en": "Bandage"
+   },
+   {
+    "zh": "點滴袋",
+    "en": "IV Bag"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 93,
+  "level": "Easy",
+  "cat": {
+   "zh": "電子裝置",
+   "en": "Electronics"
+  },
+  "options": [
+   {
+    "zh": "手機",
+    "en": "Phone"
+   },
+   {
+    "zh": "平板",
+    "en": "Tablet"
+   },
+   {
+    "zh": "筆電",
+    "en": "Laptop"
+   },
+   {
+    "zh": "相機",
+    "en": "Camera"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 94,
+  "level": "Easy",
+  "cat": {
+   "zh": "影音裝置",
+   "en": "Media Devices"
+  },
+  "options": [
+   {
+    "zh": "電視",
+    "en": "TV"
+   },
+   {
+    "zh": "音響",
+    "en": "Speaker"
+   },
+   {
+    "zh": "投影機",
+    "en": "Projector"
+   },
+   {
+    "zh": "遊戲機",
+    "en": "Console"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 95,
+  "level": "Easy",
+  "cat": {
+   "zh": "家用工具",
+   "en": "Home Tools"
+  },
+  "options": [
+   {
+    "zh": "鐵鎚",
+    "en": "Hammer"
+   },
+   {
+    "zh": "螺絲起子",
+    "en": "Screwdriver"
+   },
+   {
+    "zh": "電鑽",
+    "en": "Power Drill"
+   },
+   {
+    "zh": "捲尺",
+    "en": "Tape Measure"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 96,
+  "level": "Easy",
+  "cat": {
+   "zh": "縫紉工具",
+   "en": "Sewing Kit"
+  },
+  "options": [
+   {
+    "zh": "針",
+    "en": "Needle"
+   },
+   {
+    "zh": "線軸",
+    "en": "Thread Spool"
+   },
+   {
+    "zh": "剪刀",
+    "en": "Scissors"
+   },
+   {
+    "zh": "鈕扣",
+    "en": "Button"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 97,
+  "level": "Easy",
+  "cat": {
+   "zh": "珠寶首飾",
+   "en": "Jewellery"
+  },
+  "options": [
+   {
+    "zh": "項鍊",
+    "en": "Necklace"
+   },
+   {
+    "zh": "戒指",
+    "en": "Ring"
+   },
+   {
+    "zh": "耳環",
+    "en": "Earrings"
+   },
+   {
+    "zh": "手鐲",
+    "en": "Bracelet"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 98,
+  "level": "Easy",
+  "cat": {
+   "zh": "鞋櫃裡",
+   "en": "Shoe Rack"
+  },
+  "options": [
+   {
+    "zh": "球鞋",
+    "en": "Sneakers"
+   },
+   {
+    "zh": "拖鞋",
+    "en": "Slippers"
+   },
+   {
+    "zh": "靴子",
+    "en": "Boots"
+   },
+   {
+    "zh": "高跟鞋",
+    "en": "High Heels"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 99,
+  "level": "Easy",
+  "cat": {
+   "zh": "冬季穿戴",
+   "en": "Winter Wear"
+  },
+  "options": [
+   {
+    "zh": "圍巾",
+    "en": "Scarf"
+   },
+   {
+    "zh": "手套",
+    "en": "Gloves"
+   },
+   {
+    "zh": "毛帽",
+    "en": "Beanie"
+   },
+   {
+    "zh": "厚襪子",
+    "en": "Thick Socks"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 100,
+  "level": "Easy",
+  "cat": {
+   "zh": "澳洲穿戴",
+   "en": "Aussie Wear"
+  },
+  "options": [
+   {
+    "zh": "澳洲牛仔帽",
+    "en": "Akubra Hat"
+   },
+   {
+    "zh": "UGG雪靴",
+    "en": "UGG Boots"
+   },
+   {
+    "zh": "防寒衣",
+    "en": "Wetsuit"
+   },
+   {
+    "zh": "夾腳拖",
+    "en": "Flip-Flops"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 101,
+  "level": "Medium",
+  "cat": {
+   "zh": "常見水果",
+   "en": "Common Fruits"
+  },
+  "options": [
+   {
+    "zh": "蘋果",
+    "en": "Apple"
+   },
+   {
+    "zh": "桃子",
+    "en": "Peach"
+   },
+   {
+    "zh": "梨",
+    "en": "Pear"
+   },
+   {
+    "zh": "柳丁",
+    "en": "Orange"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 102,
+  "level": "Medium",
+  "cat": {
+   "zh": "陸上車輛",
+   "en": "Road Vehicles"
+  },
+  "options": [
+   {
+    "zh": "廂型車",
+    "en": "Van"
+   },
+   {
+    "zh": "轎車",
+    "en": "Sedan"
+   },
+   {
+    "zh": "公車",
+    "en": "Bus"
+   },
+   {
+    "zh": "卡車",
+    "en": "Truck"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 103,
+  "level": "Medium",
+  "cat": {
+   "zh": "空中飛鳥",
+   "en": "Birds in Flight"
+  },
+  "options": [
+   {
+    "zh": "海鷗",
+    "en": "Seagull"
+   },
+   {
+    "zh": "老鷹",
+    "en": "Eagle"
+   },
+   {
+    "zh": "鴿子",
+    "en": "Pigeon"
+   },
+   {
+    "zh": "烏鴉",
+    "en": "Crow"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 104,
+  "level": "Medium",
+  "cat": {
+   "zh": "西式麵點",
+   "en": "Baked Goods"
+  },
+  "options": [
+   {
+    "zh": "吐司",
+    "en": "Toast"
+   },
+   {
+    "zh": "可頌",
+    "en": "Croissant"
+   },
+   {
+    "zh": "甜甜圈",
+    "en": "Donut"
+   },
+   {
+    "zh": "瑪芬",
+    "en": "Muffin"
+   }
+  ],
+  "region": "西方"
+ },
+ {
+  "no": 105,
+  "level": "Medium",
+  "cat": {
+   "zh": "上衣",
+   "en": "Tops"
+  },
+  "options": [
+   {
+    "zh": "T恤",
+    "en": "T-Shirt"
+   },
+   {
+    "zh": "外套",
+    "en": "Jacket"
+   },
+   {
+    "zh": "帽T",
+    "en": "Hoodie"
+   },
+   {
+    "zh": "襯衫",
+    "en": "Shirt"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 106,
+  "level": "Medium",
+  "cat": {
+   "zh": "海洋動物",
+   "en": "Sea Swimmers"
+  },
+  "options": [
+   {
+    "zh": "海豚",
+    "en": "Dolphin"
+   },
+   {
+    "zh": "鯊魚",
+    "en": "Shark"
+   },
+   {
+    "zh": "鯨魚",
+    "en": "Whale"
+   },
+   {
+    "zh": "魟魚",
+    "en": "Stingray"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 107,
+  "level": "Medium",
+  "cat": {
+   "zh": "盛水器皿",
+   "en": "Drinking Vessels"
+  },
+  "options": [
+   {
+    "zh": "馬克杯",
+    "en": "Mug"
+   },
+   {
+    "zh": "玻璃杯",
+    "en": "Glass"
+   },
+   {
+    "zh": "保溫瓶",
+    "en": "Thermos"
+   },
+   {
+    "zh": "啤酒杯",
+    "en": "Beer Glass"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 108,
+  "level": "Medium",
+  "cat": {
+   "zh": "觀賞花卉",
+   "en": "Garden Flowers"
+  },
+  "options": [
+   {
+    "zh": "玫瑰",
+    "en": "Rose"
+   },
+   {
+    "zh": "向日葵",
+    "en": "Sunflower"
+   },
+   {
+    "zh": "鬱金香",
+    "en": "Tulip"
+   },
+   {
+    "zh": "蓮花",
+    "en": "Lotus"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 109,
+  "level": "Medium",
+  "cat": {
+   "zh": "滑行工具",
+   "en": "Ride-Ons"
+  },
+  "options": [
+   {
+    "zh": "滑板",
+    "en": "Skateboard"
+   },
+   {
+    "zh": "直排輪",
+    "en": "Roller Skates"
+   },
+   {
+    "zh": "平衡車",
+    "en": "Hoverboard"
+   },
+   {
+    "zh": "腳踏車",
+    "en": "Bicycle"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 110,
+  "level": "Medium",
+  "cat": {
+   "zh": "海中鮮味",
+   "en": "Ocean Catch"
+  },
+  "options": [
+   {
+    "zh": "龍蝦",
+    "en": "Lobster"
+   },
+   {
+    "zh": "螃蟹",
+    "en": "Crab"
+   },
+   {
+    "zh": "蝦",
+    "en": "Prawn"
+   },
+   {
+    "zh": "魷魚",
+    "en": "Squid"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 111,
+  "level": "Medium",
+  "cat": {
+   "zh": "柑橘家族",
+   "en": "Citrus Family"
+  },
+  "options": [
+   {
+    "zh": "橘子",
+    "en": "Mandarin"
+   },
+   {
+    "zh": "柳丁",
+    "en": "Orange"
+   },
+   {
+    "zh": "檸檬",
+    "en": "Lemon"
+   },
+   {
+    "zh": "柚子",
+    "en": "Pomelo"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 112,
+  "level": "Medium",
+  "cat": {
+   "zh": "漿果小盒",
+   "en": "Berry Box"
+  },
+  "options": [
+   {
+    "zh": "草莓",
+    "en": "Strawberry"
+   },
+   {
+    "zh": "藍莓",
+    "en": "Blueberry"
+   },
+   {
+    "zh": "覆盆子",
+    "en": "Raspberry"
+   },
+   {
+    "zh": "桑椹",
+    "en": "Mulberry"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 113,
+  "level": "Medium",
+  "cat": {
+   "zh": "熱帶水果",
+   "en": "Tropical Fruit"
+  },
+  "options": [
+   {
+    "zh": "芒果",
+    "en": "Mango"
+   },
+   {
+    "zh": "木瓜",
+    "en": "Papaya"
+   },
+   {
+    "zh": "鳳梨",
+    "en": "Pineapple"
+   },
+   {
+    "zh": "火龍果",
+    "en": "Dragon Fruit"
+   }
+  ],
+  "region": "東南亞"
+ },
+ {
+  "no": 114,
+  "level": "Medium",
+  "cat": {
+   "zh": "瓜類",
+   "en": "Melon Patch"
+  },
+  "options": [
+   {
+    "zh": "西瓜",
+    "en": "Watermelon"
+   },
+   {
+    "zh": "哈密瓜",
+    "en": "Rockmelon"
+   },
+   {
+    "zh": "冬瓜",
+    "en": "Winter Melon"
+   },
+   {
+    "zh": "南瓜",
+    "en": "Pumpkin"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 115,
+  "level": "Medium",
+  "cat": {
+   "zh": "葉類蔬菜",
+   "en": "Leafy Greens"
+  },
+  "options": [
+   {
+    "zh": "萵苣",
+    "en": "Lettuce"
+   },
+   {
+    "zh": "菠菜",
+    "en": "Spinach"
+   },
+   {
+    "zh": "青江菜",
+    "en": "Bok Choy"
+   },
+   {
+    "zh": "高麗菜",
+    "en": "Cabbage"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 116,
+  "level": "Medium",
+  "cat": {
+   "zh": "根莖蔬菜",
+   "en": "Root Veg"
+  },
+  "options": [
+   {
+    "zh": "馬鈴薯",
+    "en": "Potato"
+   },
+   {
+    "zh": "地瓜",
+    "en": "Sweet Potato"
+   },
+   {
+    "zh": "山藥",
+    "en": "Yam"
+   },
+   {
+    "zh": "芋頭",
+    "en": "Taro"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 117,
+  "level": "Medium",
+  "cat": {
+   "zh": "咖啡飲品",
+   "en": "Coffee Menu"
+  },
+  "options": [
+   {
+    "zh": "拿鐵",
+    "en": "Latte"
+   },
+   {
+    "zh": "卡布奇諾",
+    "en": "Cappuccino"
+   },
+   {
+    "zh": "摩卡",
+    "en": "Mocha"
+   },
+   {
+    "zh": "冰美式",
+    "en": "Iced Americano"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 118,
+  "level": "Medium",
+  "cat": {
+   "zh": "茶飲杯裝",
+   "en": "Tea Cups"
+  },
+  "options": [
+   {
+    "zh": "紅茶",
+    "en": "Black Tea"
+   },
+   {
+    "zh": "綠茶",
+    "en": "Green Tea"
+   },
+   {
+    "zh": "奶茶",
+    "en": "Milk Tea"
+   },
+   {
+    "zh": "水果茶",
+    "en": "Fruit Tea"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 119,
+  "level": "Medium",
+  "cat": {
+   "zh": "酒類",
+   "en": "Drinks Cabinet"
+  },
+  "options": [
+   {
+    "zh": "啤酒",
+    "en": "Beer"
+   },
+   {
+    "zh": "紅酒",
+    "en": "Red Wine"
+   },
+   {
+    "zh": "香檳",
+    "en": "Champagne"
+   },
+   {
+    "zh": "威士忌",
+    "en": "Whisky"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 120,
+  "level": "Medium",
+  "cat": {
+   "zh": "麵包切片",
+   "en": "Bread Slices"
+  },
+  "options": [
+   {
+    "zh": "吐司",
+    "en": "Toast"
+   },
+   {
+    "zh": "法國麵包",
+    "en": "Baguette"
+   },
+   {
+    "zh": "貝果",
+    "en": "Bagel"
+   },
+   {
+    "zh": "餐包",
+    "en": "Dinner Roll"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 121,
+  "level": "Medium",
+  "cat": {
+   "zh": "中式麵點",
+   "en": "Chinese Buns and Bites"
+  },
+  "options": [
+   {
+    "zh": "包子",
+    "en": "Steamed Bun"
+   },
+   {
+    "zh": "饅頭",
+    "en": "Mantou"
+   },
+   {
+    "zh": "花捲",
+    "en": "Flower Roll"
+   },
+   {
+    "zh": "燒賣",
+    "en": "Siumai"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 122,
+  "level": "Medium",
+  "cat": {
+   "zh": "麵食一碗",
+   "en": "Noodle Bowl"
+  },
+  "options": [
+   {
+    "zh": "拉麵",
+    "en": "Ramen"
+   },
+   {
+    "zh": "烏龍麵",
+    "en": "Udon"
+   },
+   {
+    "zh": "義大利麵",
+    "en": "Pasta"
+   },
+   {
+    "zh": "米粉",
+    "en": "Rice Noodles"
+   }
+  ],
+  "region": "亞洲"
+ },
+ {
+  "no": 123,
+  "level": "Medium",
+  "cat": {
+   "zh": "米飯料理",
+   "en": "Rice Dishes"
+  },
+  "options": [
+   {
+    "zh": "炒飯",
+    "en": "Fried Rice"
+   },
+   {
+    "zh": "丼飯",
+    "en": "Rice Bowl"
+   },
+   {
+    "zh": "壽司",
+    "en": "Sushi"
+   },
+   {
+    "zh": "飯糰",
+    "en": "Onigiri"
+   }
+  ],
+  "region": "亞洲"
+ },
+ {
+  "no": 124,
+  "level": "Medium",
+  "cat": {
+   "zh": "一盅湯",
+   "en": "Soup Bowl"
+  },
+  "options": [
+   {
+    "zh": "雞湯",
+    "en": "Chicken Soup"
+   },
+   {
+    "zh": "番茄湯",
+    "en": "Tomato Soup"
+   },
+   {
+    "zh": "南瓜湯",
+    "en": "Pumpkin Soup"
+   },
+   {
+    "zh": "味噌湯",
+    "en": "Miso Soup"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 125,
+  "level": "Medium",
+  "cat": {
+   "zh": "早餐搭配",
+   "en": "Brekkie Plate"
+  },
+  "options": [
+   {
+    "zh": "穀片",
+    "en": "Cereal"
+   },
+   {
+    "zh": "吐司",
+    "en": "Toast"
+   },
+   {
+    "zh": "煎蛋",
+    "en": "Fried Egg"
+   },
+   {
+    "zh": "優格",
+    "en": "Yoghurt"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 126,
+  "level": "Medium",
+  "cat": {
+   "zh": "糖果罐",
+   "en": "Lolly Jar"
+  },
+  "options": [
+   {
+    "zh": "棒棒糖",
+    "en": "Lollipop"
+   },
+   {
+    "zh": "軟糖",
+    "en": "Gummy"
+   },
+   {
+    "zh": "巧克力",
+    "en": "Chocolate"
+   },
+   {
+    "zh": "棉花糖",
+    "en": "Marshmallow"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 127,
+  "level": "Medium",
+  "cat": {
+   "zh": "餅乾盒",
+   "en": "Biscuit Tin"
+  },
+  "options": [
+   {
+    "zh": "餅乾",
+    "en": "Cookie"
+   },
+   {
+    "zh": "威化餅",
+    "en": "Wafer"
+   },
+   {
+    "zh": "蘇打餅乾",
+    "en": "Soda Cracker"
+   },
+   {
+    "zh": "夾心餅乾",
+    "en": "Sandwich Biscuit"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 128,
+  "level": "Medium",
+  "cat": {
+   "zh": "堅果盤",
+   "en": "Nut Bowl"
+  },
+  "options": [
+   {
+    "zh": "花生",
+    "en": "Peanut"
+   },
+   {
+    "zh": "核桃",
+    "en": "Walnut"
+   },
+   {
+    "zh": "腰果",
+    "en": "Cashew"
+   },
+   {
+    "zh": "杏仁",
+    "en": "Almond"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 129,
+  "level": "Medium",
+  "cat": {
+   "zh": "休閒零食",
+   "en": "Snack Pack"
+  },
+  "options": [
+   {
+    "zh": "洋芋片",
+    "en": "Potato Chips"
+   },
+   {
+    "zh": "爆米花",
+    "en": "Popcorn"
+   },
+   {
+    "zh": "玉米片",
+    "en": "Corn Chips"
+   },
+   {
+    "zh": "蝴蝶餅",
+    "en": "Pretzel"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 130,
+  "level": "Medium",
+  "cat": {
+   "zh": "澳式燒烤",
+   "en": "BBQ Spread"
+  },
+  "options": [
+   {
+    "zh": "香腸",
+    "en": "Sausage"
+   },
+   {
+    "zh": "牛排",
+    "en": "Steak"
+   },
+   {
+    "zh": "羊排",
+    "en": "Lamb Chop"
+   },
+   {
+    "zh": "鮮蝦串",
+    "en": "Prawn Skewer"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 131,
+  "level": "Medium",
+  "cat": {
+   "zh": "小型犬",
+   "en": "Small Breeds"
+  },
+  "options": [
+   {
+    "zh": "吉娃娃",
+    "en": "Chihuahua"
+   },
+   {
+    "zh": "柯基犬",
+    "en": "Corgi"
+   },
+   {
+    "zh": "貴賓狗",
+    "en": "Poodle"
+   },
+   {
+    "zh": "臘腸狗",
+    "en": "Dachshund"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 132,
+  "level": "Medium",
+  "cat": {
+   "zh": "大型貓科",
+   "en": "Big Cats"
+  },
+  "options": [
+   {
+    "zh": "老虎",
+    "en": "Tiger"
+   },
+   {
+    "zh": "獅子",
+    "en": "Lion"
+   },
+   {
+    "zh": "花豹",
+    "en": "Leopard"
+   },
+   {
+    "zh": "猞猁",
+    "en": "Lynx"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 133,
+  "level": "Medium",
+  "cat": {
+   "zh": "靈長類",
+   "en": "Apes and Monkeys"
+  },
+  "options": [
+   {
+    "zh": "大猩猩",
+    "en": "Gorilla"
+   },
+   {
+    "zh": "黑猩猩",
+    "en": "Chimpanzee"
+   },
+   {
+    "zh": "長臂猿",
+    "en": "Gibbon"
+   },
+   {
+    "zh": "狒狒",
+    "en": "Baboon"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 134,
+  "level": "Medium",
+  "cat": {
+   "zh": "澳洲鳥類",
+   "en": "Aussie Birds"
+  },
+  "options": [
+   {
+    "zh": "虎皮鸚鵡",
+    "en": "Budgie"
+   },
+   {
+    "zh": "鳳頭鸚鵡",
+    "en": "Cockatoo"
+   },
+   {
+    "zh": "笑翠鳥",
+    "en": "Kookaburra"
+   },
+   {
+    "zh": "鵜鶘",
+    "en": "Pelican"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 135,
+  "level": "Medium",
+  "cat": {
+   "zh": "有袋類",
+   "en": "Pouch Animals"
+  },
+  "options": [
+   {
+    "zh": "袋鼠",
+    "en": "Kangaroo"
+   },
+   {
+    "zh": "袋熊",
+    "en": "Wombat"
+   },
+   {
+    "zh": "無尾熊",
+    "en": "Koala"
+   },
+   {
+    "zh": "袋獾",
+    "en": "Tasmanian Devil"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 136,
+  "level": "Medium",
+  "cat": {
+   "zh": "農用機械",
+   "en": "Farm Machinery"
+  },
+  "options": [
+   {
+    "zh": "拖拉機",
+    "en": "Tractor"
+   },
+   {
+    "zh": "收割機",
+    "en": "Harvester"
+   },
+   {
+    "zh": "播種機",
+    "en": "Seeder"
+   },
+   {
+    "zh": "割草機",
+    "en": "Lawnmower"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 137,
+  "level": "Medium",
+  "cat": {
+   "zh": "施工機械",
+   "en": "Site Machines"
+  },
+  "options": [
+   {
+    "zh": "挖土機",
+    "en": "Excavator"
+   },
+   {
+    "zh": "推土機",
+    "en": "Bulldozer"
+   },
+   {
+    "zh": "鏟裝機",
+    "en": "Loader"
+   },
+   {
+    "zh": "壓路機",
+    "en": "Road Roller"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 138,
+  "level": "Medium",
+  "cat": {
+   "zh": "兩輪出行",
+   "en": "Two Wheels"
+  },
+  "options": [
+   {
+    "zh": "腳踏車",
+    "en": "Bicycle"
+   },
+   {
+    "zh": "機車",
+    "en": "Motorbike"
+   },
+   {
+    "zh": "電動滑板車",
+    "en": "E-Scooter"
+   },
+   {
+    "zh": "電動滑板",
+    "en": "Electric Skateboard"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 139,
+  "level": "Medium",
+  "cat": {
+   "zh": "水上交通",
+   "en": "Water Transport"
+  },
+  "options": [
+   {
+    "zh": "帆船",
+    "en": "Sailboat"
+   },
+   {
+    "zh": "遊艇",
+    "en": "Yacht"
+   },
+   {
+    "zh": "獨木舟",
+    "en": "Kayak"
+   },
+   {
+    "zh": "渡輪",
+    "en": "Ferry"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 140,
+  "level": "Medium",
+  "cat": {
+   "zh": "空中交通",
+   "en": "Air Transport"
+  },
+  "options": [
+   {
+    "zh": "客機",
+    "en": "Airliner"
+   },
+   {
+    "zh": "直升機",
+    "en": "Helicopter"
+   },
+   {
+    "zh": "滑翔翼",
+    "en": "Glider"
+   },
+   {
+    "zh": "無人機",
+    "en": "Drone"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 141,
+  "level": "Medium",
+  "cat": {
+   "zh": "公共設施",
+   "en": "Public Facilities"
+  },
+  "options": [
+   {
+    "zh": "長椅",
+    "en": "Bench"
+   },
+   {
+    "zh": "垃圾桶",
+    "en": "Bin"
+   },
+   {
+    "zh": "公車站",
+    "en": "Bus Stop"
+   },
+   {
+    "zh": "飲水機",
+    "en": "Water Fountain"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 142,
+  "level": "Medium",
+  "cat": {
+   "zh": "街邊店鋪",
+   "en": "Street Shops"
+  },
+  "options": [
+   {
+    "zh": "便利商店",
+    "en": "Convenience Store"
+   },
+   {
+    "zh": "咖啡店",
+    "en": "Coffee Shop"
+   },
+   {
+    "zh": "麵包店",
+    "en": "Bakery"
+   },
+   {
+    "zh": "藥局",
+    "en": "Pharmacy"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 143,
+  "level": "Medium",
+  "cat": {
+   "zh": "學校場所",
+   "en": "School Places"
+  },
+  "options": [
+   {
+    "zh": "教室",
+    "en": "Classroom"
+   },
+   {
+    "zh": "操場",
+    "en": "Playground"
+   },
+   {
+    "zh": "圖書館",
+    "en": "Library"
+   },
+   {
+    "zh": "學生餐廳",
+    "en": "Canteen"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 144,
+  "level": "Medium",
+  "cat": {
+   "zh": "醫院科室",
+   "en": "Hospital Wards"
+  },
+  "options": [
+   {
+    "zh": "門診",
+    "en": "Outpatient Clinic"
+   },
+   {
+    "zh": "急診室",
+    "en": "Emergency"
+   },
+   {
+    "zh": "手術室",
+    "en": "Operating Room"
+   },
+   {
+    "zh": "藥房",
+    "en": "Pharmacy"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 145,
+  "level": "Medium",
+  "cat": {
+   "zh": "廚房小工具",
+   "en": "Kitchen Gadgets"
+  },
+  "options": [
+   {
+    "zh": "打蛋器",
+    "en": "Whisk"
+   },
+   {
+    "zh": "削皮刀",
+    "en": "Peeler"
+   },
+   {
+    "zh": "濾網",
+    "en": "Strainer"
+   },
+   {
+    "zh": "開瓶器",
+    "en": "Bottle Opener"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 146,
+  "level": "Medium",
+  "cat": {
+   "zh": "餐具",
+   "en": "Cutlery Set"
+  },
+  "options": [
+   {
+    "zh": "刀",
+    "en": "Knife"
+   },
+   {
+    "zh": "叉",
+    "en": "Fork"
+   },
+   {
+    "zh": "勺",
+    "en": "Spoon"
+   },
+   {
+    "zh": "筷子",
+    "en": "Chopsticks"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 147,
+  "level": "Medium",
+  "cat": {
+   "zh": "清潔耗材",
+   "en": "Cleaning Supplies"
+  },
+  "options": [
+   {
+    "zh": "拖把",
+    "en": "Mop"
+   },
+   {
+    "zh": "掃把",
+    "en": "Broom"
+   },
+   {
+    "zh": "抹布",
+    "en": "Cloth"
+   },
+   {
+    "zh": "刷子",
+    "en": "Brush"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 148,
+  "level": "Medium",
+  "cat": {
+   "zh": "室內燈具",
+   "en": "Indoor Lights"
+  },
+  "options": [
+   {
+    "zh": "檯燈",
+    "en": "Desk Lamp"
+   },
+   {
+    "zh": "吊燈",
+    "en": "Pendant Light"
+   },
+   {
+    "zh": "立燈",
+    "en": "Floor Lamp"
+   },
+   {
+    "zh": "壁燈",
+    "en": "Wall Lamp"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 149,
+  "level": "Medium",
+  "cat": {
+   "zh": "坐具",
+   "en": "Seating"
+  },
+  "options": [
+   {
+    "zh": "餐椅",
+    "en": "Dining Chair"
+   },
+   {
+    "zh": "辦公椅",
+    "en": "Office Chair"
+   },
+   {
+    "zh": "沙發",
+    "en": "Sofa"
+   },
+   {
+    "zh": "吧檯椅",
+    "en": "Bar Stool"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 150,
+  "level": "Medium",
+  "cat": {
+   "zh": "小家電",
+   "en": "Small Appliances"
+  },
+  "options": [
+   {
+    "zh": "微波爐",
+    "en": "Microwave"
+   },
+   {
+    "zh": "烤箱",
+    "en": "Oven"
+   },
+   {
+    "zh": "氣炸鍋",
+    "en": "Air Fryer"
+   },
+   {
+    "zh": "電鍋",
+    "en": "Rice Cooker"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 151,
+  "level": "Medium",
+  "cat": {
+   "zh": "絃樂器",
+   "en": "String Instruments"
+  },
+  "options": [
+   {
+    "zh": "吉他",
+    "en": "Guitar"
+   },
+   {
+    "zh": "貝斯",
+    "en": "Bass"
+   },
+   {
+    "zh": "烏克麗麗",
+    "en": "Ukulele"
+   },
+   {
+    "zh": "大提琴",
+    "en": "Cello"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 152,
+  "level": "Medium",
+  "cat": {
+   "zh": "打擊樂器",
+   "en": "Percussion"
+  },
+  "options": [
+   {
+    "zh": "架子鼓",
+    "en": "Drum Kit"
+   },
+   {
+    "zh": "木琴",
+    "en": "Xylophone"
+   },
+   {
+    "zh": "鈴鼓",
+    "en": "Tambourine"
+   },
+   {
+    "zh": "三角鐵",
+    "en": "Triangle"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 153,
+  "level": "Medium",
+  "cat": {
+   "zh": "書寫工具",
+   "en": "Writing Tools"
+  },
+  "options": [
+   {
+    "zh": "鋼筆",
+    "en": "Fountain Pen"
+   },
+   {
+    "zh": "鉛筆",
+    "en": "Pencil"
+   },
+   {
+    "zh": "麥克筆",
+    "en": "Marker"
+   },
+   {
+    "zh": "毛筆",
+    "en": "Calligraphy Brush"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 154,
+  "level": "Medium",
+  "cat": {
+   "zh": "紙類用品",
+   "en": "Paper Reads"
+  },
+  "options": [
+   {
+    "zh": "便利貼",
+    "en": "Sticky Note"
+   },
+   {
+    "zh": "信紙",
+    "en": "Letter Paper"
+   },
+   {
+    "zh": "報紙",
+    "en": "Newspaper"
+   },
+   {
+    "zh": "雜誌",
+    "en": "Magazine"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 155,
+  "level": "Medium",
+  "cat": {
+   "zh": "包裝容器",
+   "en": "Packaging"
+  },
+  "options": [
+   {
+    "zh": "紙箱",
+    "en": "Cardboard Box"
+   },
+   {
+    "zh": "塑膠袋",
+    "en": "Plastic Bag"
+   },
+   {
+    "zh": "玻璃瓶",
+    "en": "Glass Bottle"
+   },
+   {
+    "zh": "鐵罐",
+    "en": "Tin Can"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 156,
+  "level": "Medium",
+  "cat": {
+   "zh": "海灘裝備",
+   "en": "Beach Gear"
+  },
+  "options": [
+   {
+    "zh": "沙灘巾",
+    "en": "Beach Towel"
+   },
+   {
+    "zh": "衝浪板",
+    "en": "Surfboard"
+   },
+   {
+    "zh": "遮陽帽",
+    "en": "Sun Hat"
+   },
+   {
+    "zh": "保冷箱",
+    "en": "Esky"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 157,
+  "level": "Medium",
+  "cat": {
+   "zh": "國家公園",
+   "en": "National Park"
+  },
+  "options": [
+   {
+    "zh": "尤加利樹",
+    "en": "Gum Tree"
+   },
+   {
+    "zh": "白蟻丘",
+    "en": "Termite Mound"
+   },
+   {
+    "zh": "岩壁",
+    "en": "Cliff"
+   },
+   {
+    "zh": "瀑布",
+    "en": "Waterfall"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 158,
+  "level": "Medium",
+  "cat": {
+   "zh": "澳洲奇景",
+   "en": "Aussie Icons"
+  },
+  "options": [
+   {
+    "zh": "烏魯魯",
+    "en": "Uluru"
+   },
+   {
+    "zh": "大堡礁",
+    "en": "Great Barrier Reef"
+   },
+   {
+    "zh": "十二使徒岩",
+    "en": "Twelve Apostles"
+   },
+   {
+    "zh": "藍山",
+    "en": "Blue Mountains"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 159,
+  "level": "Medium",
+  "cat": {
+   "zh": "澳洲城市地標",
+   "en": "Aussie City Sights"
+  },
+  "options": [
+   {
+    "zh": "雪梨歌劇院",
+    "en": "Opera House"
+   },
+   {
+    "zh": "故事橋",
+    "en": "Story Bridge"
+   },
+   {
+    "zh": "福林德斯車站",
+    "en": "Flinders St Station"
+   },
+   {
+    "zh": "天鵝鐘塔",
+    "en": "Swan Bell Tower"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 160,
+  "level": "Medium",
+  "cat": {
+   "zh": "中國城市地標",
+   "en": "China City Sights"
+  },
+  "options": [
+   {
+    "zh": "東方明珠塔",
+    "en": "Oriental Pearl Tower"
+   },
+   {
+    "zh": "廣州塔",
+    "en": "Canton Tower"
+   },
+   {
+    "zh": "黃鶴樓",
+    "en": "Yellow Crane Tower"
+   },
+   {
+    "zh": "天壇",
+    "en": "Temple of Heaven"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 161,
+  "level": "Medium",
+  "cat": {
+   "zh": "亞洲地標",
+   "en": "Asia Landmarks"
+  },
+  "options": [
+   {
+    "zh": "富士山",
+    "en": "Mt Fuji"
+   },
+   {
+    "zh": "泰姬瑪哈陵",
+    "en": "Taj Mahal"
+   },
+   {
+    "zh": "吳哥窟",
+    "en": "Angkor Wat"
+   },
+   {
+    "zh": "魚尾獅",
+    "en": "Merlion"
+   }
+  ],
+  "region": "亞洲"
+ },
+ {
+  "no": 162,
+  "level": "Medium",
+  "cat": {
+   "zh": "歐洲地標",
+   "en": "Europe Landmarks"
+  },
+  "options": [
+   {
+    "zh": "艾菲爾鐵塔",
+    "en": "Eiffel Tower"
+   },
+   {
+    "zh": "大笨鐘",
+    "en": "Big Ben"
+   },
+   {
+    "zh": "羅馬競技場",
+    "en": "Colosseum"
+   },
+   {
+    "zh": "風車",
+    "en": "Windmill"
+   }
+  ],
+  "region": "歐洲"
+ },
+ {
+  "no": 163,
+  "level": "Medium",
+  "cat": {
+   "zh": "美洲地標",
+   "en": "Americas Landmarks"
+  },
+  "options": [
+   {
+    "zh": "自由女神像",
+    "en": "Statue of Liberty"
+   },
+   {
+    "zh": "金門大橋",
+    "en": "Golden Gate Bridge"
+   },
+   {
+    "zh": "里約基督像",
+    "en": "Christ the Redeemer"
+   },
+   {
+    "zh": "太陽金字塔",
+    "en": "Pyramid of the Sun"
+   }
+  ],
+  "region": "美洲"
+ },
+ {
+  "no": 164,
+  "level": "Medium",
+  "cat": {
+   "zh": "地形地貌",
+   "en": "Landforms"
+  },
+  "options": [
+   {
+    "zh": "山峰",
+    "en": "Mountain Peak"
+   },
+   {
+    "zh": "峽谷",
+    "en": "Canyon"
+   },
+   {
+    "zh": "洞穴",
+    "en": "Cave"
+   },
+   {
+    "zh": "懸崖",
+    "en": "Cliff"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 165,
+  "level": "Medium",
+  "cat": {
+   "zh": "水體型別",
+   "en": "Water Bodies"
+  },
+  "options": [
+   {
+    "zh": "河流",
+    "en": "River"
+   },
+   {
+    "zh": "湖泊",
+    "en": "Lake"
+   },
+   {
+    "zh": "瀑布",
+    "en": "Waterfall"
+   },
+   {
+    "zh": "海洋",
+    "en": "Ocean"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 166,
+  "level": "Medium",
+  "cat": {
+   "zh": "樹木種類",
+   "en": "Tree Types"
+  },
+  "options": [
+   {
+    "zh": "松樹",
+    "en": "Pine"
+   },
+   {
+    "zh": "椰子樹",
+    "en": "Palm"
+   },
+   {
+    "zh": "柳樹",
+    "en": "Willow"
+   },
+   {
+    "zh": "竹子",
+    "en": "Bamboo"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 167,
+  "level": "Medium",
+  "cat": {
+   "zh": "盆栽植物",
+   "en": "Potted Plants"
+  },
+  "options": [
+   {
+    "zh": "仙人掌",
+    "en": "Cactus"
+   },
+   {
+    "zh": "多肉植物",
+    "en": "Succulent"
+   },
+   {
+    "zh": "蕨類",
+    "en": "Fern"
+   },
+   {
+    "zh": "藤蔓",
+    "en": "Vine"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 168,
+  "level": "Medium",
+  "cat": {
+   "zh": "天氣狀況",
+   "en": "Weather Report"
+  },
+  "options": [
+   {
+    "zh": "晴天",
+    "en": "Sunny"
+   },
+   {
+    "zh": "雨天",
+    "en": "Rainy"
+   },
+   {
+    "zh": "雷雨",
+    "en": "Thunderstorm"
+   },
+   {
+    "zh": "起霧",
+    "en": "Foggy"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 169,
+  "level": "Medium",
+  "cat": {
+   "zh": "球類運動",
+   "en": "Ball Sports"
+  },
+  "options": [
+   {
+    "zh": "足球",
+    "en": "Soccer"
+   },
+   {
+    "zh": "籃球",
+    "en": "Basketball"
+   },
+   {
+    "zh": "排球",
+    "en": "Volleyball"
+   },
+   {
+    "zh": "橄欖球",
+    "en": "Rugby"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 170,
+  "level": "Medium",
+  "cat": {
+   "zh": "球拍運動",
+   "en": "Racket Sports"
+  },
+  "options": [
+   {
+    "zh": "網球拍",
+    "en": "Tennis Racket"
+   },
+   {
+    "zh": "羽毛球拍",
+    "en": "Badminton Racket"
+   },
+   {
+    "zh": "桌球拍",
+    "en": "Table Tennis Bat"
+   },
+   {
+    "zh": "壁球拍",
+    "en": "Squash Racket"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 171,
+  "level": "Medium",
+  "cat": {
+   "zh": "運動鞋類",
+   "en": "Sports Shoes"
+  },
+  "options": [
+   {
+    "zh": "慢跑鞋",
+    "en": "Runners"
+   },
+   {
+    "zh": "籃球鞋",
+    "en": "Basketball Shoes"
+   },
+   {
+    "zh": "足球鞋",
+    "en": "Football Boots"
+   },
+   {
+    "zh": "釘鞋",
+    "en": "Spikes"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 172,
+  "level": "Medium",
+  "cat": {
+   "zh": "健身器械",
+   "en": "Gym Equipment"
+  },
+  "options": [
+   {
+    "zh": "啞鈴",
+    "en": "Dumbbell"
+   },
+   {
+    "zh": "槓鈴",
+    "en": "Barbell"
+   },
+   {
+    "zh": "壺鈴",
+    "en": "Kettlebell"
+   },
+   {
+    "zh": "彈力帶",
+    "en": "Resistance Band"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 173,
+  "level": "Medium",
+  "cat": {
+   "zh": "戶外活動",
+   "en": "Outdoor Pursuits"
+  },
+  "options": [
+   {
+    "zh": "健行",
+    "en": "Hiking"
+   },
+   {
+    "zh": "露營",
+    "en": "Camping"
+   },
+   {
+    "zh": "釣魚",
+    "en": "Fishing"
+   },
+   {
+    "zh": "騎單車",
+    "en": "Cycling"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 174,
+  "level": "Medium",
+  "cat": {
+   "zh": "澳洲休閒",
+   "en": "Aussie Leisure"
+  },
+  "options": [
+   {
+    "zh": "衝浪",
+    "en": "Surfing"
+   },
+   {
+    "zh": "沙灘排球",
+    "en": "Beach Volleyball"
+   },
+   {
+    "zh": "板球",
+    "en": "Cricket"
+   },
+   {
+    "zh": "後院烤肉",
+    "en": "Backyard BBQ"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 175,
+  "level": "Medium",
+  "cat": {
+   "zh": "生日用品",
+   "en": "Birthday Kit"
+  },
+  "options": [
+   {
+    "zh": "氣球",
+    "en": "Balloons"
+   },
+   {
+    "zh": "蛋糕",
+    "en": "Cake"
+   },
+   {
+    "zh": "蠟燭",
+    "en": "Candles"
+   },
+   {
+    "zh": "禮物",
+    "en": "Gift"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 176,
+  "level": "Medium",
+  "cat": {
+   "zh": "派對裝飾",
+   "en": "Party Decorations"
+  },
+  "options": [
+   {
+    "zh": "彩帶",
+    "en": "Streamers"
+   },
+   {
+    "zh": "三角旗",
+    "en": "Bunting"
+   },
+   {
+    "zh": "氣球",
+    "en": "Balloons"
+   },
+   {
+    "zh": "燈串",
+    "en": "Fairy Lights"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 177,
+  "level": "Medium",
+  "cat": {
+   "zh": "聖誕元素",
+   "en": "Christmas Icons"
+  },
+  "options": [
+   {
+    "zh": "聖誕樹",
+    "en": "Christmas Tree"
+   },
+   {
+    "zh": "聖誕花圈",
+    "en": "Wreath"
+   },
+   {
+    "zh": "聖誕襪",
+    "en": "Stocking"
+   },
+   {
+    "zh": "薑餅人",
+    "en": "Gingerbread Man"
+   }
+  ],
+  "region": "西方"
+ },
+ {
+  "no": 178,
+  "level": "Medium",
+  "cat": {
+   "zh": "萬聖節",
+   "en": "Halloween"
+  },
+  "options": [
+   {
+    "zh": "南瓜燈",
+    "en": "Jack-o'-Lantern"
+   },
+   {
+    "zh": "骷髏",
+    "en": "Skull"
+   },
+   {
+    "zh": "女巫帽",
+    "en": "Witch Hat"
+   },
+   {
+    "zh": "幽靈",
+    "en": "Ghost"
+   }
+  ],
+  "region": "西方"
+ },
+ {
+  "no": 179,
+  "level": "Medium",
+  "cat": {
+   "zh": "農曆新年",
+   "en": "Lunar New Year"
+  },
+  "options": [
+   {
+    "zh": "紅包",
+    "en": "Red Envelope"
+   },
+   {
+    "zh": "春聯",
+    "en": "Couplets"
+   },
+   {
+    "zh": "燈籠",
+    "en": "Lantern"
+   },
+   {
+    "zh": "鞭炮",
+    "en": "Firecrackers"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 180,
+  "level": "Medium",
+  "cat": {
+   "zh": "復活節",
+   "en": "Easter"
+  },
+  "options": [
+   {
+    "zh": "彩蛋",
+    "en": "Easter Egg"
+   },
+   {
+    "zh": "兔子",
+    "en": "Bunny"
+   },
+   {
+    "zh": "巧克力",
+    "en": "Chocolate"
+   },
+   {
+    "zh": "藤籃",
+    "en": "Wicker Basket"
+   }
+  ],
+  "region": "西方"
+ },
+ {
+  "no": 181,
+  "level": "Medium",
+  "cat": {
+   "zh": "首飾",
+   "en": "Jewellery"
+  },
+  "options": [
+   {
+    "zh": "項鍊",
+    "en": "Necklace"
+   },
+   {
+    "zh": "手鍊",
+    "en": "Bracelet"
+   },
+   {
+    "zh": "戒指",
+    "en": "Ring"
+   },
+   {
+    "zh": "耳環",
+    "en": "Earrings"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 182,
+  "level": "Medium",
+  "cat": {
+   "zh": "包袋",
+   "en": "Bags"
+  },
+  "options": [
+   {
+    "zh": "背包",
+    "en": "Backpack"
+   },
+   {
+    "zh": "手提包",
+    "en": "Handbag"
+   },
+   {
+    "zh": "錢包",
+    "en": "Wallet"
+   },
+   {
+    "zh": "購物袋",
+    "en": "Shopping Bag"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 183,
+  "level": "Medium",
+  "cat": {
+   "zh": "帽型",
+   "en": "Hat Styles"
+  },
+  "options": [
+   {
+    "zh": "棒球帽",
+    "en": "Cap"
+   },
+   {
+    "zh": "草帽",
+    "en": "Straw Hat"
+   },
+   {
+    "zh": "漁夫帽",
+    "en": "Bucket Hat"
+   },
+   {
+    "zh": "毛帽",
+    "en": "Beanie"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 184,
+  "level": "Medium",
+  "cat": {
+   "zh": "鞋款",
+   "en": "Footwear"
+  },
+  "options": [
+   {
+    "zh": "運動鞋",
+    "en": "Sneakers"
+   },
+   {
+    "zh": "拖鞋",
+    "en": "Slippers"
+   },
+   {
+    "zh": "涼鞋",
+    "en": "Sandals"
+   },
+   {
+    "zh": "靴子",
+    "en": "Boots"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 185,
+  "level": "Medium",
+  "cat": {
+   "zh": "眼鏡",
+   "en": "Eyewear"
+  },
+  "options": [
+   {
+    "zh": "太陽眼鏡",
+    "en": "Sunglasses"
+   },
+   {
+    "zh": "近視眼鏡",
+    "en": "Glasses"
+   },
+   {
+    "zh": "護目鏡",
+    "en": "Goggles"
+   },
+   {
+    "zh": "潛水面鏡",
+    "en": "Dive Mask"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 186,
+  "level": "Medium",
+  "cat": {
+   "zh": "計時工具",
+   "en": "Timepieces"
+  },
+  "options": [
+   {
+    "zh": "電子錶",
+    "en": "Digital Watch"
+   },
+   {
+    "zh": "機械錶",
+    "en": "Mechanical Watch"
+   },
+   {
+    "zh": "智慧手錶",
+    "en": "Smartwatch"
+   },
+   {
+    "zh": "掛鐘",
+    "en": "Wall Clock"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 187,
+  "level": "Medium",
+  "cat": {
+   "zh": "床上用品",
+   "en": "Bedding"
+  },
+  "options": [
+   {
+    "zh": "枕頭",
+    "en": "Pillow"
+   },
+   {
+    "zh": "棉被",
+    "en": "Doona"
+   },
+   {
+    "zh": "床單",
+    "en": "Bed Sheet"
+   },
+   {
+    "zh": "抱枕",
+    "en": "Cushion"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 188,
+  "level": "Medium",
+  "cat": {
+   "zh": "浴室小件",
+   "en": "Bathroom Bits"
+  },
+  "options": [
+   {
+    "zh": "牙刷",
+    "en": "Toothbrush"
+   },
+   {
+    "zh": "牙膏",
+    "en": "Toothpaste"
+   },
+   {
+    "zh": "漱口杯",
+    "en": "Rinsing Cup"
+   },
+   {
+    "zh": "肥皂",
+    "en": "Soap"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 189,
+  "level": "Medium",
+  "cat": {
+   "zh": "嬰兒小件",
+   "en": "Baby Bits"
+  },
+  "options": [
+   {
+    "zh": "奶瓶",
+    "en": "Baby Bottle"
+   },
+   {
+    "zh": "奶嘴",
+    "en": "Dummy"
+   },
+   {
+    "zh": "尿布",
+    "en": "Nappy"
+   },
+   {
+    "zh": "嬰兒車",
+    "en": "Pram"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 190,
+  "level": "Medium",
+  "cat": {
+   "zh": "助行用品",
+   "en": "Mobility Aids"
+  },
+  "options": [
+   {
+    "zh": "拐杖",
+    "en": "Walking Stick"
+   },
+   {
+    "zh": "輪椅",
+    "en": "Wheelchair"
+   },
+   {
+    "zh": "助行器",
+    "en": "Walking Frame"
+   },
+   {
+    "zh": "老花眼鏡",
+    "en": "Reading Glasses"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 191,
+  "level": "Medium",
+  "cat": {
+   "zh": "手動工具",
+   "en": "Hand Tools"
+  },
+  "options": [
+   {
+    "zh": "鐵鎚",
+    "en": "Hammer"
+   },
+   {
+    "zh": "螺絲起子",
+    "en": "Screwdriver"
+   },
+   {
+    "zh": "鉗子",
+    "en": "Pliers"
+   },
+   {
+    "zh": "扳手",
+    "en": "Wrench"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 192,
+  "level": "Medium",
+  "cat": {
+   "zh": "五金配件",
+   "en": "Hardware Bits"
+  },
+  "options": [
+   {
+    "zh": "釘子",
+    "en": "Nail"
+   },
+   {
+    "zh": "螺絲",
+    "en": "Screw"
+   },
+   {
+    "zh": "鉸鏈",
+    "en": "Hinge"
+   },
+   {
+    "zh": "鎖",
+    "en": "Lock"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 193,
+  "level": "Medium",
+  "cat": {
+   "zh": "園藝器具",
+   "en": "Garden Gear"
+  },
+  "options": [
+   {
+    "zh": "鏟子",
+    "en": "Spade"
+   },
+   {
+    "zh": "耙子",
+    "en": "Rake"
+   },
+   {
+    "zh": "修枝剪",
+    "en": "Pruning Shears"
+   },
+   {
+    "zh": "水管",
+    "en": "Hose"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 194,
+  "level": "Medium",
+  "cat": {
+   "zh": "澳洲後院訪客",
+   "en": "Backyard Visitors"
+  },
+  "options": [
+   {
+    "zh": "喜鵲",
+    "en": "Magpie"
+   },
+   {
+    "zh": "負鼠",
+    "en": "Possum"
+   },
+   {
+    "zh": "藍舌蜥",
+    "en": "Blue-Tongue Lizard"
+   },
+   {
+    "zh": "蜘蛛",
+    "en": "Spider"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 195,
+  "level": "Medium",
+  "cat": {
+   "zh": "花園昆蟲",
+   "en": "Garden Bugs"
+  },
+  "options": [
+   {
+    "zh": "蝴蝶",
+    "en": "Butterfly"
+   },
+   {
+    "zh": "蜻蜓",
+    "en": "Dragonfly"
+   },
+   {
+    "zh": "蜜蜂",
+    "en": "Bee"
+   },
+   {
+    "zh": "瓢蟲",
+    "en": "Ladybug"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 196,
+  "level": "Medium",
+  "cat": {
+   "zh": "爬行動物",
+   "en": "Reptiles"
+  },
+  "options": [
+   {
+    "zh": "蛇",
+    "en": "Snake"
+   },
+   {
+    "zh": "鱷魚",
+    "en": "Crocodile"
+   },
+   {
+    "zh": "蜥蜴",
+    "en": "Lizard"
+   },
+   {
+    "zh": "烏龜",
+    "en": "Turtle"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 197,
+  "level": "Medium",
+  "cat": {
+   "zh": "兩棲動物",
+   "en": "Amphibians"
+  },
+  "options": [
+   {
+    "zh": "青蛙",
+    "en": "Frog"
+   },
+   {
+    "zh": "蟾蜍",
+    "en": "Toad"
+   },
+   {
+    "zh": "蠑螈",
+    "en": "Salamander"
+   },
+   {
+    "zh": "蝌蚪",
+    "en": "Tadpole"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 198,
+  "level": "Medium",
+  "cat": {
+   "zh": "職業道具",
+   "en": "Job Tools"
+  },
+  "options": [
+   {
+    "zh": "聽診器",
+    "en": "Stethoscope"
+   },
+   {
+    "zh": "廚師帽",
+    "en": "Chef Hat"
+   },
+   {
+    "zh": "調色盤",
+    "en": "Palette"
+   },
+   {
+    "zh": "方向盤",
+    "en": "Steering Wheel"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 199,
+  "level": "Medium",
+  "cat": {
+   "zh": "道路標誌",
+   "en": "Road Signs"
+  },
+  "options": [
+   {
+    "zh": "速限標誌",
+    "en": "Speed Limit Sign"
+   },
+   {
+    "zh": "停車標誌",
+    "en": "Stop Sign"
+   },
+   {
+    "zh": "讓路標誌",
+    "en": "Give Way Sign"
+   },
+   {
+    "zh": "圓環標誌",
+    "en": "Roundabout Sign"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 200,
+  "level": "Medium",
+  "cat": {
+   "zh": "澳洲路牌",
+   "en": "Aussie Road Signs"
+  },
+  "options": [
+   {
+    "zh": "袋鼠警示牌",
+    "en": "Kangaroo Sign"
+   },
+   {
+    "zh": "無尾熊警示牌",
+    "en": "Koala Sign"
+   },
+   {
+    "zh": "袋熊警示牌",
+    "en": "Wombat Sign"
+   },
+   {
+    "zh": "鴯鶓警示牌",
+    "en": "Emu Sign"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 201,
+  "level": "Hard",
+  "cat": {
+   "zh": "褐色飲料",
+   "en": "Brown Drinks"
+  },
+  "options": [
+   {
+    "zh": "珍珠奶茶",
+    "en": "Bubble Tea"
+   },
+   {
+    "zh": "可樂",
+    "en": "Cola"
+   },
+   {
+    "zh": "咖啡",
+    "en": "Coffee"
+   },
+   {
+    "zh": "焦糖瑪奇朵",
+    "en": "Caramel Macchiato"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 202,
+  "level": "Hard",
+  "cat": {
+   "zh": "中型犬",
+   "en": "Medium Dogs"
+  },
+  "options": [
+   {
+    "zh": "黃金獵犬",
+    "en": "Golden Retriever"
+   },
+   {
+    "zh": "拉布拉多",
+    "en": "Labrador"
+   },
+   {
+    "zh": "米克斯",
+    "en": "Mixed Breed"
+   },
+   {
+    "zh": "秋田犬",
+    "en": "Akita"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 203,
+  "level": "Hard",
+  "cat": {
+   "zh": "透明飲料",
+   "en": "Clear Drinks"
+  },
+  "options": [
+   {
+    "zh": "雪碧",
+    "en": "Sprite"
+   },
+   {
+    "zh": "七喜",
+    "en": "7Up"
+   },
+   {
+    "zh": "礦泉水",
+    "en": "Bottled Water"
+   },
+   {
+    "zh": "氣泡水",
+    "en": "Sparkling Water"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 204,
+  "level": "Hard",
+  "cat": {
+   "zh": "深色漿果",
+   "en": "Dark Berries"
+  },
+  "options": [
+   {
+    "zh": "藍莓",
+    "en": "Blueberry"
+   },
+   {
+    "zh": "葡萄",
+    "en": "Grape"
+   },
+   {
+    "zh": "桑椹",
+    "en": "Mulberry"
+   },
+   {
+    "zh": "黑醋栗",
+    "en": "Blackcurrant"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 205,
+  "level": "Hard",
+  "cat": {
+   "zh": "熱飲",
+   "en": "Warm Drinks"
+  },
+  "options": [
+   {
+    "zh": "抹茶拿鐵",
+    "en": "Matcha Latte"
+   },
+   {
+    "zh": "可可牛奶",
+    "en": "Cocoa Milk"
+   },
+   {
+    "zh": "綠茶",
+    "en": "Green Tea"
+   },
+   {
+    "zh": "美式咖啡",
+    "en": "Americano"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 206,
+  "level": "Hard",
+  "cat": {
+   "zh": "猛禽",
+   "en": "Birds of Prey"
+  },
+  "options": [
+   {
+    "zh": "貓頭鷹",
+    "en": "Owl"
+   },
+   {
+    "zh": "老鷹",
+    "en": "Eagle"
+   },
+   {
+    "zh": "隼",
+    "en": "Falcon"
+   },
+   {
+    "zh": "禿鷲",
+    "en": "Vulture"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 207,
+  "level": "Hard",
+  "cat": {
+   "zh": "圓型點心",
+   "en": "Round Bakes"
+  },
+  "options": [
+   {
+    "zh": "銅鑼燒",
+    "en": "Dorayaki"
+   },
+   {
+    "zh": "美式鬆餅",
+    "en": "Pancake"
+   },
+   {
+    "zh": "小蛋糕",
+    "en": "Cupcake"
+   },
+   {
+    "zh": "漢堡麵包",
+    "en": "Burger Bun"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 208,
+  "level": "Hard",
+  "cat": {
+   "zh": "海獸",
+   "en": "Sea Mammals"
+  },
+  "options": [
+   {
+    "zh": "海獅",
+    "en": "Sea Lion"
+   },
+   {
+    "zh": "海豹",
+    "en": "Seal"
+   },
+   {
+    "zh": "海象",
+    "en": "Walrus"
+   },
+   {
+    "zh": "水獺",
+    "en": "Otter"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 209,
+  "level": "Hard",
+  "cat": {
+   "zh": "柑橘細分",
+   "en": "Citrus Types"
+  },
+  "options": [
+   {
+    "zh": "橘子",
+    "en": "Mandarin"
+   },
+   {
+    "zh": "葡萄柚",
+    "en": "Grapefruit"
+   },
+   {
+    "zh": "金桔",
+    "en": "Kumquat"
+   },
+   {
+    "zh": "柳丁",
+    "en": "Orange"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 210,
+  "level": "Hard",
+  "cat": {
+   "zh": "製圖工具",
+   "en": "Drawing Tools"
+  },
+  "options": [
+   {
+    "zh": "三角尺",
+    "en": "Set Square"
+   },
+   {
+    "zh": "量角器",
+    "en": "Protractor"
+   },
+   {
+    "zh": "直尺",
+    "en": "Ruler"
+   },
+   {
+    "zh": "丁字尺",
+    "en": "T-Square"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 211,
+  "level": "Hard",
+  "cat": {
+   "zh": "堅果細分",
+   "en": "Nut Mix"
+  },
+  "options": [
+   {
+    "zh": "夏威夷豆",
+    "en": "Macadamia"
+   },
+   {
+    "zh": "杏仁",
+    "en": "Almond"
+   },
+   {
+    "zh": "榛子",
+    "en": "Hazelnut"
+   },
+   {
+    "zh": "胡桃",
+    "en": "Pecan"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 212,
+  "level": "Hard",
+  "cat": {
+   "zh": "咖啡點單",
+   "en": "Coffee Orders"
+  },
+  "options": [
+   {
+    "zh": "長黑咖啡",
+    "en": "Long Black"
+   },
+   {
+    "zh": "澳白咖啡",
+    "en": "Flat White"
+   },
+   {
+    "zh": "卡布奇諾",
+    "en": "Cappuccino"
+   },
+   {
+    "zh": "短笛拿鐵",
+    "en": "Piccolo Latte"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 213,
+  "level": "Hard",
+  "cat": {
+   "zh": "葡萄酒",
+   "en": "Wine Types"
+  },
+  "options": [
+   {
+    "zh": "紅酒",
+    "en": "Red Wine"
+   },
+   {
+    "zh": "白酒",
+    "en": "White Wine"
+   },
+   {
+    "zh": "粉紅酒",
+    "en": "Rosé"
+   },
+   {
+    "zh": "香檳",
+    "en": "Champagne"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 214,
+  "level": "Hard",
+  "cat": {
+   "zh": "長條麵包",
+   "en": "Long Bites"
+  },
+  "options": [
+   {
+    "zh": "法國麵包",
+    "en": "Baguette"
+   },
+   {
+    "zh": "熱狗麵包",
+    "en": "Hot Dog Bun"
+   },
+   {
+    "zh": "潛艇堡",
+    "en": "Sub Sandwich"
+   },
+   {
+    "zh": "墨西哥捲餅",
+    "en": "Burrito"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 215,
+  "level": "Hard",
+  "cat": {
+   "zh": "圓形水果",
+   "en": "Round Fruit"
+  },
+  "options": [
+   {
+    "zh": "蘋果",
+    "en": "Apple"
+   },
+   {
+    "zh": "梨",
+    "en": "Pear"
+   },
+   {
+    "zh": "桃",
+    "en": "Peach"
+   },
+   {
+    "zh": "李子",
+    "en": "Plum"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 216,
+  "level": "Hard",
+  "cat": {
+   "zh": "小蛋糕",
+   "en": "Small Cakes"
+  },
+  "options": [
+   {
+    "zh": "瑪芬",
+    "en": "Muffin"
+   },
+   {
+    "zh": "杯子蛋糕",
+    "en": "Cupcake"
+   },
+   {
+    "zh": "瑪德蓮",
+    "en": "Madeleine"
+   },
+   {
+    "zh": "司康",
+    "en": "Scone"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 217,
+  "level": "Hard",
+  "cat": {
+   "zh": "澳洲甜點",
+   "en": "Aussie Sweets"
+  },
+  "options": [
+   {
+    "zh": "萊明頓蛋糕",
+    "en": "Lamington"
+   },
+   {
+    "zh": "帕芙洛娃",
+    "en": "Pavlova"
+   },
+   {
+    "zh": "Tim Tam",
+    "en": "Tim Tam"
+   },
+   {
+    "zh": "仙女麵包",
+    "en": "Fairy Bread"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 218,
+  "level": "Hard",
+  "cat": {
+   "zh": "澳洲鹹點",
+   "en": "Aussie Savoury"
+  },
+  "options": [
+   {
+    "zh": "肉派",
+    "en": "Meat Pie"
+   },
+   {
+    "zh": "香腸捲",
+    "en": "Sausage Roll"
+   },
+   {
+    "zh": "奇科捲",
+    "en": "Chiko Roll"
+   },
+   {
+    "zh": "鹹派",
+    "en": "Quiche"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 219,
+  "level": "Hard",
+  "cat": {
+   "zh": "三明治",
+   "en": "Sandwich Types"
+  },
+  "options": [
+   {
+    "zh": "火腿三明治",
+    "en": "Ham Sandwich"
+   },
+   {
+    "zh": "吐司夾蛋",
+    "en": "Egg Toastie"
+   },
+   {
+    "zh": "帕尼尼",
+    "en": "Panini"
+   },
+   {
+    "zh": "捲餅",
+    "en": "Wrap"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 220,
+  "level": "Hard",
+  "cat": {
+   "zh": "亞洲麵條",
+   "en": "Asian Noodles"
+  },
+  "options": [
+   {
+    "zh": "拉麵",
+    "en": "Ramen"
+   },
+   {
+    "zh": "烏龍麵",
+    "en": "Udon"
+   },
+   {
+    "zh": "蕎麥麵",
+    "en": "Soba"
+   },
+   {
+    "zh": "米線",
+    "en": "Rice Noodles"
+   }
+  ],
+  "region": "亞洲"
+ },
+ {
+  "no": 221,
+  "level": "Hard",
+  "cat": {
+   "zh": "壽司樣式",
+   "en": "Sushi Styles"
+  },
+  "options": [
+   {
+    "zh": "海苔捲",
+    "en": "Maki Roll"
+   },
+   {
+    "zh": "握壽司",
+    "en": "Nigiri"
+   },
+   {
+    "zh": "手捲",
+    "en": "Hand Roll"
+   },
+   {
+    "zh": "豆皮壽司",
+    "en": "Inari"
+   }
+  ],
+  "region": "日本"
+ },
+ {
+  "no": 222,
+  "level": "Hard",
+  "cat": {
+   "zh": "餃子類",
+   "en": "Dumpling Types"
+  },
+  "options": [
+   {
+    "zh": "水餃",
+    "en": "Boiled Dumpling"
+   },
+   {
+    "zh": "鍋貼",
+    "en": "Potsticker"
+   },
+   {
+    "zh": "蒸餃",
+    "en": "Steamed Dumpling"
+   },
+   {
+    "zh": "小籠包",
+    "en": "Xiaolongbao"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 223,
+  "level": "Hard",
+  "cat": {
+   "zh": "包子餡",
+   "en": "Bun Fillings"
+  },
+  "options": [
+   {
+    "zh": "肉包",
+    "en": "Pork Bun"
+   },
+   {
+    "zh": "菜包",
+    "en": "Veggie Bun"
+   },
+   {
+    "zh": "豆沙包",
+    "en": "Red Bean Bun"
+   },
+   {
+    "zh": "奶黃包",
+    "en": "Custard Bun"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 224,
+  "level": "Hard",
+  "cat": {
+   "zh": "粥類",
+   "en": "Congee Types"
+  },
+  "options": [
+   {
+    "zh": "白粥",
+    "en": "Plain Congee"
+   },
+   {
+    "zh": "皮蛋瘦肉粥",
+    "en": "Century Egg Congee"
+   },
+   {
+    "zh": "南瓜粥",
+    "en": "Pumpkin Congee"
+   },
+   {
+    "zh": "八寶粥",
+    "en": "Mixed Grain Congee"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 225,
+  "level": "Hard",
+  "cat": {
+   "zh": "糯米點心",
+   "en": "Glutinous Bites"
+  },
+  "options": [
+   {
+    "zh": "湯圓",
+    "en": "Tangyuan"
+   },
+   {
+    "zh": "元宵",
+    "en": "Yuanxiao"
+   },
+   {
+    "zh": "麻糬",
+    "en": "Mochi"
+   },
+   {
+    "zh": "糯米糍",
+    "en": "Glutinous Rice Cake"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 226,
+  "level": "Hard",
+  "cat": {
+   "zh": "蒸麵點",
+   "en": "Steamed Bites"
+  },
+  "options": [
+   {
+    "zh": "饅頭",
+    "en": "Mantou"
+   },
+   {
+    "zh": "花捲",
+    "en": "Flower Roll"
+   },
+   {
+    "zh": "銀絲卷",
+    "en": "Silk Roll"
+   },
+   {
+    "zh": "窩窩頭",
+    "en": "Corn Cob Bun"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 227,
+  "level": "Hard",
+  "cat": {
+   "zh": "餅乾細分",
+   "en": "Biscuit Types"
+  },
+  "options": [
+   {
+    "zh": "餅乾",
+    "en": "Cookie"
+   },
+   {
+    "zh": "消化餅",
+    "en": "Digestive"
+   },
+   {
+    "zh": "手指餅乾",
+    "en": "Ladyfinger"
+   },
+   {
+    "zh": "威化餅",
+    "en": "Wafer"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 228,
+  "level": "Hard",
+  "cat": {
+   "zh": "巧克力",
+   "en": "Chocolate Types"
+  },
+  "options": [
+   {
+    "zh": "黑巧克力",
+    "en": "Dark Chocolate"
+   },
+   {
+    "zh": "牛奶巧克力",
+    "en": "Milk Chocolate"
+   },
+   {
+    "zh": "白巧克力",
+    "en": "White Chocolate"
+   },
+   {
+    "zh": "夾心巧克力",
+    "en": "Filled Chocolate"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 229,
+  "level": "Hard",
+  "cat": {
+   "zh": "冰淇淋樣式",
+   "en": "Ice Cream Styles"
+  },
+  "options": [
+   {
+    "zh": "甜筒",
+    "en": "Cone"
+   },
+   {
+    "zh": "聖代",
+    "en": "Sundae"
+   },
+   {
+    "zh": "冰棒",
+    "en": "Popsicle"
+   },
+   {
+    "zh": "杯裝冰淇淋",
+    "en": "Tub"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 230,
+  "level": "Hard",
+  "cat": {
+   "zh": "冰咖啡",
+   "en": "Iced Coffee"
+  },
+  "options": [
+   {
+    "zh": "冰美式",
+    "en": "Iced Long Black"
+   },
+   {
+    "zh": "冰拿鐵",
+    "en": "Iced Latte"
+   },
+   {
+    "zh": "冷萃咖啡",
+    "en": "Cold Brew"
+   },
+   {
+    "zh": "冰摩卡",
+    "en": "Iced Mocha"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 231,
+  "level": "Hard",
+  "cat": {
+   "zh": "澳洲鳳頭鸚鵡",
+   "en": "Aussie Cockatoos"
+  },
+  "options": [
+   {
+    "zh": "葵花鳳頭鸚鵡",
+    "en": "Sulphur-Crested"
+   },
+   {
+    "zh": "粉紅鳳頭鸚鵡",
+    "en": "Pink Cockatoo"
+   },
+   {
+    "zh": "玄鳳鸚鵡",
+    "en": "Cockatiel"
+   },
+   {
+    "zh": "黑鳳頭鸚鵡",
+    "en": "Black Cockatoo"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 232,
+  "level": "Hard",
+  "cat": {
+   "zh": "小型鳥",
+   "en": "Small Birds"
+  },
+  "options": [
+   {
+    "zh": "麻雀",
+    "en": "Sparrow"
+   },
+   {
+    "zh": "燕子",
+    "en": "Swallow"
+   },
+   {
+    "zh": "金絲雀",
+    "en": "Canary"
+   },
+   {
+    "zh": "文鳥",
+    "en": "Finch"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 233,
+  "level": "Hard",
+  "cat": {
+   "zh": "水鳥",
+   "en": "Water Birds"
+  },
+  "options": [
+   {
+    "zh": "鴨",
+    "en": "Duck"
+   },
+   {
+    "zh": "鵝",
+    "en": "Goose"
+   },
+   {
+    "zh": "天鵝",
+    "en": "Swan"
+   },
+   {
+    "zh": "鵜鶘",
+    "en": "Pelican"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 234,
+  "level": "Hard",
+  "cat": {
+   "zh": "犬種細分",
+   "en": "Dog Breeds"
+  },
+  "options": [
+   {
+    "zh": "柴犬",
+    "en": "Shiba Inu"
+   },
+   {
+    "zh": "秋田犬",
+    "en": "Akita"
+   },
+   {
+    "zh": "柯基犬",
+    "en": "Corgi"
+   },
+   {
+    "zh": "邊境牧羊犬",
+    "en": "Border Collie"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 235,
+  "level": "Hard",
+  "cat": {
+   "zh": "貓品種",
+   "en": "Cat Breeds"
+  },
+  "options": [
+   {
+    "zh": "英國短毛貓",
+    "en": "British Shorthair"
+   },
+   {
+    "zh": "美國短毛貓",
+    "en": "American Shorthair"
+   },
+   {
+    "zh": "暹羅貓",
+    "en": "Siamese"
+   },
+   {
+    "zh": "布偶貓",
+    "en": "Ragdoll"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 236,
+  "level": "Hard",
+  "cat": {
+   "zh": "有袋動物細分",
+   "en": "Pouch Types"
+  },
+  "options": [
+   {
+    "zh": "袋鼠",
+    "en": "Kangaroo"
+   },
+   {
+    "zh": "沙袋鼠",
+    "en": "Wallaby"
+   },
+   {
+    "zh": "樹袋鼠",
+    "en": "Tree Kangaroo"
+   },
+   {
+    "zh": "袋熊",
+    "en": "Wombat"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 237,
+  "level": "Hard",
+  "cat": {
+   "zh": "蜥蜴",
+   "en": "Lizards"
+  },
+  "options": [
+   {
+    "zh": "巨蜥",
+    "en": "Monitor Lizard"
+   },
+   {
+    "zh": "壁虎",
+    "en": "Gecko"
+   },
+   {
+    "zh": "鬣蜥",
+    "en": "Iguana"
+   },
+   {
+    "zh": "石龍子",
+    "en": "Skink"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 238,
+  "level": "Hard",
+  "cat": {
+   "zh": "蛇類",
+   "en": "Snakes"
+  },
+  "options": [
+   {
+    "zh": "蟒蛇",
+    "en": "Python"
+   },
+   {
+    "zh": "眼鏡蛇",
+    "en": "Cobra"
+   },
+   {
+    "zh": "響尾蛇",
+    "en": "Rattlesnake"
+   },
+   {
+    "zh": "蝰蛇",
+    "en": "Viper"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 239,
+  "level": "Hard",
+  "cat": {
+   "zh": "鯊魚",
+   "en": "Shark Types"
+  },
+  "options": [
+   {
+    "zh": "大白鯊",
+    "en": "Great White"
+   },
+   {
+    "zh": "虎鯊",
+    "en": "Tiger Shark"
+   },
+   {
+    "zh": "鯨鯊",
+    "en": "Whale Shark"
+   },
+   {
+    "zh": "雙髻鯊",
+    "en": "Hammerhead"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 240,
+  "level": "Hard",
+  "cat": {
+   "zh": "鯨類",
+   "en": "Whale Types"
+  },
+  "options": [
+   {
+    "zh": "座頭鯨",
+    "en": "Humpback"
+   },
+   {
+    "zh": "藍鯨",
+    "en": "Blue Whale"
+   },
+   {
+    "zh": "抹香鯨",
+    "en": "Sperm Whale"
+   },
+   {
+    "zh": "虎鯨",
+    "en": "Orca"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 241,
+  "level": "Hard",
+  "cat": {
+   "zh": "海豚類",
+   "en": "Dolphin Types"
+  },
+  "options": [
+   {
+    "zh": "寬吻海豚",
+    "en": "Bottlenose"
+   },
+   {
+    "zh": "飛旋海豚",
+    "en": "Spinner Dolphin"
+   },
+   {
+    "zh": "鼠海豚",
+    "en": "Porpoise"
+   },
+   {
+    "zh": "白鯨",
+    "en": "Beluga"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 242,
+  "level": "Hard",
+  "cat": {
+   "zh": "蟹類",
+   "en": "Crab Types"
+  },
+  "options": [
+   {
+    "zh": "帝王蟹",
+    "en": "King Crab"
+   },
+   {
+    "zh": "雪蟹",
+    "en": "Snow Crab"
+   },
+   {
+    "zh": "花蟹",
+    "en": "Blue Swimmer"
+   },
+   {
+    "zh": "青蟹",
+    "en": "Mud Crab"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 243,
+  "level": "Hard",
+  "cat": {
+   "zh": "蝦類",
+   "en": "Prawn Types"
+  },
+  "options": [
+   {
+    "zh": "草蝦",
+    "en": "Prawn"
+   },
+   {
+    "zh": "虎蝦",
+    "en": "Tiger Prawn"
+   },
+   {
+    "zh": "龍蝦",
+    "en": "Lobster"
+   },
+   {
+    "zh": "小龍蝦",
+    "en": "Crayfish"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 244,
+  "level": "Hard",
+  "cat": {
+   "zh": "貝類",
+   "en": "Shellfish"
+  },
+  "options": [
+   {
+    "zh": "生蠔",
+    "en": "Oyster"
+   },
+   {
+    "zh": "淡菜",
+    "en": "Mussel"
+   },
+   {
+    "zh": "扇貝",
+    "en": "Scallop"
+   },
+   {
+    "zh": "蛤蜊",
+    "en": "Clam"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 245,
+  "level": "Hard",
+  "cat": {
+   "zh": "魚類",
+   "en": "Fish Types"
+  },
+  "options": [
+   {
+    "zh": "鮭魚",
+    "en": "Salmon"
+   },
+   {
+    "zh": "鮪魚",
+    "en": "Tuna"
+   },
+   {
+    "zh": "鱈魚",
+    "en": "Cod"
+   },
+   {
+    "zh": "尖吻鱸",
+    "en": "Barramundi"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 246,
+  "level": "Hard",
+  "cat": {
+   "zh": "觀賞魚",
+   "en": "Aquarium Fish"
+  },
+  "options": [
+   {
+    "zh": "小丑魚",
+    "en": "Clownfish"
+   },
+   {
+    "zh": "藍倒吊",
+    "en": "Blue Tang"
+   },
+   {
+    "zh": "金魚",
+    "en": "Goldfish"
+   },
+   {
+    "zh": "鬥魚",
+    "en": "Betta"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 247,
+  "level": "Hard",
+  "cat": {
+   "zh": "粉色花",
+   "en": "Pink Blooms"
+  },
+  "options": [
+   {
+    "zh": "玫瑰",
+    "en": "Rose"
+   },
+   {
+    "zh": "月季",
+    "en": "China Rose"
+   },
+   {
+    "zh": "牡丹",
+    "en": "Peony"
+   },
+   {
+    "zh": "芍藥",
+    "en": "Herbaceous Peony"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 248,
+  "level": "Hard",
+  "cat": {
+   "zh": "白色花",
+   "en": "White Blooms"
+  },
+  "options": [
+   {
+    "zh": "百合",
+    "en": "Lily"
+   },
+   {
+    "zh": "茉莉",
+    "en": "Jasmine"
+   },
+   {
+    "zh": "梔子花",
+    "en": "Gardenia"
+   },
+   {
+    "zh": "白玫瑰",
+    "en": "White Rose"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 249,
+  "level": "Hard",
+  "cat": {
+   "zh": "黃色花",
+   "en": "Yellow Blooms"
+  },
+  "options": [
+   {
+    "zh": "向日葵",
+    "en": "Sunflower"
+   },
+   {
+    "zh": "菊花",
+    "en": "Chrysanthemum"
+   },
+   {
+    "zh": "油菜花",
+    "en": "Rapeseed Flower"
+   },
+   {
+    "zh": "金合歡",
+    "en": "Wattle"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 250,
+  "level": "Hard",
+  "cat": {
+   "zh": "澳洲植物",
+   "en": "Aussie Plants"
+  },
+  "options": [
+   {
+    "zh": "金合歡",
+    "en": "Wattle"
+   },
+   {
+    "zh": "袋鼠爪花",
+    "en": "Kangaroo Paw"
+   },
+   {
+    "zh": "紅千層",
+    "en": "Bottlebrush"
+   },
+   {
+    "zh": "尤加利",
+    "en": "Eucalyptus"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 251,
+  "level": "Hard",
+  "cat": {
+   "zh": "樹葉",
+   "en": "Leaves"
+  },
+  "options": [
+   {
+    "zh": "楓葉",
+    "en": "Maple Leaf"
+   },
+   {
+    "zh": "銀杏葉",
+    "en": "Ginkgo Leaf"
+   },
+   {
+    "zh": "橡樹葉",
+    "en": "Oak Leaf"
+   },
+   {
+    "zh": "尤加利葉",
+    "en": "Eucalyptus Leaf"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 252,
+  "level": "Hard",
+  "cat": {
+   "zh": "樹形",
+   "en": "Tree Shapes"
+  },
+  "options": [
+   {
+    "zh": "尤加利樹",
+    "en": "Eucalyptus"
+   },
+   {
+    "zh": "橡樹",
+    "en": "Oak"
+   },
+   {
+    "zh": "松樹",
+    "en": "Pine"
+   },
+   {
+    "zh": "棕櫚",
+    "en": "Palm"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 253,
+  "level": "Hard",
+  "cat": {
+   "zh": "山的樣子",
+   "en": "Mountain Types"
+  },
+  "options": [
+   {
+    "zh": "雪山",
+    "en": "Snow Mountain"
+   },
+   {
+    "zh": "火山",
+    "en": "Volcano"
+   },
+   {
+    "zh": "岩山",
+    "en": "Rocky Peak"
+   },
+   {
+    "zh": "沙丘",
+    "en": "Sand Dune"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 254,
+  "level": "Hard",
+  "cat": {
+   "zh": "水景",
+   "en": "Water Views"
+  },
+  "options": [
+   {
+    "zh": "瀑布",
+    "en": "Waterfall"
+   },
+   {
+    "zh": "溪流",
+    "en": "Stream"
+   },
+   {
+    "zh": "噴泉",
+    "en": "Fountain"
+   },
+   {
+    "zh": "水塘",
+    "en": "Pond"
+   }
+  ],
+  "region": "世界"
+ },
+ {
+  "no": 255,
+  "level": "Hard",
+  "cat": {
+   "zh": "雲的形狀",
+   "en": "Cloud Types"
+  },
+  "options": [
+   {
+    "zh": "積雲",
+    "en": "Cumulus"
+   },
+   {
+    "zh": "卷雲",
+    "en": "Cirrus"
+   },
+   {
+    "zh": "層雲",
+    "en": "Stratus"
+   },
+   {
+    "zh": "雨雲",
+    "en": "Nimbus"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 256,
+  "level": "Hard",
+  "cat": {
+   "zh": "天空時刻",
+   "en": "Sky Moments"
+  },
+  "options": [
+   {
+    "zh": "日落",
+    "en": "Sunset"
+   },
+   {
+    "zh": "日出",
+    "en": "Sunrise"
+   },
+   {
+    "zh": "極光",
+    "en": "Aurora"
+   },
+   {
+    "zh": "星空",
+    "en": "Star Field"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 257,
+  "level": "Hard",
+  "cat": {
+   "zh": "住宅型別",
+   "en": "Homes"
+  },
+  "options": [
+   {
+    "zh": "獨棟房屋",
+    "en": "House"
+   },
+   {
+    "zh": "連棟透天",
+    "en": "Townhouse"
+   },
+   {
+    "zh": "公寓大樓",
+    "en": "Apartment Block"
+   },
+   {
+    "zh": "小公寓",
+    "en": "Unit"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 258,
+  "level": "Hard",
+  "cat": {
+   "zh": "屋頂",
+   "en": "Roof Styles"
+  },
+  "options": [
+   {
+    "zh": "鐵皮屋頂",
+    "en": "Tin Roof"
+   },
+   {
+    "zh": "瓦片屋頂",
+    "en": "Tile Roof"
+   },
+   {
+    "zh": "平屋頂",
+    "en": "Flat Roof"
+   },
+   {
+    "zh": "斜屋頂",
+    "en": "Gabled Roof"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 259,
+  "level": "Hard",
+  "cat": {
+   "zh": "圍欄",
+   "en": "Boundaries"
+  },
+  "options": [
+   {
+    "zh": "木柵欄",
+    "en": "Wood Fence"
+   },
+   {
+    "zh": "鐵絲網",
+    "en": "Wire Fence"
+   },
+   {
+    "zh": "磚牆",
+    "en": "Brick Wall"
+   },
+   {
+    "zh": "樹籬",
+    "en": "Hedge"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 260,
+  "level": "Hard",
+  "cat": {
+   "zh": "門的型別",
+   "en": "Door Types"
+  },
+  "options": [
+   {
+    "zh": "拉門",
+    "en": "Sliding Door"
+   },
+   {
+    "zh": "紗門",
+    "en": "Screen Door"
+   },
+   {
+    "zh": "鐵捲門",
+    "en": "Roller Door"
+   },
+   {
+    "zh": "旋轉門",
+    "en": "Revolving Door"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 261,
+  "level": "Hard",
+  "cat": {
+   "zh": "窗戶",
+   "en": "Windows"
+  },
+  "options": [
+   {
+    "zh": "落地窗",
+    "en": "Floor-to-Ceiling Window"
+   },
+   {
+    "zh": "百葉窗",
+    "en": "Blinds"
+   },
+   {
+    "zh": "天窗",
+    "en": "Skylight"
+   },
+   {
+    "zh": "凸窗",
+    "en": "Bay Window"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 262,
+  "level": "Hard",
+  "cat": {
+   "zh": "梯子",
+   "en": "Ladder Types"
+  },
+  "options": [
+   {
+    "zh": "直梯",
+    "en": "Straight Ladder"
+   },
+   {
+    "zh": "旋轉樓梯",
+    "en": "Spiral Staircase"
+   },
+   {
+    "zh": "折疊梯",
+    "en": "Folding Ladder"
+   },
+   {
+    "zh": "手扶梯",
+    "en": "Escalator"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 263,
+  "level": "Hard",
+  "cat": {
+   "zh": "椅子",
+   "en": "Chair Types"
+  },
+  "options": [
+   {
+    "zh": "餐椅",
+    "en": "Dining Chair"
+   },
+   {
+    "zh": "辦公椅",
+    "en": "Office Chair"
+   },
+   {
+    "zh": "躺椅",
+    "en": "Lounge Chair"
+   },
+   {
+    "zh": "折疊椅",
+    "en": "Folding Chair"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 264,
+  "level": "Hard",
+  "cat": {
+   "zh": "桌子",
+   "en": "Table Types"
+  },
+  "options": [
+   {
+    "zh": "圓桌",
+    "en": "Round Table"
+   },
+   {
+    "zh": "方桌",
+    "en": "Square Table"
+   },
+   {
+    "zh": "長桌",
+    "en": "Long Table"
+   },
+   {
+    "zh": "折疊桌",
+    "en": "Folding Table"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 265,
+  "level": "Hard",
+  "cat": {
+   "zh": "杯子細分",
+   "en": "Cup Types"
+  },
+  "options": [
+   {
+    "zh": "咖啡杯",
+    "en": "Coffee Cup"
+   },
+   {
+    "zh": "茶杯",
+    "en": "Teacup"
+   },
+   {
+    "zh": "酒杯",
+    "en": "Wine Glass"
+   },
+   {
+    "zh": "水杯",
+    "en": "Water Glass"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 266,
+  "level": "Hard",
+  "cat": {
+   "zh": "碗",
+   "en": "Bowl Types"
+  },
+  "options": [
+   {
+    "zh": "湯碗",
+    "en": "Soup Bowl"
+   },
+   {
+    "zh": "飯碗",
+    "en": "Rice Bowl"
+   },
+   {
+    "zh": "沙拉碗",
+    "en": "Salad Bowl"
+   },
+   {
+    "zh": "穀片碗",
+    "en": "Cereal Bowl"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 267,
+  "level": "Hard",
+  "cat": {
+   "zh": "盤子",
+   "en": "Plate Types"
+  },
+  "options": [
+   {
+    "zh": "平盤",
+    "en": "Flat Plate"
+   },
+   {
+    "zh": "深盤",
+    "en": "Deep Plate"
+   },
+   {
+    "zh": "托盤",
+    "en": "Serving Tray"
+   },
+   {
+    "zh": "點心盤",
+    "en": "Dessert Plate"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 268,
+  "level": "Hard",
+  "cat": {
+   "zh": "鍋",
+   "en": "Pot Types"
+  },
+  "options": [
+   {
+    "zh": "炒鍋",
+    "en": "Wok"
+   },
+   {
+    "zh": "湯鍋",
+    "en": "Stock Pot"
+   },
+   {
+    "zh": "平底鍋",
+    "en": "Frying Pan"
+   },
+   {
+    "zh": "蒸鍋",
+    "en": "Steamer"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 269,
+  "level": "Hard",
+  "cat": {
+   "zh": "刀",
+   "en": "Knife Types"
+  },
+  "options": [
+   {
+    "zh": "菜刀",
+    "en": "Cleaver"
+   },
+   {
+    "zh": "水果刀",
+    "en": "Paring Knife"
+   },
+   {
+    "zh": "麵包刀",
+    "en": "Bread Knife"
+   },
+   {
+    "zh": "削皮刀",
+    "en": "Peeler"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 270,
+  "level": "Hard",
+  "cat": {
+   "zh": "勺",
+   "en": "Spoon Types"
+  },
+  "options": [
+   {
+    "zh": "湯勺",
+    "en": "Soup Ladle"
+   },
+   {
+    "zh": "茶勺",
+    "en": "Teaspoon"
+   },
+   {
+    "zh": "漏勺",
+    "en": "Slotted Spoon"
+   },
+   {
+    "zh": "量勺",
+    "en": "Measuring Spoon"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 271,
+  "level": "Hard",
+  "cat": {
+   "zh": "筆",
+   "en": "Pen Types"
+  },
+  "options": [
+   {
+    "zh": "原子筆",
+    "en": "Ballpoint"
+   },
+   {
+    "zh": "中性筆",
+    "en": "Gel Pen"
+   },
+   {
+    "zh": "鉛筆",
+    "en": "Pencil"
+   },
+   {
+    "zh": "鋼筆",
+    "en": "Fountain Pen"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 272,
+  "level": "Hard",
+  "cat": {
+   "zh": "本子",
+   "en": "Notebook Types"
+  },
+  "options": [
+   {
+    "zh": "筆記本",
+    "en": "Notebook"
+   },
+   {
+    "zh": "活頁本",
+    "en": "Ring Binder"
+   },
+   {
+    "zh": "素描本",
+    "en": "Sketchbook"
+   },
+   {
+    "zh": "便籤本",
+    "en": "Notepad"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 273,
+  "level": "Hard",
+  "cat": {
+   "zh": "膠帶",
+   "en": "Tape Types"
+  },
+  "options": [
+   {
+    "zh": "透明膠帶",
+    "en": "Clear Tape"
+   },
+   {
+    "zh": "紙膠帶",
+    "en": "Masking Tape"
+   },
+   {
+    "zh": "雙面膠",
+    "en": "Double-Sided Tape"
+   },
+   {
+    "zh": "封箱膠帶",
+    "en": "Packing Tape"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 274,
+  "level": "Hard",
+  "cat": {
+   "zh": "紙張",
+   "en": "Paper Types"
+  },
+  "options": [
+   {
+    "zh": "A4紙",
+    "en": "A4 Paper"
+   },
+   {
+    "zh": "彩紙",
+    "en": "Coloured Paper"
+   },
+   {
+    "zh": "卡紙",
+    "en": "Card Stock"
+   },
+   {
+    "zh": "宣紙",
+    "en": "Rice Paper"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 275,
+  "level": "Hard",
+  "cat": {
+   "zh": "包款",
+   "en": "Bag Styles"
+  },
+  "options": [
+   {
+    "zh": "手提包",
+    "en": "Handbag"
+   },
+   {
+    "zh": "斜背包",
+    "en": "Crossbody Bag"
+   },
+   {
+    "zh": "後背包",
+    "en": "Backpack"
+   },
+   {
+    "zh": "腰包",
+    "en": "Bum Bag"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 276,
+  "level": "Hard",
+  "cat": {
+   "zh": "錢包",
+   "en": "Wallet Types"
+  },
+  "options": [
+   {
+    "zh": "長錢包",
+    "en": "Long Wallet"
+   },
+   {
+    "zh": "短錢包",
+    "en": "Small Wallet"
+   },
+   {
+    "zh": "卡包",
+    "en": "Card Holder"
+   },
+   {
+    "zh": "零錢包",
+    "en": "Coin Purse"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 277,
+  "level": "Hard",
+  "cat": {
+   "zh": "鞋細分",
+   "en": "Shoe Styles"
+  },
+  "options": [
+   {
+    "zh": "帆布鞋",
+    "en": "Canvas Shoes"
+   },
+   {
+    "zh": "滑板鞋",
+    "en": "Skate Shoes"
+   },
+   {
+    "zh": "慢跑鞋",
+    "en": "Running Shoes"
+   },
+   {
+    "zh": "皮鞋",
+    "en": "Leather Shoes"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 278,
+  "level": "Hard",
+  "cat": {
+   "zh": "帽型細分",
+   "en": "Hat Types"
+  },
+  "options": [
+   {
+    "zh": "棒球帽",
+    "en": "Baseball Cap"
+   },
+   {
+    "zh": "漁夫帽",
+    "en": "Bucket Hat"
+   },
+   {
+    "zh": "貝雷帽",
+    "en": "Beret"
+   },
+   {
+    "zh": "紳士帽",
+    "en": "Fedora"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 279,
+  "level": "Hard",
+  "cat": {
+   "zh": "鏡框",
+   "en": "Frame Shapes"
+  },
+  "options": [
+   {
+    "zh": "圓框眼鏡",
+    "en": "Round Frames"
+   },
+   {
+    "zh": "方框眼鏡",
+    "en": "Square Frames"
+   },
+   {
+    "zh": "貓眼眼鏡",
+    "en": "Cat-Eye Frames"
+   },
+   {
+    "zh": "飛行員墨鏡",
+    "en": "Aviators"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 280,
+  "level": "Hard",
+  "cat": {
+   "zh": "表細分",
+   "en": "Watch Types"
+  },
+  "options": [
+   {
+    "zh": "石英錶",
+    "en": "Quartz Watch"
+   },
+   {
+    "zh": "機械錶",
+    "en": "Mechanical Watch"
+   },
+   {
+    "zh": "智慧手錶",
+    "en": "Smartwatch"
+   },
+   {
+    "zh": "運動錶",
+    "en": "Sports Watch"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 281,
+  "level": "Hard",
+  "cat": {
+   "zh": "手機形態",
+   "en": "Phone Shapes"
+  },
+  "options": [
+   {
+    "zh": "直立式手機",
+    "en": "Slab Phone"
+   },
+   {
+    "zh": "折疊螢幕手機",
+    "en": "Foldable Phone"
+   },
+   {
+    "zh": "摺疊式手機",
+    "en": "Flip Phone"
+   },
+   {
+    "zh": "滑蓋手機",
+    "en": "Slider Phone"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 282,
+  "level": "Hard",
+  "cat": {
+   "zh": "電腦型別",
+   "en": "Computer Types"
+  },
+  "options": [
+   {
+    "zh": "桌上型電腦",
+    "en": "Desktop"
+   },
+   {
+    "zh": "筆記本",
+    "en": "Laptop"
+   },
+   {
+    "zh": "一體成型電腦",
+    "en": "All-in-One"
+   },
+   {
+    "zh": "平板電腦",
+    "en": "Tablet"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 283,
+  "level": "Hard",
+  "cat": {
+   "zh": "耳機",
+   "en": "Headphone Types"
+  },
+  "options": [
+   {
+    "zh": "頭戴式耳機",
+    "en": "Over-Ear"
+   },
+   {
+    "zh": "入耳式耳機",
+    "en": "In-Ear"
+   },
+   {
+    "zh": "骨傳導耳機",
+    "en": "Bone Conduction"
+   },
+   {
+    "zh": "耳掛式耳機",
+    "en": "Ear-Hook"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 284,
+  "level": "Hard",
+  "cat": {
+   "zh": "車型",
+   "en": "Car Types"
+  },
+  "options": [
+   {
+    "zh": "轎車",
+    "en": "Sedan"
+   },
+   {
+    "zh": "掀背車",
+    "en": "Hatchback"
+   },
+   {
+    "zh": "SUV",
+    "en": "SUV"
+   },
+   {
+    "zh": "皮卡車",
+    "en": "Ute"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 285,
+  "level": "Hard",
+  "cat": {
+   "zh": "皮卡",
+   "en": "Ute Styles"
+  },
+  "options": [
+   {
+    "zh": "單排皮卡",
+    "en": "Single-Cab Ute"
+   },
+   {
+    "zh": "雙排皮卡",
+    "en": "Dual-Cab Ute"
+   },
+   {
+    "zh": "廂型貨車",
+    "en": "Panel Van"
+   },
+   {
+    "zh": "越野車",
+    "en": "4WD"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 286,
+  "level": "Hard",
+  "cat": {
+   "zh": "卡車",
+   "en": "Truck Types"
+  },
+  "options": [
+   {
+    "zh": "平板貨車",
+    "en": "Flatbed"
+   },
+   {
+    "zh": "廂型貨車",
+    "en": "Box Truck"
+   },
+   {
+    "zh": "砂石車",
+    "en": "Tipper"
+   },
+   {
+    "zh": "油罐車",
+    "en": "Tanker"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 287,
+  "level": "Hard",
+  "cat": {
+   "zh": "腳踏車",
+   "en": "Bike Types"
+  },
+  "options": [
+   {
+    "zh": "登山車",
+    "en": "Mountain Bike"
+   },
+   {
+    "zh": "公路車",
+    "en": "Road Bike"
+   },
+   {
+    "zh": "折疊車",
+    "en": "Folding Bike"
+   },
+   {
+    "zh": "淑女車",
+    "en": "City Bike"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 288,
+  "level": "Hard",
+  "cat": {
+   "zh": "船",
+   "en": "Boat Types"
+  },
+  "options": [
+   {
+    "zh": "帆船",
+    "en": "Sailboat"
+   },
+   {
+    "zh": "遊艇",
+    "en": "Yacht"
+   },
+   {
+    "zh": "漁船",
+    "en": "Fishing Boat"
+   },
+   {
+    "zh": "獨木舟",
+    "en": "Kayak"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 289,
+  "level": "Hard",
+  "cat": {
+   "zh": "救生裝備",
+   "en": "Rescue Gear"
+  },
+  "options": [
+   {
+    "zh": "救生圈",
+    "en": "Life Ring"
+   },
+   {
+    "zh": "救生衣",
+    "en": "Life Vest"
+   },
+   {
+    "zh": "浮板",
+    "en": "Kickboard"
+   },
+   {
+    "zh": "哨子",
+    "en": "Whistle"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 290,
+  "level": "Hard",
+  "cat": {
+   "zh": "澳洲動物剪影",
+   "en": "Aussie Silhouettes"
+  },
+  "options": [
+   {
+    "zh": "袋鼠剪影",
+    "en": "Kangaroo Silhouette"
+   },
+   {
+    "zh": "無尾熊剪影",
+    "en": "Koala Silhouette"
+   },
+   {
+    "zh": "袋熊剪影",
+    "en": "Wombat Silhouette"
+   },
+   {
+    "zh": "鴯鶓剪影",
+    "en": "Emu Silhouette"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 291,
+  "level": "Hard",
+  "cat": {
+   "zh": "澳洲球場用球",
+   "en": "Match Balls"
+  },
+  "options": [
+   {
+    "zh": "板球",
+    "en": "Cricket Ball"
+   },
+   {
+    "zh": "澳式足球",
+    "en": "AFL Ball"
+   },
+   {
+    "zh": "橄欖球",
+    "en": "Rugby Ball"
+   },
+   {
+    "zh": "足球",
+    "en": "Soccer Ball"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 292,
+  "level": "Hard",
+  "cat": {
+   "zh": "澳洲快餐",
+   "en": "Takeaway Bites"
+  },
+  "options": [
+   {
+    "zh": "肉派",
+    "en": "Meat Pie"
+   },
+   {
+    "zh": "香腸捲",
+    "en": "Sausage Roll"
+   },
+   {
+    "zh": "奇科捲",
+    "en": "Chiko Roll"
+   },
+   {
+    "zh": "炸魚薯條",
+    "en": "Fish and Chips"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 293,
+  "level": "Hard",
+  "cat": {
+   "zh": "澳洲咖啡點單",
+   "en": "Cafe Orders"
+  },
+  "options": [
+   {
+    "zh": "澳白咖啡",
+    "en": "Flat White"
+   },
+   {
+    "zh": "長黑咖啡",
+    "en": "Long Black"
+   },
+   {
+    "zh": "冰咖啡",
+    "en": "Iced Coffee"
+   },
+   {
+    "zh": "熱巧克力",
+    "en": "Hot Chocolate"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 294,
+  "level": "Hard",
+  "cat": {
+   "zh": "澳洲早餐",
+   "en": "Brekkie Options"
+  },
+  "options": [
+   {
+    "zh": "維吉麥吐司",
+    "en": "Vegemite Toast"
+   },
+   {
+    "zh": "酪梨吐司",
+    "en": "Avocado Toast"
+   },
+   {
+    "zh": "煎蛋培根",
+    "en": "Eggs and Bacon"
+   },
+   {
+    "zh": "穀片優格",
+    "en": "Muesli and Yoghurt"
+   }
+  ],
+  "region": "澳洲"
+ },
+ {
+  "no": 295,
+  "level": "Hard",
+  "cat": {
+   "zh": "中式街頭餅",
+   "en": "Street Griddle Cakes"
+  },
+  "options": [
+   {
+    "zh": "煎餅果子",
+    "en": "Jianbing"
+   },
+   {
+    "zh": "手抓餅",
+    "en": "Hand-Torn Pancake"
+   },
+   {
+    "zh": "雞蛋灌餅",
+    "en": "Egg-Stuffed Pancake"
+   },
+   {
+    "zh": "蔥油餅",
+    "en": "Scallion Pancake"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 296,
+  "level": "Hard",
+  "cat": {
+   "zh": "街頭串燒",
+   "en": "Street Skewers"
+  },
+  "options": [
+   {
+    "zh": "烤肉串",
+    "en": "BBQ Skewers"
+   },
+   {
+    "zh": "關東煮",
+    "en": "Oden"
+   },
+   {
+    "zh": "缽缽雞",
+    "en": "Bobo Chicken"
+   },
+   {
+    "zh": "滷味",
+    "en": "Braised Snacks"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 297,
+  "level": "Hard",
+  "cat": {
+   "zh": "火鍋料",
+   "en": "Hot Pot Add-Ins"
+  },
+  "options": [
+   {
+    "zh": "毛肚",
+    "en": "Beef Tripe"
+   },
+   {
+    "zh": "鴨血",
+    "en": "Duck Blood"
+   },
+   {
+    "zh": "豆皮",
+    "en": "Tofu Skin"
+   },
+   {
+    "zh": "寬粉",
+    "en": "Wide Sweet Potato Noodles"
+   }
+  ],
+  "region": "中國"
+ },
+ {
+  "no": 298,
+  "level": "Hard",
+  "cat": {
+   "zh": "冰涼甜點",
+   "en": "Chilled Sweets"
+  },
+  "options": [
+   {
+    "zh": "布丁",
+    "en": "Pudding"
+   },
+   {
+    "zh": "慕斯",
+    "en": "Mousse"
+   },
+   {
+    "zh": "果凍",
+    "en": "Jelly"
+   },
+   {
+    "zh": "奶酪",
+    "en": "Milk Pudding"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 299,
+  "level": "Hard",
+  "cat": {
+   "zh": "夾餡麵包",
+   "en": "Filled Bites"
+  },
+  "options": [
+   {
+    "zh": "漢堡",
+    "en": "Burger"
+   },
+   {
+    "zh": "三明治",
+    "en": "Sandwich"
+   },
+   {
+    "zh": "熱狗",
+    "en": "Hot Dog"
+   },
+   {
+    "zh": "貝果三明治",
+    "en": "Bagel Sandwich"
+   }
+  ],
+  "region": "通用"
+ },
+ {
+  "no": 300,
+  "level": "Hard",
+  "cat": {
+   "zh": "觀景塔",
+   "en": "Observation Towers"
+  },
+  "options": [
+   {
+    "zh": "雪梨塔",
+    "en": "Sydney Tower"
+   },
+   {
+    "zh": "尤里卡觀景台",
+    "en": "Eureka Skydeck"
+   },
+   {
+    "zh": "天空塔",
+    "en": "Sky Tower"
+   },
+   {
+    "zh": "東京塔",
+    "en": "Tokyo Tower"
+   }
+  ],
+  "region": "世界"
+ }
+]

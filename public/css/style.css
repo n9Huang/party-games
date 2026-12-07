@@ -86,6 +86,14 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+
+  /* 我畫你猜：畫紙與 5 支筆（深色模式也一樣，畫紙永遠是白的） */
+  --draw-paper: #ffffff;
+  --draw-c1: #2c1a1d;
+  --draw-c2: #c0453f;
+  --draw-c3: #3b6fe0;
+  --draw-c4: #3fae5c;
+  --draw-c5: #e3b95c;
 }
 
 [data-theme="dark"] {
