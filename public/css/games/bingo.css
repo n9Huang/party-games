@@ -315,6 +315,10 @@
 .bg-wseg { position: absolute; inset: 0; transform: rotate(var(--a)); display: flex; flex-direction: column; align-items: center; padding-top: 9%; gap: .2em; color: var(--on-color); pointer-events: none; }
 .bg-wseg i { font-style: normal; font-size: clamp(1.6rem, 4.5vh, 2.8rem); line-height: 1; }
 .bg-wseg b { font-size: clamp(.9rem, 2.2vh, 1.3rem); font-weight: 900; text-shadow: 0 2px 0 var(--ink); }
+/* 12-10：輪盤 6 格，字縮小靠外圈，避免在中心疊在一起 */
+.bg-wheel.many .bg-wseg { padding-top: 4%; gap: .1em; }
+.bg-wheel.many .bg-wseg i { font-size: clamp(1.2rem, 3.4vh, 2.2rem); }
+.bg-wheel.many .bg-wseg b { font-size: clamp(.7rem, 1.7vh, 1.05rem); max-width: 30%; line-height: 1.1; text-align: center; }
 .bg-ev-res { text-align: center; }
 .bg-ev-res b { font-size: clamp(1.8rem, 4.6vh, 3rem); font-weight: 900; }
 .bg-ev-res .muted { font-size: clamp(1rem, 2.4vh, 1.5rem); font-weight: 800; }
@@ -431,19 +435,31 @@
   75% { transform: translate(calc(var(--dx) * -.15), calc(var(--dy) * -.15)) rotate(calc(var(--r) * -.1)); }
   100% { transform: none; }
 }
-/* 牌堆重洗：兩疊交錯洗兩次 */
-.bg-evfx.deck span {
-  position: absolute; left: 32%; top: 22%; width: 36%; height: 52%; border-radius: var(--r-md);
-  background: repeating-linear-gradient(45deg, var(--secondary) 0 10px, var(--secondary-2) 10px 20px);
+/* 天降外卡／炸彈（12-10）：盤面不飛，幾格依序亮星星或爆炸 */
+.bg-evfx.grid.wildRain span, .bg-evfx.grid.bomb span { animation: none; }
+.bg-evfx.grid.wildRain span.hit { background: var(--accent); animation: starDrop .6s cubic-bezier(.3, 1.6, .5, 1) var(--d) both; }
+.bg-evfx.grid.bomb span.hit { background: var(--warn); animation: boom .9s ease-out var(--d) both; }
+@keyframes starDrop { 0% { transform: translateY(-160%) scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes boom { 0% { transform: scale(1); } 30% { transform: scale(1.5) rotate(-10deg); } 60% { transform: scale(.85) rotate(6deg); } 100% { transform: none; } }
+/* 雙號連發（12-10）：兩顆號碼球一前一後彈出 */
+.bg-evfx.balls { display: flex; align-items: center; justify-content: center; gap: 8%; }
+.bg-evfx.balls span {
+  width: 38%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--surface); border: 5px solid var(--ink); box-shadow: var(--pop-2);
+  font-size: clamp(2rem, 7vh, 4.4rem); font-weight: 900; color: var(--text);
+  animation: ballBounce .8s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i) * 350ms) both;
+}
+.bg-evfx.balls span:nth-child(2) { background: var(--accent); color: var(--accent-ink); }
+@keyframes ballBounce { 0% { transform: translateY(80%) scale(.3); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* 全員發牌（12-10）：牌從中間往四面八方發出去 */
+.bg-evfx.deal b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(2.4rem, 8vh, 4.6rem); z-index: 2; }
+.bg-evfx.deal span {
+  position: absolute; left: 42%; top: 38%; width: 16%; height: 24%; border-radius: var(--r-sm);
+  background: repeating-linear-gradient(45deg, var(--secondary) 0 8px, var(--secondary-2) 8px 16px);
   border: 3px solid var(--ink); box-shadow: var(--pop-1);
-  transform: translateY(calc(var(--i) * -3px));
-  animation: riffle 1.2s ease-in-out calc(var(--i) * 40ms) 2 both;
+  animation: dealOut 1.1s ease-out calc(var(--i) * 90ms) both;
 }
-@keyframes riffle {
-  0%, 100% { transform: translateY(calc(var(--i) * -3px)); }
-  30% { transform: translateX(calc(var(--side) * 62%)) rotate(calc(var(--side) * 14deg)); }
-  55% { transform: translateX(calc(var(--side) * 62%)) translateY(-10%) rotate(calc(var(--side) * -6deg)); }
-}
+@keyframes dealOut { 0% { transform: rotate(var(--a)) translateY(0) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: rotate(var(--a)) translateY(-150%) rotate(20deg); opacity: 1; } }
 /* 交換手牌：玩家圍一圈，牌傳給下一位 */
 .bg-evfx.ring { border-radius: 50%; background: var(--surface); border: 4px solid var(--ink); box-shadow: var(--pop-2); }
 .bg-evfx.ring .avatar { position: absolute; transform: translate(-50%, -50%); width: 2em; height: 2em; font-size: clamp(1rem, 3vh, 1.8rem); box-shadow: var(--pop-1); z-index: 1; }

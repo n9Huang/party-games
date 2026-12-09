@@ -137,14 +137,46 @@ function eventSwapHands(state) {
 function eventShuffleAll(state) {
   for (const p of state.players) if (!p.done) B.shuffleBoard(p.board, state.rng);
 }
-function eventReshuffleDeck(state) {
-  state.deck.reshuffle();
+// 12-10：「牌堆重洗」看不出效果，刪掉；換成下面 4 個
+// 雙號連發：事件後補叫 2 個號碼（呼叫端看回傳的 refill）
+function eventDoubleCall() {
+  return { refill: 2 };
+}
+// 全員發牌：沒手牌的人各發 1 張主動／防禦牌（同開局發牌，不發大富豪、全場事件）；牌堆沒有就發到沒有為止
+function eventDealAll(state) {
+  for (const p of B.shuffle(state.players.filter((x) => !x.done && !x.hand), state.rng)) {
+    const c = state.deck.dealStartCard();
+    if (!c) break;
+    p.hand = c.kind;
+  }
+}
+// 天降外卡：每個人隨機一格沒蓋章的格子蓋外卡章（可能直接連線，要自己按賓果）
+function eventWildRain(state) {
+  for (const p of state.players) {
+    if (p.done) continue;
+    const cells = B.unstampedCells(p.board);
+    if (cells.length) placeWild(state, p.id, cells[Math.floor(state.rng() * cells.length)]);
+  }
+}
+// 炸彈：每個人隨機炸掉 1 個已蓋章的格子（中心格、外卡章不算），號碼換成還沒叫過的新號碼（同偷取）
+function eventBomb(state) {
+  for (const p of state.players) {
+    if (p.done) continue;
+    const cells = [];
+    p.board.forEach((c, i) => { if (i !== B.FREE && c.stamped && !c.wild) cells.push(i); });
+    const pool = replacementNumbers(state, p.board);
+    if (!cells.length || !pool.length) continue;
+    const idx = cells[Math.floor(state.rng() * cells.length)];
+    p.board[idx] = { n: pool[Math.floor(state.rng() * pool.length)], stamped: false, wild: false };
+  }
 }
 // 輪盤上的事件（M4-2）；順序＝輪盤上的位置
-const EVENTS = ["swapHands", "shuffleAll", "reshuffleDeck"];
-const EVENT_FN = { swapHands: eventSwapHands, shuffleAll: eventShuffleAll, reshuffleDeck: eventReshuffleDeck };
+const EVENTS = ["swapHands", "shuffleAll", "doubleCall", "dealAll", "wildRain", "bomb"];
+const EVENT_FN = { swapHands: eventSwapHands, shuffleAll: eventShuffleAll, doubleCall: eventDoubleCall, dealAll: eventDealAll, wildRain: eventWildRain, bomb: eventBomb };
+// 回傳 { refill }：事件後要補叫幾個號碼（預設 1）
 function applyEvent(state, key) {
-  EVENT_FN[key](state);
+  const r = EVENT_FN[key](state) || {};
+  return { refill: r.refill || 1 };
 }
 
 // 玩家蓋章（叫到的號碼）。回傳 true＝蓋到；false＝按錯（還沒叫到，前端鎖 3 秒）
@@ -168,5 +200,5 @@ function listeningCount(state) {
 
 module.exports = {
   createState, player, bump, awards, AWARDS, countListening, callNumber, replacementNumbers, canSteal, stealCell, placeWild, resetBoard,
-  eventSwapHands, eventShuffleAll, eventReshuffleDeck, EVENTS, applyEvent, stampCell, bingoReady, listeningCount,
+  eventSwapHands, eventShuffleAll, eventDoubleCall, eventDealAll, eventWildRain, eventBomb, EVENTS, applyEvent, stampCell, bingoReady, listeningCount,
 };

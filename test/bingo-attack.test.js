@@ -154,7 +154,7 @@ test("偷取逾時：系統隨機挑格、隨機放章", (t) => {
   tick(15000);
   assert.equal(g.attack.step, "place");
   assert.equal(foe.board.filter((c, i) => c.n !== foeNums[i]).length, 1, "被偷走 1 格（號碼換掉）");
-  tick(10000);
+  tick(17000);
   assert.equal(g.attack.step, "result");
   assert.equal(me.board.filter((c) => c.stamped).length, myStamps + 1);
 });
@@ -264,6 +264,8 @@ test("防禦牌換三選一（M3-6）：牌用掉、選號叫號、回合結束�
   assert.equal(g.playerView(me.id).canUse, true);
   g.onPlayerAction(me.id, "use", {});
   assert.equal(me.hand, null);
+  assert.equal(g.step, "used"); // 12-10：先停 1.5 秒
+  tick(1500);
   assert.equal(g.step, "choose");
   assert.equal(g.playerView(me.id).pending.type, "pick3");
   const sv = g.screenView();

@@ -14,7 +14,10 @@
   const EV = {
     swapHands: () => ({ ic: "🔄", name: t("bingo.ev.swapHands.name"), desc: t("bingo.ev.swapHands.desc") }),
     shuffleAll: () => ({ ic: "🌀", name: t("bingo.ev.shuffleAll.name"), desc: t("bingo.ev.shuffleAll.desc") }),
-    reshuffleDeck: () => ({ ic: "🃏", name: t("bingo.ev.reshuffleDeck.name"), desc: t("bingo.ev.reshuffleDeck.desc") }),
+    doubleCall: () => ({ ic: "⏩", name: t("bingo.ev.doubleCall.name"), desc: t("bingo.ev.doubleCall.desc") }),
+    dealAll: () => ({ ic: "🎁", name: t("bingo.ev.dealAll.name"), desc: t("bingo.ev.dealAll.desc") }),
+    wildRain: () => ({ ic: "⭐", name: t("bingo.ev.wildRain.name"), desc: t("bingo.ev.wildRain.desc") }),
+    bomb: () => ({ ic: "💣", name: t("bingo.ev.bomb.name"), desc: t("bingo.ev.bomb.desc") }),
   };
   const evInfo = (k) => (EV[k] ? EV[k]() : { ic: "🎡", name: k, desc: "" });
   const WHEEL_COLORS = ["var(--opt-a)", "var(--opt-b)", "var(--opt-c)", "var(--opt-d)"];
@@ -223,10 +226,27 @@
       }
       return `<div class="bg-evfx grid">${h}</div>`;
     }
-    if (k === "reshuffleDeck") {
+    if (k === "wildRain" || k === "bomb") {
+      // 天降外卡：幾格亮起星星；炸彈：幾格的章被炸掉
+      const hit = new Set();
+      while (hit.size < 5) { const i = rnd(0, 24); if (i !== 12) hit.add(i); }
       let h = "";
-      for (let i = 0; i < 10; i++) h += `<span style="--side:${i % 2 ? 1 : -1};--i:${i}"></span>`;
-      return `<div class="bg-evfx deck">${h}</div>`;
+      for (let i = 0; i < 25; i++) {
+        const on = hit.has(i);
+        const cls = i === 12 ? "f" : on ? "hit" : k === "bomb" && Math.random() < 0.35 ? "s" : "";
+        h += `<span class="${cls}" style="--d:${rnd(0, 600)}ms">${i === 12 ? "★" : on ? (k === "bomb" ? "💥" : "⭐") : ""}</span>`;
+      }
+      return `<div class="bg-evfx grid ${k}">${h}</div>`;
+    }
+    if (k === "doubleCall") {
+      // 雙號連發：兩顆號碼球一前一後彈出來
+      return `<div class="bg-evfx balls"><span style="--i:0">?</span><span style="--i:1">?</span></div>`;
+    }
+    if (k === "dealAll") {
+      // 全員發牌：牌從中間往四面八方發出去
+      let h = "";
+      for (let i = 0; i < 8; i++) h += `<span style="--a:${i * 45}deg;--i:${i}"></span>`;
+      return `<div class="bg-evfx deal">${h}<b>🎁</b></div>`;
     }
     // 交換手牌：玩家圍一圈，牌傳給下一位
     const ps = (g.order || []).map((id) => who(ctx, id)).filter((p) => !p.left).slice(0, 12);
@@ -261,7 +281,7 @@
     return `<div class="bg-event ${ev.done ? "done" : ""}">
       <div class="bg-fn-note pop">${t("bingo.scr.eventSpin", { name: esc(pName(ev.by)) })}</div>
       <div class="bg-wheel-box"><span class="bg-wheel-ptr">▼</span>
-        ${ev.done ? evFxHtml(g, ctx) : `<div class="bg-wheel spin" style="--to:${to}deg;background:conic-gradient(${bg})">${segs}</div>`}</div>
+        ${ev.done ? evFxHtml(g, ctx) : `<div class="bg-wheel spin ${list.length > 4 ? "many" : ""}" style="--to:${to}deg;background:conic-gradient(${bg})">${segs}</div>`}</div>
       ${ev.done
         ? `<div class="bg-ev-res pop"><b>${e.ic} ${esc(e.name)}</b><div class="muted">${esc(e.desc)}</div></div>`
         : `<div class="muted lb bg-dots">${t("bingo.ev.spinning")}</div>`}
@@ -297,6 +317,14 @@
     if (g.step === "action" && cur) {
       return `<div class="bg-turn-who"><span class="avatar big">${esc(cur.avatar)}</span><div class="nm">${esc(pName(cur))}</div>
         <div class="muted lb bg-dots">${t("bingo.actionPhase")}<i>.</i><i>.</i><i>.</i></div></div>`;
+    }
+    if (g.step === "stow" && cur) { // 12-10：選好了，停一下再補抽（不公開留了還是丟了）
+      return `<div class="bg-turn-who"><span class="avatar big">${esc(cur.avatar)}</span><div class="nm">${esc(pName(cur))}</div>
+        <div class="bg-fn-note pop">${t("bingo.scr.stow")}</div></div>`;
+    }
+    if (g.step === "used" && g.used && g.used.trade) { // 12-10：丟牌換三選一，停一下再出三個號碼
+      return `<div class="bg-turn-who"><div class="bg-used-ic pop">${art(g.used, true)}</div>
+        <div class="bg-by"><span class="avatar">${esc(g.used.by.avatar)}</span>${t("bingo.scr.trade", { card: `${g.used.icon} ${esc(cName(g.used))}` })}</div></div>`;
     }
     if (g.step === "used" && g.used) {
       return `<div class="bg-turn-who"><div class="bg-used-ic pop">${art(g.used, true)}</div>
@@ -487,7 +515,7 @@
       spoken = k;
       const ns = g.lastCalls && g.lastCalls.length ? g.lastCalls : [g.lastCall.n];
       say(t("bingo.say.call", { n: ns.join(t("bingo.say.sep")) }));
-    } else if (g.phase === "turn" && g.step === "used" && g.used) {
+    } else if (g.phase === "turn" && g.step === "used" && g.used && !g.used.trade) {
       const k = "used:" + g.round + ":" + g.used.kind + ":" + g.used.by.id;
       if (spoken === k) return;
       spoken = k;
@@ -517,7 +545,7 @@
     if (g.phase === "deal") return t("bingo.host.startNow");
     if (g.phase === "turn" && g.step === "draw") return t("bingo.host.skip");
     if (g.phase === "turn" && g.step === "choose") return t("bingo.host.default");
-    if (g.phase === "turn" && (g.step === "reveal" || g.step === "event")) return t("bingo.host.continue");
+    if (g.phase === "turn" && (g.step === "reveal" || g.step === "event" || g.step === "stow")) return t("bingo.host.continue");
     if (g.phase === "turn" && (g.step === "forfeit" || g.step === "action" || g.step === "used" || g.step === "attack")) return t("bingo.host.next");
     return null;
   }

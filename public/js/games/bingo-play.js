@@ -37,7 +37,10 @@
   const EV = {
     swapHands: () => ({ ic: "🔄", name: t("bingo.ev.swapHands.name"), desc: t("bingo.ev.swapHands.desc") }),
     shuffleAll: () => ({ ic: "🌀", name: t("bingo.ev.shuffleAll.name"), desc: t("bingo.ev.shuffleAll.desc") }),
-    reshuffleDeck: () => ({ ic: "🃏", name: t("bingo.ev.reshuffleDeck.name"), desc: t("bingo.ev.reshuffleDeck.desc") }),
+    doubleCall: () => ({ ic: "⏩", name: t("bingo.ev.doubleCall.name"), desc: t("bingo.ev.doubleCall.desc") }),
+    dealAll: () => ({ ic: "🎁", name: t("bingo.ev.dealAll.name"), desc: t("bingo.ev.dealAll.desc") }),
+    wildRain: () => ({ ic: "⭐", name: t("bingo.ev.wildRain.name"), desc: t("bingo.ev.wildRain.desc") }),
+    bomb: () => ({ ic: "💣", name: t("bingo.ev.bomb.name"), desc: t("bingo.ev.bomb.desc") }),
   };
   const evInfo = (k) => (EV[k] ? EV[k]() : { ic: "🎡", name: k, desc: "" });
   const MEDAL = ["🥇", "🥈", "🥉"];
@@ -329,6 +332,10 @@
         <button class="btn small secondary" data-bg="endAction">${t("bingo.endTurn")}</button></div>`;
     }
     if (g.step === "action" && cur) return `<div class="bg-st">${whoHtml(cur)}<span class="muted">${t("bingo.acting")}</span></div>`;
+    if (g.step === "stow" && cur) return `<div class="bg-st">${me ? `<b>${t("bingo.stowMine")}</b>` : `${whoHtml(cur)}<span>${t("bingo.stowOther")}</span>`}</div>`;
+    if (g.step === "used" && g.used && g.used.trade) {
+      return `<div class="bg-st">${whoHtml(g.used.by)}<span>${t("bingo.otherTrade", { card: `${g.used.icon} ${esc(cName(g.used))}` })}</span></div>`;
+    }
     if (g.step === "used" && g.used) {
       return `<div class="bg-st">${whoHtml(g.used.by)}<span>${t("bingo.used")}</span>${cardChip(g.used)}</div>`;
     }

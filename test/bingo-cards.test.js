@@ -47,22 +47,22 @@ test("抽到數字：叫號 → 行動階段；沒有可用的牌只給 3–5 �
   assert.equal(g.playerView(g.turnPid).canUse, false);
 });
 
-test("行動階段：有可用的牌 15 秒；大螢幕看不到倒數（不洩漏誰有牌）", (t) => {
+test("行動階段：有可用的牌 17 秒；大螢幕看不到倒數（不洩漏誰有牌）", (t) => {
   const { g, tick, me } = setup(t);
   me.hand = "wild";
   drawWith(g, { type: "num" });
   toAction(g, tick);
-  assert.equal(g.timerDue - Date.now(), 15000);
+  assert.equal(g.timerDue - Date.now(), 17000);
   assert.equal(g.playerView(me.id).canUse, true);
   assert.equal(g.screenView().timerDue, null);
   assert.ok(!JSON.stringify(g.screenView()).includes('"hand"'));
-  tick(15000);
+  tick(17000);
   assert.notEqual(g.turnPid, me.id);
   assert.equal(me.hand, "wild"); // 沒用就留著
 });
 
-test("手上沒牌抽到功能牌：保留 → 進手牌＋補抽號碼", (t) => {
-  const { g, me } = setup(t);
+test("手上沒牌抽到功能牌：保留 → 進手牌＋停 1.5 秒＋補抽號碼", (t) => {
+  const { g, tick, me } = setup(t);
   me.hand = null;
   const called = g.s.called.size;
   drawWith(g, { type: "fn", kind: "callNum" });
@@ -74,27 +74,31 @@ test("手上沒牌抽到功能牌：保留 → 進手牌＋補抽號碼", (t) =>
   assert.ok(!JSON.stringify(g.screenView()).includes("callNum"));
   g.onPlayerAction(me.id, "choose", { keep: true });
   assert.equal(me.hand, "callNum");
+  assert.equal(g.step, "stow"); // 12-10：選完先停 1.5 秒
+  tick(1500);
   assert.equal(g.step, "reveal");
   assert.equal(g.s.called.size, called + 1);
 });
 
-test("保留／捨棄 10 秒逾時：保留（決定 #11）", (t) => {
+test("保留／捨棄 17 秒逾時：保留（決定 #11）", (t) => {
   const { g, tick, me } = setup(t);
   me.hand = null;
   drawWith(g, { type: "fn", kind: "wild" });
-  tick(9999);
+  tick(16999);
   assert.equal(g.step, "choose");
   tick(1);
   assert.equal(me.hand, "wild");
 });
 
 test("捨棄（規則 B）：牌進棄牌堆，照常補抽 1 個號碼，不會三選一", (t) => {
-  const { g, me } = setup(t);
+  const { g, tick, me } = setup(t);
   me.hand = null;
   const base = totalCards(g);
   const called = g.s.called.size;
   drawWith(g, { type: "fn", kind: "prophecy" });
   g.onPlayerAction(me.id, "choose", { keep: false });
+  assert.equal(g.step, "stow"); // 12-10：選完先停 1.5 秒
+  tick(1500);
   assert.equal(g.step, "reveal");
   assert.equal(g.s.deck.discard.at(-1).kind, "prophecy");
   assert.equal(g.s.called.size, called + 1);
@@ -116,11 +120,14 @@ test("行動階段丟牌換三選一（規則 B）：選的叫號、另外 2 個
   const base = totalCards(g);
   const v = g.playerView(me.id);
   assert.equal(v.canTrade, true);
-  assert.equal(g.timerDue - Date.now(), 15000); // 有牌就有 15 秒
+  assert.equal(g.timerDue - Date.now(), 17000); // 有牌就有 17 秒
   g.onPlayerAction(me.id, "trade", {});
   assert.equal(me.hand, null);
   assert.equal(g.s.deck.discard.at(-1).kind, "prophecy");
   assert.equal(g.screenView().used.kind, "prophecy");
+  assert.equal(g.step, "used"); // 12-10：丟牌後先停 1.5 秒
+  assert.equal(g.screenView().used.trade, true);
+  t.mock.timers.tick(1500);
   const p = g.playerView(me.id).pending;
   assert.equal(p.type, "pick3");
   assert.equal(p.nums.length, 3);
@@ -147,11 +154,12 @@ test("沒手牌不能三選一；別人的回合也不行", (t) => {
   assert.equal(other.hand, "wild");
 });
 
-test("三選一 8 秒逾時：隨機選一個", (t) => {
+test("三選一 17 秒逾時：隨機選一個", (t) => {
   const { g, tick, me } = toTrade(t, "double");
   g.onPlayerAction(me.id, "trade", {});
+  tick(1500);
   const nums = g.playerView(me.id).pending.nums;
-  tick(7999);
+  tick(16999);
   assert.equal(g.step, "choose");
   tick(1);
   assert.equal(g.step, "reveal");
@@ -186,6 +194,8 @@ test("手牌衝突：留新牌 → 舊牌進棄牌堆＋補抽；逾時留舊牌
   g.onPlayerAction(me.id, "choose", { keepNew: true });
   assert.equal(me.hand, "callNum");
   assert.equal(g.s.deck.discard.at(-1).kind, "wild");
+  assert.equal(g.step, "stow"); // 12-10：選完先停 1.5 秒
+  tick(1500);
   assert.equal(g.step, "reveal");
 
   // 下一位：逾時
@@ -194,11 +204,13 @@ test("手牌衝突：留新牌 → 舊牌進棄牌堆＋補抽；逾時留舊牌
   const me2 = g.s.players.find((p) => p.id === g.turnPid);
   me2.hand = "prophecy";
   drawWith(g, { type: "fn", kind: "double" });
-  tick(9999);
+  tick(16999);
   assert.equal(g.step, "choose");
   tick(1);
   assert.equal(me2.hand, "prophecy");
   assert.equal(g.s.deck.discard.at(-1).kind, "double");
+  assert.equal(g.step, "stow"); // 12-10：選完先停 1.5 秒
+  tick(1500);
   assert.equal(g.step, "reveal");
   assert.equal(g.s.calls.at(-1).source, "draw");
 });
@@ -294,6 +306,9 @@ test("連抽：再抽一張；抽完直接換人，不會再有行動階段", (t
   topCard(g, { type: "num" });
   g.onPlayerAction(me.id, "use", {});
   assert.equal(me.hand, null);
+  assert.equal(g.step, "used"); // 12-10：先停 1.5 秒顯示「使用了連抽」
+  assert.equal(g.s.called.size, before);
+  tick(1500);
   assert.equal(g.step, "reveal");
   assert.equal(g.s.called.size, before + 1);
   assert.equal(g.screenView().used.kind, "double");
@@ -309,10 +324,12 @@ test("連抽抽到功能牌：一樣走保留／捨棄，之後換人", (t) => {
   toAction(g, tick);
   topCard(g, { type: "fn", kind: "wild" });
   g.onPlayerAction(me.id, "use", {});
+  tick(1500);
   assert.equal(g.playerView(me.id).pending.type, "keep"); // 連抽已經用掉，手上沒牌
   g.onPlayerAction(me.id, "choose", { keep: true });
   assert.equal(me.hand, "wild");
-  tick(3500);
+  tick(1500); // 停頓
+  tick(3500); // 叫號停留
   assert.equal(g.step, "draw");
   assert.notEqual(g.turnPid, me.id);
 });
@@ -339,6 +356,9 @@ test("主持人「下一步」：選擇中套用預設值、行動中換人", (t
   drawWith(g, { type: "fn", kind: "callNum" });
   g.onHostAction("next");
   assert.equal(me.hand, "callNum"); // 預設保留
+  assert.equal(g.step, "stow");
+  g.onHostAction("next"); // 停頓 → 補抽叫號（12-10）
+  assert.equal(g.step, "reveal");
   g.onHostAction("next"); // 叫號停留 → 行動
   assert.equal(g.step, "action");
   g.onHostAction("next");
@@ -353,6 +373,7 @@ test("輪到的人選擇中被移出：號碼洗回牌堆、牌不會消失", (t
   for (let k = 0; k < 40 && g.step !== "action"; k++) t.mock.timers.tick(250);
   const base = totalCards(g);
   g.onPlayerAction(me.id, "trade", {}); // 丟牌進三選一（3 個號碼在手上）
+  t.mock.timers.tick(1500);
   assert.equal(g.playerView(me.id).pending.type, "pick3");
   g.onPlayerRemoved(me.id);
   assert.equal(g.step, "draw");

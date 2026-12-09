@@ -14,6 +14,7 @@
   const DIST_MIN = 14, DIST_MAX = 25.4; // 力道 0 → 不擦停在 14 m；力道 100% → 停在營壘前緣（方案 B）
   const SWEEP_ONE = 0.6; // 兩人擦冰：一人全力 0.6、兩人全力 1
   const STALE_MS = 350; // 擦冰資料多久沒更新就當作沒在擦
+  const AIM_CAM_Y = HOUSE_Y - 10, AIM_CAM_H = 4, AIM_CAM_H_PORTRAIT = 5.5, AIM_LOOK_Y = HOUSE_Y - 0.5; // 瞄準視角（公尺）：只看場地最後約 1/3
   const TEAM_HEX = [0xff5545, 0xffd23f, 0x4b8eff, 0x00a575];
   const TEAM_CSS = ["var(--primary)", "var(--accent)", "var(--secondary)", "var(--tertiary)"];
   const TEAM_LETTER = ["A", "B", "C", "D"];
@@ -388,11 +389,11 @@
       return { g, cv, tex, avatar: null };
     });
 
-    // 瞄準線：黃色圓點虛線＋目標圈；碰到冰壺的地方打紅圈、後面變淡
-    const MAX_DOTS = 160;
+    // 瞄準線：深紫圓點虛線＋目標圈（12-10 黃 → 深紫，冰面上比較清楚）；碰到冰壺的地方打紅圈、後面變淡
+    const MAX_DOTS = 160, AIM_HEX = 0x4a1a7a;
     const dotGeo = new THREE.CircleGeometry(0.06, 14).rotateX(-Math.PI / 2);
     const mkDots = (opacity) => {
-      const m = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffe600, transparent: true, opacity, depthWrite: false }), MAX_DOTS);
+      const m = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: AIM_HEX, transparent: true, opacity, depthWrite: false }), MAX_DOTS);
       m.count = 0; m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m;
     };
     const flat = (g, color) => {
@@ -400,7 +401,7 @@
       m.renderOrder = 3; scene.add(m); return m;
     };
     const target = new THREE.Group();
-    target.add(flat(new THREE.RingGeometry(0.17, 0.23, 48), 0xffe600), flat(new THREE.CircleGeometry(0.05, 20), 0xffe600));
+    target.add(flat(new THREE.RingGeometry(0.17, 0.23, 48), AIM_HEX), flat(new THREE.CircleGeometry(0.05, 20), AIM_HEX));
     scene.add(target);
 
     S = {
@@ -503,9 +504,9 @@
       tmpL.copy(P(0, 15, 0));
       return 1;
     }
-    if (ph === "aim") {
-      tmpP.copy(P(0, portrait ? -7 : -6, portrait ? 13 : 10));
-      tmpL.copy(P(0, portrait ? 13 : 14));
+    if (ph === "aim") { // 12-10：相機移到營壘前約 10 m、只看最後約 1/3（起點和瞄準線前段不在畫面裡）
+      tmpP.copy(P(0, AIM_CAM_Y, portrait ? AIM_CAM_H_PORTRAIT : AIM_CAM_H));
+      tmpL.copy(P(0, AIM_LOOK_Y));
       return 2;
     }
     const s = ph === "slide" && sim && sim.cur ? focusStone() : null;

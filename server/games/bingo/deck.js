@@ -131,10 +131,6 @@ class Deck {
     if (i >= 0) this.cards.splice(i, 1);
   }
 
-  // 全場事件「牌堆重洗」：只洗剩下的牌堆
-  reshuffle() {
-    shuffle(this.cards, this.rng);
-  }
 }
 
 module.exports = { CARDS, M2_COMPOSITION, M3_COMPOSITION, M4_COMPOSITION, cardInfo, Deck, isActiveCard, isDefenseCard };

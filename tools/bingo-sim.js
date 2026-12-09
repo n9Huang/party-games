@@ -23,8 +23,8 @@ const E = require("../server/games/bingo/cards");
 const T = {
   draw: 4,        // 輪到你 → 按抽牌（平均）
   callAnim: 3,    // 抽牌／叫號動畫＋唸號碼
-  keepDiscard: 3, // 保留或捨棄
-  conflict: 4,    // 手牌衝突二選一
+  keepDiscard: 4.5, // 保留或捨棄（含 12-10 選完停頓 1.5 秒）
+  conflict: 5.5,  // 手牌衝突二選一（含停頓 1.5 秒）
   pick3: 4,       // 三選一數字
   actionMin: 3,   // 行動階段倒數（每人都有，3–5 秒隨機）
   actionMax: 5,
@@ -196,19 +196,17 @@ function playGame(nPlayers, targetLines, rng) {
     if (CARDS[kind].cat === "instant") {
       use(kind);
       s.deck.discard.push(card);
+      let refill = 1;
       if (kind === "tycoon") {
         m.time += T.tycoon;
         pickNumbers(p, 5, 3, "tycoon");
       } else {
         m.events++;
         m.time += T.wheel;
-        const r = Math.floor(rng() * 3);
-        if (r === 0) E.eventSwapHands(s);
-        else if (r === 1) E.eventShuffleAll(s);
-        else E.eventReshuffleDeck(s);
+        refill = E.applyEvent(s, E.EVENTS[Math.floor(rng() * E.EVENTS.length)]).refill; // 雙號連發補 2 個
         settle();
       }
-      if (!over) callFromDeck(p.id); // 當場發動，再補抽一張數字
+      for (let k = 0; k < refill && !over; k++) callFromDeck(p.id); // 當場發動，再補抽數字
       return;
     }
     if (p.hand === null) {

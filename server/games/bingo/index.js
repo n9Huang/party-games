@@ -3,7 +3,7 @@
 //   draw 抽牌（15 秒，逾時棄權）
 //     ├ 數字牌 → reveal 叫號 → action 行動階段
 //     ├ 大富豪 → choose 翻 5 選 3 → 補抽 1 個號碼 → reveal → action
-//     ├ 全場事件 → event 輪盤 3 秒 → 套用、停留 3 秒 → 補抽 1 個號碼 → reveal → action
+//     ├ 全場事件 → event 輪盤 3 秒 → 套用、停留 3 秒 → 補抽 1 個號碼（雙號連發 2 個）→ reveal → action
 //     └ 主動牌 → choose 手上沒牌「保留／捨棄」、有牌「手牌衝突」
 //          保留新牌 → 補抽 → reveal → action；捨棄 → choose 三選一 → reveal → action
 //   action 行動階段：有可用的牌最多 15 秒，沒有就隨機 3–5 秒（大螢幕不顯示倒數，看不出誰有牌）
@@ -25,13 +25,14 @@ const REVEAL_EXTRA_MS = 800;
 const FORFEIT_MS = 2000; // 顯示「○○ 棄權」
 const OFFLINE_FORFEIT_MS = 1500; // 斷線／暫離的人輪到時，不等完整時間
 const STAMP_LOCK_MS = 3000; // 按錯（還沒叫到）鎖 3 秒
-const CHOOSE_MS = 10000; // 保留／捨棄（決定 #11，逾時保留）、手牌衝突（決定 #6，逾時留舊牌）（12-07 試玩後 5 → 10 秒）
-const PICK3_MS = 8000; // 三選一（12-06 試玩後 5 → 8 秒，逾時隨機）
-const TYCOON_MS = 10000; // 大富豪 5 選 3（待確認，逾時隨機）
-const ACTION_MS = 15000; // 有可用的牌：行動階段最多 15 秒（決定 #7）
+const CHOOSE_MS = 17000; // 保留／捨棄（決定 #11，逾時保留）、手牌衝突（決定 #6，逾時留舊牌）（12-07 試玩後 5 → 10 秒；12-10 → 17 秒）
+const PICK3_MS = 17000; // 三選一（12-06 試玩後 5 → 8 秒；12-10 → 17 秒，逾時隨機）
+const TYCOON_MS = 17000; // 大富豪 5 選 3（待確認，逾時隨機）（12-10 10 → 17 秒）
+const ACTION_MS = 17000; // 有可用的牌：行動階段最多 17 秒（決定 #7 原 15 秒；12-10 → 17 秒）
 const ACTION_MIN_MS = 3000; // 沒有牌：隨機 3–5 秒（決定 #7）
 const ACTION_MAX_MS = 5000;
 const PROPHECY_MS = 5000; // 預言：偷看 5 秒
+const STEP_GAP_MS = 1500; // 12-10 試玩回饋：保留／捨棄選完、用連抽、丟牌換三選一之後先停一下，不要馬上接下一步
 const USED_MS = 2500; // 大螢幕顯示「○○ 使用了 ⭐ 超級外卡」
 // 房間總分（12-06 分數改版 S1–S10）：各遊戲對齊「一局第 1 名約 150」。結束時一次加分。
 // 名次：先連線的照順序；沒連線的比「還差幾格已蓋章」→ 再比蓋章數；都一樣同名次、下一名跳號
@@ -258,10 +259,10 @@ class BingoGame {
       this.pending = null;
       if (keep) {
         me.hand = p.card;
-        return this.refill(p.after);
+        return this.gapThen("stow", () => this.refill(p.after));
       }
       deck.discard.push({ type: "fn", kind: p.card });
-      return this.refill(p.after); // 12-06 規則 B：不留只補抽，三選一改成行動階段主動丟牌
+      return this.gapThen("stow", () => this.refill(p.after)); // 12-06 規則 B：不留只補抽，三選一改成行動階段主動丟牌
     }
     if (p.type === "conflict") {
       if (!timeout && typeof data.keepNew !== "boolean") return;
@@ -270,10 +271,10 @@ class BingoGame {
       if (keepNew) {
         deck.discard.push({ type: "fn", kind: me.hand });
         me.hand = p.card;
-        return this.refill(p.after);
+        return this.gapThen("stow", () => this.refill(p.after));
       }
       deck.discard.push({ type: "fn", kind: p.card });
-      return this.refill(p.after); // 留舊牌：新牌進棄牌堆，照常補抽
+      return this.gapThen("stow", () => this.refill(p.after)); // 留舊牌：新牌進棄牌堆，照常補抽
     }
     if (p.type === "pick3") {
       let n;
@@ -312,17 +313,24 @@ class BingoGame {
   applyEventNow(after) {
     const ev = this.event;
     if (this.phase !== "turn" || this.step !== "event" || !ev || ev.done) return;
-    E.applyEvent(this.s, ev.key);
+    const { refill } = E.applyEvent(this.s, ev.key);
     ev.done = true;
-    this.schedule(EVENT_HOLD_MS, () => this.refill(after));
+    this.schedule(EVENT_HOLD_MS, () => this.refill(after, refill));
     this.room.requestSync();
   }
 
-  // 補抽 1 個號碼（遇到功能牌洗回，決定 #1）
-  refill(after) {
-    const c = this.s.deck.drawNumber();
-    if (!c) return this.goAfter(after);
-    return this.reveal([{ n: c.n, source: "draw" }], after);
+  // 停頓一下再接下一步（STEP_GAP_MS）。step：stow 選好了（保留／捨棄、手牌衝突）／used 用了連抽、丟牌換三選一
+  gapThen(step, fn) {
+    this.step = step;
+    this.schedule(STEP_GAP_MS, fn);
+    this.room.requestSync();
+  }
+
+  // 補抽號碼（遇到功能牌洗回，決定 #1）；k：全場事件「雙號連發」一次補 2 個，其他都是 1 個
+  refill(after, k = 1) {
+    const cs = this.s.deck.drawNumbers(k);
+    if (!cs.length) return this.goAfter(after);
+    return this.reveal(cs.map((c) => ({ n: c.n, source: "draw" })), after);
   }
 
   startPick3(after) {
@@ -395,7 +403,7 @@ class BingoGame {
     this.consume(me);
     this.used = { kind, by: pid, trade: true }; // 大螢幕公開丟了哪張（跟防禦牌一樣）
     this.fnNote = { trade: true };
-    this.startPick3("next");
+    this.gapThen("used", () => this.startPick3("next"));
   }
 
   use(pid, data) {
@@ -430,7 +438,7 @@ class BingoGame {
     } else if (kind === "double") {
       this.consume(me);
       this.used = { kind, by: pid };
-      this.drawCard("next"); // 連抽：再抽一張，抽完換人（不會再有行動階段）
+      this.gapThen("used", () => this.drawCard("next")); // 連抽：先停一下讓大家看到，再抽一張，抽完換人（不會再有行動階段）
     } else if (ATTACKS.includes(kind)) {
       this.startAttack(me, String(d.target || ""));
     } else if (D.isDefenseCard(kind)) {
@@ -665,7 +673,7 @@ class BingoGame {
       lastCalls: this.lastCalls,
       fnNote: this.step === "choose" ? this.fnNote : null,
       attack: this.attackPublic(),
-      used: this.used ? { ...D.cardInfo(this.used.kind), n: this.used.n ?? null, by: this.who(this.used.by) } : null,
+      used: this.used ? { ...D.cardInfo(this.used.kind), n: this.used.n ?? null, trade: !!this.used.trade, by: this.who(this.used.by) } : null,
       // 全場事件：輪盤停在哪一格大家同時知道（3 秒後就公開，不算秘密）；done＝已經套用
       event: this.step === "event" && this.event ? { key: this.event.key, done: this.event.done, by: this.who(this.event.by) } : null,
       events: E.EVENTS,

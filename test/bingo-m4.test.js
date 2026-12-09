@@ -111,6 +111,60 @@ test("全場事件：每一種都能套用", () => {
   }
 });
 
+test("全場事件（12-10）：牌堆重洗刪掉，輪盤 6 格", () => {
+  assert.deepEqual(E.EVENTS, ["swapHands", "shuffleAll", "doubleCall", "dealAll", "wildRain", "bomb"]);
+});
+
+test("雙號連發：輪盤後一次補叫 2 個號碼", (t) => {
+  const { g, tick } = setup(t);
+  topCard(g, { type: "fn", kind: "event" });
+  g.onPlayerAction(g.turnPid, "draw", {});
+  g.event.key = "doubleCall";
+  const before = g.s.called.size;
+  tick(3000); // 輪盤
+  tick(3000); // 停留
+  assert.equal(g.step, "reveal");
+  assert.equal(g.lastCalls.length, 2);
+  assert.equal(g.s.called.size, before + 2);
+});
+
+test("全員發牌：沒手牌的人各拿 1 張主動／防禦牌，有牌的人不變；牌總數不變", () => {
+  const s = E.createState(Math.random, ["a", "b", "c"], { composition: D.M4_COMPOSITION, dealStart: false });
+  E.player(s, "a").hand = "wild";
+  const total = s.deck.size + s.players.filter((p) => p.hand).length;
+  E.applyEvent(s, "dealAll");
+  assert.equal(E.player(s, "a").hand, "wild");
+  for (const id of ["b", "c"]) {
+    const h = E.player(s, id).hand;
+    assert.ok(h && D.CARDS[h].cat !== "instant", id);
+  }
+  assert.equal(s.deck.size + s.players.filter((p) => p.hand).length, total);
+});
+
+test("天降外卡：每個人多 1 個外卡章；已連線（done）的人不受影響", () => {
+  const s = E.createState(Math.random, ["a", "b"], {});
+  E.player(s, "b").done = true;
+  const count = (id) => E.player(s, id).board.filter((c) => c.stamped).length;
+  const [a0, b0] = [count("a"), count("b")];
+  E.applyEvent(s, "wildRain");
+  assert.equal(count("a"), a0 + 1);
+  assert.equal(E.player(s, "a").board.filter((c) => c.wild).length, 1);
+  assert.equal(count("b"), b0);
+});
+
+test("炸彈：每人炸掉 1 個一般章（中心格、外卡章不算），那格換成沒叫過的新號碼；沒章的人不受影響", () => {
+  const s = E.createState(Math.random, ["a", "b"], {});
+  const a = E.player(s, "a");
+  a.board[0].stamped = true; s.called.add(a.board[0].n);
+  a.board[1].stamped = true; a.board[1].wild = true;
+  E.applyEvent(s, "bomb");
+  assert.equal(a.board[0].stamped, false);
+  assert.ok(!s.called.has(a.board[0].n));
+  assert.ok(a.board[1].stamped && a.board[1].wild, "外卡章不會被炸");
+  assert.ok(a.board[B.FREE].stamped, "中心格不會被炸");
+  assert.equal(E.player(s, "b").board.filter((c) => c.stamped).length, 1, "b 只有中心格，不受影響");
+});
+
 test("不玩到最後：第一個賓果就結束，第 1 名 150", (t) => {
   const { g, room } = setup(t);
   makeLine(g, "b");
@@ -171,7 +225,7 @@ test("玩到最後：已連線的人抽到功能牌（含大富豪、全場事�
 });
 
 test("玩到最後：選擇保留／衝突的途中連線了，牌不能留", (t) => {
-  const { g } = setup(t, { toEnd: 1 });
+  const { g, tick } = setup(t, { toEnd: 1 });
   const cur = g.turnPid;
   E.player(g.s, cur).hand = null;
   topCard(g, { type: "fn", kind: "wild" });
@@ -182,6 +236,7 @@ test("玩到最後：選擇保留／衝突的途中連線了，牌不能留", (t
   g.onPlayerAction(cur, "choose", { keep: true });
   assert.equal(E.player(g.s, cur).hand, null);
   assert.equal(g.pending, null); // 規則 B：不留只補抽，不會三選一
+  tick(1500);
   assert.equal(g.s.calls.at(-1).source, "draw");
 });
 
