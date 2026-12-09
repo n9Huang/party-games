@@ -3,6 +3,8 @@
   "common.brandPlain": "派對遊戲王",
   "common.brandArt": "派對|遊|戲王",
   "common.room": "房號",
+  "common.feedback": "💬 意見回應",
+  "common.feedbackScan": "掃碼給意見",
   "common.version": "版本 {v}",
   "common.language": "語言",
   "common.connecting": "遊戲建立中，請稍候…",

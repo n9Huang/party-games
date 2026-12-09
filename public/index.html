@@ -33,11 +33,14 @@
         <button class="btn" type="submit" data-i18n="home.join"></button>
       </form>
     </div>
+    <a class="btn small secondary" id="feedbackLink" target="_blank" rel="noopener" data-i18n="common.feedback"></a>
     <div class="app-version" id="appVersion"></div>
   </main>
   <script src="js/i18n.js"></script>
   <script src="js/title-art.js"></script>
+  <script src="js/feedback.js"></script>
   <script>
+    document.getElementById("feedbackLink").href = PG.feedbackUrl(); // 意見回應（12-10）：首頁不帶遊戲
     PG.i18n.ready.then(() => (document.getElementById("titleSlot").outerHTML = PG.titleArt("h1")));
     const lb = document.getElementById("langBtn");
     lb.textContent = "🌐 " + PG.i18n.info(PG.i18n.nextLang()).label;

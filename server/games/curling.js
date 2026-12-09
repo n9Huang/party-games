@@ -411,6 +411,7 @@ class CurlingGame {
     const c = this.cur;
     return {
       id: "curling",
+      name: CurlingGame.meta.name, // 12-10：意見回應表單自動帶入遊戲名稱
       phase: this.phase,
       paused: this.paused,
       timerDue: this.paused ? null : this.timerDue,

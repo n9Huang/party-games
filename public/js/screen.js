@@ -374,7 +374,26 @@
     renderHostBar(g, mod);
     if (mod) mod.speak && mod.speak(g, ctx);
     else if (g) handleSpeech(g);
+    feedbackQr(g);
     screenFresh = false;
+  }
+
+  // 意見回應（12-10）：任何遊戲的最終畫面，左下角放 QR Code 讓大家用手機掃（表單自動帶入這個遊戲）
+  function feedbackQr(g) {
+    let el = document.getElementById("fbQr");
+    if (!g || g.phase !== "final") {
+      if (el) el.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "fbQr";
+      el.className = "fb-qr pop";
+      el.innerHTML = `<img alt="QR Code"><span></span>`;
+      document.body.appendChild(el);
+    }
+    setSrc(el.querySelector("img"), "/api/qr.svg?text=" + encodeURIComponent(PG.feedbackUrl(g)));
+    el.querySelector("span").textContent = t("common.feedbackScan");
   }
 
   function qrSrc() {

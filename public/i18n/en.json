@@ -3,6 +3,8 @@
   "common.brandPlain": "Party Game King",
   "common.brandArt": "Party|Game|King",
   "common.room": "Room",
+  "common.feedback": "💬 Feedback",
+  "common.feedbackScan": "Scan for feedback",
   "common.version": "Version {v}",
   "common.language": "Language",
   "common.connecting": "Setting up the game, please wait…",

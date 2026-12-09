@@ -329,7 +329,20 @@
     if (mod) mod.update(g, changed, ctx);
     else if (g) updateQuiz(g, changed);
     else updateLobby(changed);
+    feedbackBtn(g);
     freshConnect = false;
+  }
+
+  // 意見回應（12-10）：任何遊戲到最終結算，畫面最下面加一顆按鈕（各遊戲不用各自改；整頁重畫後會再補上）
+  function feedbackBtn(g) {
+    if (!g || g.phase !== "final" || app.querySelector(".fb-link")) return;
+    const a = document.createElement("a");
+    a.className = "btn secondary fb-link";
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.href = PG.feedbackUrl(g);
+    a.textContent = t("common.feedback");
+    (app.querySelector(".ph-main") || app).appendChild(a);
   }
 
   // ---- 大廳等待 ----
