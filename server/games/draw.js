@@ -9,7 +9,7 @@
 // 計分（每次猜都算一筆再加總）：t＝按下時已經過的秒數，half＝回合時間的一半
 //   前半：答對 10→2、答錯 −5→−2（線性）；後半：固定 +2／−2
 //   先取到小數 1 位 → ×SCALE（2，平衡用）→ ×難度（易 1、中 1.5、難 2）
-// 畫家：答對前 3 名「答對那一筆」分數的平均 × DRAWER_RATE；沒人答對 0 分
+// 畫家：答對前 3 名「答對那一筆」分數的平均 × DRAWER_RATE（目前 1＝不打折）；沒人答對 0 分
 const { GameError } = require("../errors");
 const fs = require("fs");
 const path = require("path");
@@ -18,7 +18,7 @@ const BANK_FILE = path.join(__dirname, "..", "..", "data", "draw-bank.json");
 const LEVELS = ["easy", "medium", "hard"];
 const LEVEL_MULT = { easy: 1, medium: 1.5, hard: 2 };
 const SCALE = 2;
-const DRAWER_RATE = 0.5; // 畫家分數打折，不然一直畫的人分數太高（12-07 決定，想改七成就改 0.7）
+const DRAWER_RATE = 1; // 畫家分數倍率（12-07 定 0.5；12-10 使用者覺得太少、要讓大家更想當畫家 → 拿掉打折）
 const MAX_GUESSES = 2;
 const LOCK_MS = 2500;
 const PRIORITY_MS = 5000;

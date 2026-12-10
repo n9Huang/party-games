@@ -119,7 +119,7 @@ test("畫家不能猜；答對後不能再猜", () => {
   g.dispose();
 });
 
-test("公布：每次猜都算分加總；畫家拿前 3 名平均 × 0.5", async () => {
+test("公布：每次猜都算分加總；畫家拿前 3 名平均（12-10 不打折）", async () => {
   const { room, g } = setup(["a", "b", "c", "d", "e"], { roundSec: 60 });
   g.onPlayerAction("a", "claim", { round: 1 }, Date.now());
   g.onPlayerAction("a", "pick", { idx: 0 }); // 簡單
@@ -133,9 +133,9 @@ test("公布：每次猜都算分加總；畫家拿前 3 名平均 × 0.5", asyn
   assert.equal(g.phase, "reveal");
   const res = Object.fromEntries(g.results.map((r) => [r.id, r.score]));
   assert.deepEqual(res, { b: 20, c: 2, d: 4 });
-  // 畫家：答對那一筆 20、12、4 → 平均 12 × 0.5 = 6
-  assert.equal(g.drawerResult.score, 6);
-  assert.equal(room.getPlayer("a").score, 6);
+  // 畫家：答對那一筆 20、12、4 → 平均 12（12-10 拿掉 ×0.5）
+  assert.equal(g.drawerResult.score, 12);
+  assert.equal(room.getPlayer("a").score, 12);
   assert.equal(g.playerView("e").myResult.missed, true);
   assert.equal(g.playerView("a").myResult.drawer, true);
   assert.equal(g.screenView().answer, g.card.answer);
