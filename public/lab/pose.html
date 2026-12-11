@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>鏡頭姿勢測試（一二三木頭人 M0）</title>
+<style>
+/* 一二三木頭人 M0 鏡頭測試頁：獨立實驗頁，不屬於正式遊戲，不走 i18n。
+   姿勢偵測：MediaPipe Pose Landmarker（瀏覽器內跑，影像不上傳）。程式庫從 jsdelivr、模型從 Google 官方網址下載（第一次約 5–10 MB） */
+:root{--bg:#0b1020;--ink:#f2f5ff;--dim:#9aa6c8;--ok:#3ccf8e;--warn:#ffb340;--bad:#ff5a6a;--card:rgba(12,18,38,.86)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.panel{position:fixed;background:var(--card);border-radius:16px;padding:10px 14px}
+#top{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#msg{flex:1;min-width:200px;font-weight:800;font-size:18px}
+#stat{font:13px ui-monospace,Menlo,monospace;color:var(--dim)}
+#people{left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));width:min(560px,calc(100% - 20px));display:grid;gap:6px}
+.p{display:grid;grid-template-columns:64px 1fr 1fr 1fr;gap:8px;align-items:center;font-size:14px}
+.p b{font-size:18px}
+.bar{height:10px;border-radius:5px;background:#23304f;overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%;width:0;border-radius:5px}
+#side{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:240px;display:grid;gap:8px;justify-items:center}
+#target{width:200px;height:220px;background:#14203d;border-radius:12px}
+#tname{font-weight:800}
+#big{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);font-size:min(16vw,140px);font-weight:900;text-shadow:0 6px 24px #000;pointer-events:none;display:none;text-align:center;line-height:1.1}
+#big small{display:block;font-size:min(5vw,40px)}
+button,select{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:12px;padding:0 14px;background:#2b3d66;color:var(--ink)}
+button.main{background:#e23b4a}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sheet{position:fixed;inset:0;background:rgba(5,9,20,.95);overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px;display:none}
+.sheet.on{display:block}
+.sheet .in{max-width:640px;margin:0 auto}
+.sheet h1{font-size:28px;margin:0 0 12px}
+.sheet li{margin:6px 0}
+.sheet button{width:100%;margin-top:16px;min-height:56px;font-size:20px}
+#err{color:var(--bad);white-space:pre-wrap}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="top" class="panel">
+  <div id="msg">鏡頭姿勢測試</div>
+  <select id="model" title="模型"><option value="lite">模型：輕量 lite</option><option value="full">模型：標準 full</option></select>
+  <select id="num" title="同時偵測人數"><option>1</option><option>2</option><option>3</option><option selected>4</option></select>
+  <button id="flip">換鏡頭</button>
+  <div id="stat">—</div>
+</div>
+
+<div id="people" class="panel"><div style="color:var(--dim)">還沒偵測到人</div></div>
+
+<div id="side" class="panel">
+  <div id="tname">目標姿勢</div>
+  <canvas id="target" width="200" height="220"></canvas>
+  <div class="row">
+    <button id="prev">◀</button><button id="next">換姿勢 ▶</button>
+  </div>
+  <button class="main" id="freeze" style="width:100%">定格測試（3 秒）</button>
+</div>
+
+<div id="big"></div>
+
+<div id="intro" class="sheet on"><div class="in">
+  <h1>🗿 鏡頭姿勢測試</h1>
+  <p>這頁用來實測「一二三木頭人」能不能玩，<b>影像只在這台 iPad 上分析，不會上傳</b>。</p>
+  <ul>
+    <li>iPad 橫放、立起來，前鏡頭對著大家；人站到約 <b>2.5–3.5 公尺</b>外，<b>全身入鏡</b></li>
+    <li>2–4 人並排，間隔一個手臂，不要前後站</li>
+    <li>上方可切換 <b>模型</b>（lite 比較快、full 比較準）和 <b>同時偵測人數</b></li>
+    <li>畫面下方每個人一列：<b>像度</b>（跟右下角目標姿勢比）、<b>晃動</b>（1 秒內移動量）、<b>入鏡</b>（看得到腳踝嗎）</li>
+    <li>按「定格測試」：倒數 3 秒後大家擺好目標姿勢不要動，3 秒後出結果</li>
+    <li>人的編號是<b>從左到右</b>排；交叉換位會換號（正式版的已知限制）</li>
+  </ul>
+  <p style="color:var(--dim)">第一次要下載約 5–10 MB 的模型，請等一下。要用 https 網址（Render）才能開鏡頭。</p>
+  <div id="err"></div>
+  <button class="main" id="start">開鏡頭開始</button>
+</div></div>
+
+<script type="module">
+const LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0";
+const MODELS = {
+  lite: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task",
+  full: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task",
+};
+const COLORS = ["#ff5a6a", "#3ca0ff", "#3ccf8e", "#ffb340"];
+// 骨架連線（MediaPipe 33 點）
+const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+// 比對用的 8 段：畫面左手臂上/下、右手臂上/下、畫面左大腿/小腿、右大腿/小腿
+// 角度：畫面座標，0 = 朝下、90 = 朝畫面右、-90 = 朝畫面左、180 = 朝上
+const POSES = [
+  { name: "立正", a: [0, 0, 0, 0, 0, 0, 0, 0] },
+  { name: "雙手舉高", a: [180, 180, 180, 180, 0, 0, 0, 0] },
+  { name: "T 字", a: [-90, -90, 90, 90, 0, 0, 0, 0] },
+  { name: "勝利 V", a: [-145, -145, 145, 145, 0, 0, 0, 0] },
+  { name: "左手舉高（畫面左）", a: [180, 180, 0, 0, 0, 0, 0, 0] },
+  { name: "大力士", a: [-90, 180, 90, 180, 0, 0, 0, 0] },
+  { name: "側彎（往畫面右）", a: [-150, 160, 30, 30, -10, -10, -10, -10] },
+  { name: "大字（張腿）", a: [-130, -130, 130, 130, -25, -25, 25, 25] },
+];
+
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const video = document.createElement("video");
+video.playsInline = true; video.muted = true; video.autoplay = true;
+let landmarker = null, vision = null, stream = null, facing = "user";
+let poseIdx = 0, lastTs = -1, fpsT = performance.now(), fpsN = 0, fps = 0, inferMs = 0;
+let people = []; // 每人：{ lm, hist:[{t,pts}], sim, shake, full }
+let freeze = null; // { phase, t0, sums:[] }
+
+const msg = (s) => ($("msg").textContent = s);
+const errBox = (e) => { $("err").textContent = String(e && e.message || e); console.error(e); };
+
+async function loadModel() {
+  const which = $("model").value, num = +$("num").value;
+  msg("載入模型中…（" + which + "）");
+  const t0 = performance.now();
+  if (!vision) {
+    const m = await import(LIB + "/vision_bundle.mjs");
+    vision = { mod: m, files: await m.FilesetResolver.forVisionTasks(LIB + "/wasm") };
+  }
+  if (landmarker) { landmarker.close(); landmarker = null; }
+  const opts = (delegate) => ({
+    baseOptions: { modelAssetPath: MODELS[which], delegate },
+    runningMode: "VIDEO", numPoses: num,
+    minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+  });
+  let dlg = "GPU";
+  try { landmarker = await vision.mod.PoseLandmarker.createFromOptions(vision.files, opts("GPU")); }
+  catch (e) { console.warn("GPU failed, fallback CPU", e); dlg = "CPU"; landmarker = await vision.mod.PoseLandmarker.createFromOptions(vision.files, opts("CPU")); }
+  window.__poseReady = { model: which, num, delegate: dlg, ms: Math.round(performance.now() - t0) };
+  msg("模型 " + which + "（" + dlg + "）載入 " + (window.__poseReady.ms / 1000).toFixed(1) + " 秒，最多 " + num + " 人");
+}
+
+async function openCam() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  video.srcObject = stream;
+  await video.play();
+}
+
+$("start").onclick = async () => {
+  $("err").textContent = "";
+  if (!window.isSecureContext || !navigator.mediaDevices) return errBox("這個網址不能開鏡頭：要用 https（Render 網址）。");
+  try {
+    $("start").disabled = true; $("start").textContent = "準備中…";
+    await openCam();
+    await loadModel();
+    $("intro").classList.remove("on");
+    requestAnimationFrame(loop);
+  } catch (e) { errBox(e); $("start").disabled = false; $("start").textContent = "再試一次"; }
+};
+$("model").onchange = $("num").onchange = () => loadModel().catch(errBox);
+$("flip").onclick = () => { facing = facing === "user" ? "environment" : "user"; openCam().catch(errBox); };
+$("prev").onclick = () => { poseIdx = (poseIdx + POSES.length - 1) % POSES.length; drawTarget(); };
+$("next").onclick = () => { poseIdx = (poseIdx + 1) % POSES.length; drawTarget(); };
+$("freeze").onclick = () => { freeze = { phase: "count", t0: performance.now(), sums: [] }; };
+
+// ---------- 計算 ----------
+const mirror = () => facing === "user";
+const P = (l) => ({ x: mirror() ? 1 - l.x : l.x, y: l.y, v: l.visibility ?? 1 });
+const segAngle = (a, b) => (Math.atan2(b.x - a.x, b.y - a.y) * 180) / Math.PI; // 0 = 朝下
+const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+function segments(pts) {
+  // 依畫面位置分左右（不管身體真正的左右）
+  let [ls, rs, le, re, lw, rw, lh, rh, lk, rk, la, ra] = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].map((i) => pts[i]);
+  if (ls.x > rs.x) [ls, rs, le, re, lw, rw] = [rs, ls, re, le, rw, lw];
+  if (lh.x > rh.x) [lh, rh, lk, rk, la, ra] = [rh, lh, rk, lk, ra, la];
+  return [[ls, le], [le, lw], [rs, re], [re, rw], [lh, lk], [lk, la], [rh, rk], [rk, ra]];
+}
+
+function similarity(pts, target) {
+  let sum = 0, w = 0;
+  segments(pts).forEach(([a, b], i) => {
+    const vis = Math.min(a.v, b.v);
+    if (vis < 0.5) return;
+    const weight = i < 4 ? 1.5 : 1; // 手比腳重要（腳比較常被擋）
+    sum += weight * Math.max(0, 1 - angDiff(segAngle(a, b), target[i]) / 90);
+    w += weight;
+  });
+  return w >= 4 ? Math.round((sum / w) * 100) : null;
+}
+
+const KEY = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+function shakeOf(hist) {
+  // 1 秒內每幀關節平均位移總和，以肩寬為單位
+  if (hist.length < 2) return 0;
+  let tot = 0;
+  for (let k = 1; k < hist.length; k++) {
+    const A = hist[k - 1].pts, B = hist[k].pts;
+    const sw = Math.hypot(B[11].x - B[12].x, B[11].y - B[12].y) || 0.1;
+    let d = 0, n = 0;
+    for (const i of KEY) if (A[i].v > 0.5 && B[i].v > 0.5) { d += Math.hypot(A[i].x - B[i].x, A[i].y - B[i].y); n++; }
+    if (n) tot += d / n / sw;
+  }
+  return tot;
+}
+
+// ---------- 主迴圈 ----------
+function loop() {
+  requestAnimationFrame(loop);
+  if (!landmarker || video.readyState < 2) return;
+  const now = performance.now();
+  if (video.currentTime === lastTs) return;
+  lastTs = video.currentTime;
+  const t0 = performance.now();
+  let res;
+  try { res = landmarker.detectForVideo(video, now); } catch (e) { console.error(e); return; }
+  inferMs = inferMs * 0.9 + (performance.now() - t0) * 0.1;
+  fpsN++; if (now - fpsT > 1000) { fps = (fpsN * 1000) / (now - fpsT); fpsN = 0; fpsT = now; }
+
+  // 依臀部中心從左到右排序，配給上一幀最接近的人
+  const found = (res.landmarks || []).map((lm) => lm.map(P)).sort((a, b) => (a[23].x + a[24].x) - (b[23].x + b[24].x));
+  const next = found.map((pts, i) => {
+    const old = people[i];
+    const hist = (old ? old.hist : []).filter((h) => now - h.t < 1000);
+    hist.push({ t: now, pts });
+    return { pts, hist, sim: similarity(pts, POSES[poseIdx].a), shake: shakeOf(hist), full: Math.min(pts[27].v, pts[28].v) > 0.5 && Math.min(pts[0].v, 1) > 0.5 };
+  });
+  people = next;
+  draw();
+  panel();
+  freezeTick(now);
+  $("stat").textContent = `${video.videoWidth}×${video.videoHeight}  ${fps.toFixed(0)} fps  推論 ${inferMs.toFixed(0)} ms  偵測 ${people.length} 人`;
+  window.__poseStat = { fps, inferMs, n: people.length };
+}
+
+function fit() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = innerWidth, H = innerHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const vw = video.videoWidth || 16, vh = video.videoHeight || 9;
+  const s = Math.min(W / vw, H / vh), w = vw * s, h = vh * s;
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h, W, H };
+}
+
+function draw() {
+  const r = fit();
+  ctx.fillStyle = "#0b1020"; ctx.fillRect(0, 0, r.W, r.H);
+  ctx.save();
+  if (mirror()) { ctx.translate(r.x + r.w, r.y); ctx.scale(-1, 1); ctx.drawImage(video, 0, 0, r.w, r.h); }
+  else ctx.drawImage(video, r.x, r.y, r.w, r.h);
+  ctx.restore();
+  people.forEach((p, i) => {
+    const c = COLORS[i % COLORS.length];
+    const X = (q) => r.x + q.x * r.w, Y = (q) => r.y + q.y * r.h;
+    ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.strokeStyle = c;
+    for (const [a, b] of BONES) {
+      const A = p.pts[a], B = p.pts[b];
+      if (A.v < 0.5 || B.v < 0.5) continue;
+      ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.moveTo(X(A), Y(A)); ctx.lineTo(X(B), Y(B)); ctx.stroke();
+    }
+    ctx.globalAlpha = 1; ctx.fillStyle = "#fff";
+    for (const k of KEY) { const q = p.pts[k]; if (q.v < 0.5) continue; ctx.beginPath(); ctx.arc(X(q), Y(q), 5, 0, 7); ctx.fill(); }
+    const head = p.pts[0];
+    ctx.font = "900 34px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = c;
+    ctx.fillText(String(i + 1), X(head), Y(head) - 40);
+  });
+}
+
+function panel() {
+  if (!people.length) { $("people").innerHTML = '<div style="color:var(--dim)">還沒偵測到人：站遠一點、全身入鏡、光線夠</div>'; return; }
+  $("people").innerHTML = people.map((p, i) => {
+    const sim = p.sim == null ? "—" : p.sim;
+    const sh = Math.min(1, p.shake / 1.5);
+    const shCol = sh < 0.2 ? "var(--ok)" : sh < 0.5 ? "var(--warn)" : "var(--bad)";
+    return `<div class="p"><b style="color:${COLORS[i % COLORS.length]}">#${i + 1}</b>
+      <div>像度 ${sim}<div class="bar"><i style="width:${p.sim || 0}%;background:var(--ok)"></i></div></div>
+      <div>晃動 ${p.shake.toFixed(2)}<div class="bar"><i style="width:${sh * 100}%;background:${shCol}"></i></div></div>
+      <div>${p.full ? "✅ 全身" : "⚠️ 腳看不到"}</div></div>`;
+  }).join("");
+}
+
+function freezeTick(now) {
+  const big = $("big");
+  if (!freeze) return;
+  const dt = (now - freeze.t0) / 1000;
+  if (freeze.phase === "count") {
+    if (dt < 3) { big.style.display = "block"; big.innerHTML = `${3 - Math.floor(dt)}<small>準備擺「${POSES[poseIdx].name}」</small>`; return; }
+    freeze = { phase: "hold", t0: now, sums: [] };
+  }
+  if (freeze.phase === "hold") {
+    if (dt < 3) {
+      big.style.display = "block"; big.innerHTML = `🗿 木頭人！<small>不要動 ${(3 - dt).toFixed(1)}</small>`;
+      people.forEach((p, i) => {
+        const s = (freeze.sums[i] ||= { sim: 0, n: 0, shake: 0 });
+        if (p.sim != null) { s.sim += p.sim; s.n++; }
+        const h = p.hist; if (h.length >= 2) s.shake = Math.max(s.shake, p.shake);
+      });
+      return;
+    }
+    freeze.phase = "done"; freeze.t0 = now;
+    const lines = freeze.sums.map((s, i) => `#${i + 1} 像度 ${s && s.n ? Math.round(s.sim / s.n) : "—"}・最大晃動 ${s ? s.shake.toFixed(2) : "—"}`);
+    big.innerHTML = `結果<small>${lines.join("<br>") || "沒有偵測到人"}</small>`;
+    console.log("[freeze]", lines.join(" | "));
+    return;
+  }
+  if (freeze.phase === "done" && dt > 6) { freeze = null; big.style.display = "none"; }
+}
+
+function drawTarget() {
+  const c = $("target"), g = c.getContext("2d"), a = POSES[poseIdx].a;
+  $("tname").textContent = "目標：" + POSES[poseIdx].name;
+  g.clearRect(0, 0, c.width, c.height);
+  const cx = 100, sY = 70, hY = 130, L1 = 38, L2 = 34, T1 = 44, T2 = 42;
+  const end = (p, ang, len) => ({ x: p.x + Math.sin((ang * Math.PI) / 180) * len, y: p.y + Math.cos((ang * Math.PI) / 180) * len });
+  const ls = { x: cx - 24, y: sY }, rs = { x: cx + 24, y: sY }, lh = { x: cx - 15, y: hY }, rh = { x: cx + 15, y: hY };
+  const le = end(ls, a[0], L1), lw = end(le, a[1], L2), re = end(rs, a[2], L1), rw = end(re, a[3], L2);
+  const lk = end(lh, a[4], T1), la = end(lk, a[5], T2), rk = end(rh, a[6], T1), ra = end(rk, a[7], T2);
+  g.strokeStyle = "#ffffff"; g.lineWidth = 12; g.lineCap = "round"; g.lineJoin = "round";
+  const line = (...ps) => { g.beginPath(); g.moveTo(ps[0].x, ps[0].y); ps.slice(1).forEach((p) => g.lineTo(p.x, p.y)); g.stroke(); };
+  line(ls, rs); line(ls, lh); line(rs, rh); line(lh, rh);
+  line(ls, le, lw); line(rs, re, rw); line(lh, lk, la); line(rh, rk, ra);
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(cx, sY - 26, 17, 0, 7); g.fill();
+}
+drawTarget();
+addEventListener("resize", () => people.length || draw());
+</script>
+</body>
+</html>
