@@ -158,6 +158,26 @@
 - **手機另有**：`myTeam`、`teammates`、`role`（`thrower`／`sweeper`／`off`）、`canPredict`、`myPick`、`myLastPred`、`predStats`、`calibrated`、`soloSweep`（擦冰員只有自己一個 → 不冷卻）。
 - 測試：`test/curling.test.js`。
 
+## 三之六、殺三國 SanshaGame（`server/games/sansha/`；12-11 S2＋S3：正式登記，畫面 `public/js/games/sansha-screen.js`／`sansha-play.js`、`css/games/sansha.css`）
+- **檔案**：`engine.js`（局面、牌區、詢問、時機觸發、查詢修正、紀錄）、`flow.js`（開局與回合）、`combat.js`（回應、無懈、傷害、瀕死、判定、殺、決鬥）、`cards.js`（出牌選項與錦囊、主動技）、`skills.js`（武將技能、補給、孤軍、裝備技）、`asks.js`（詢問格式與秒數）、`engine-errors.js`、`index.js`（平台介面、計時器、畫面資料）。資料：`data/sansha/cards.json`（157 張）、`data/sansha/heroes.json`（11 位，`img` 有圖才填，圖在 `public/img/sansha/`）、`data/sansha/skill-text.json`（技能說明，畫面用）、`data/sansha/card-text.json`（牌的說明，畫面用）。規則文件在 `殺三國/`。只做中文（12-11 決定）：`sansha-*.js` 不受 `npm test` 中文檢查。
+- **meta**：`minPlayers 2`、`maxPlayers 2`、`strictMax: true`（`rooms.js` 開局時擋超過人數；沒有 strictMax 的遊戲 maxPlayers 只是建議）。
+- **寫法**：整局流程是 generator，需要玩家回答就停在「詢問」上；`index.js` 照詢問的 `timeout` 倒數，到了用預設答案。引擎不含計時器、不碰 Socket，亂數從外面傳入（測試、模擬固定種子）。
+- **phase**：`toss`（先後手，不限時）→ `draft`（十將輪選 1-2-2-2-2-1，六明四暗，不限時）→ `assign`（主副將，雙方同時）→ `ready`（開戰展示，雙方按開始）→ `battle` → `final`（主將陣亡）。
+- **武將**（hid＝武將代號）：`owner`、`role`（main／sub）、`hp`、`maxHp`、`alive`、`hand`、`equip {weapon, armor, offHorse, defHorse, treasure}`、`judge`（判定區）、`onCard`（武將牌上，不屈）、`chained`（橫置）、`flipped`（蓋牌）、`cell`（基本格 0–5）、`adv`／`ret`（進攻馬前進、防禦馬後退，回合結束歸 0）、`skills`、`awakened`。
+- **牌**：`{ id:"c1"…, key, suit(spade/heart/club/diamond), rank(1–13), zone(deck/hand/equip/judge/onCard/process/discard), owner, as? }`；`as`＝當成別的牌（國色的樂不思蜀）。
+- **詢問 kind**：`toss`、`draft`、`assign`、`ready`、`play`（出牌階段）、`discard`、`respond`（出閃／殺）、`wuxie`（雙方都問）、`rescue`（瀕死求桃，雙方都問）、`chooseCard`、`skill`、`guanxing`。
+- **秒數**：回應窗口 6 秒（閃、無懈、桃）、出牌階段整段 60 秒（中間的回應窗口不扣）、棄牌 15 秒、其他選擇 15 秒；先後手、輪選、主副將、開戰展示不限時。主持「下一步」＝目前詢問用預設答案。
+- **主持動作**（`screen:cmd game`）：`pause`、`resume`、`next`（目前詢問用預設答案）、`answer {askId, ...答案}`（**只限 toss、draft**：先後手、輪選照設計稿在 iPad 上點，伺服器代替被問的玩家回答）。
+- **玩家動作**：只有一種 `type:"answer"`，`data:{ askId, ...答案 }`（askId 不是目前的詢問就忽略）。答案格式：
+  - toss `{card:0|1, side:"red"|"blue"}`；draft `{slots:[…]}`；assign `{main, sub}`；ready `{}`
+  - play `{type:"card", cardId, targets:[hid], fire?, recast?}`／`{type:"skill", skill, cards:[id], targets:[hid]}`／`{type:"end"}`
+  - respond `{way:"pass"|"card"|"bagua"|"zhangba"|"jijiang", cardId?, cards?}`；wuxie／rescue `{cardId}` 或 `{pass:true}`
+  - 一般選擇：yesNo `{yes}`、pickOne `{v}`、pickCards `{cards:[id]}`、pickTargets `{targets:[hid]}`、cardAndTarget `{card, target}` 或 `{pass:true}`、guanxing `{top:[id], bottom:[id]}`
+  - 不合法回 `GameError("err.sansha.invalid", 繁中說明)`
+- **共用畫面欄位**：`phase`、`paused`、`timerDue`、`pausedRemaining`、`sides [{id,name,avatar,side}]`、`picker`、`first`、`order`、`heroes [{id,key,owner,side,role,hp,maxHp,alive,handCount,equip,judge,onCard,chained,flipped,cell,skills,range}]`（`cell`、`range` 是算好的最終值）、`deckCount`、`discardTop`、`round`、`turn {hero, phase, extra}`、`waiting {askId, kind, to, answered}`、`winner`、`log`（最近 60 筆，摸牌不公開是哪些）、`pool`（輪選池；暗將 `key:null`）、`toss {by, card, side, pickCard, picker, first}`（抽完才有，iPad 翻牌用）、`draft {step, seq:[{pid, n}]}`（輪選第幾步、每步誰選幾位）、`defs {heroes, skills, cards}`（武將、技能說明、牌名與說明，靜態資料）。
+- **手機另有**：`me`（red／blue）、`drafted`、`pool`（自己選到的暗將有 key）、`hands [{hero, cards}]`（只有自己的）、`ask {askId, kind, prompt, data}`（問自己的才有；`data.options` 列出能用的牌、目標、次數）、`cards`（詢問裡提到的牌內容）。
+- 測試：`test/sansha-flow.test.js`、`sansha-cards.test.js`、`sansha-skills.test.js`、`sansha-ui.test.js`（登記、iPad 代答、資料不外洩、透過平台介面打完整局；工具 `test/sansha-kit.js`）；模擬：`node tools/sansha-sim.js [局數] [種子]`。
+
 ## 三之七、冰上滾球 MarbleGame（`server/games/marble.js`，即時遊戲：物理在大螢幕跑）
 - 規格：`冰上滾球/冰上滾球-規則與數值.md`。物理、道具、金幣在 `public/js/games/marble-screen.js` 上半部的 `MarblePhysics`（純函式，測試直接 require）。
 - **meta**：`sensor: true`（要手機動作感應；大廳在非 https 網址時提示；12-11 定案只用 Render 網址玩，區網不支援）、`theme: "dark"`、`maxPlayers 20`（建議人數，20 人全部同場）。沒有設定選項（固定 3 局）。
@@ -199,7 +219,7 @@
 |---|---|---|
 | `player:join` | `{ code, playerId, name, avatar, lang }` | `{ ok, code }` 或錯誤回覆 |
 | `player:resume` | `{ code, playerId, lang }` | `{ ok, code }` |
-| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }`；賓果見「三之二」；按鈴搶答 `type:"buzz"`, `data:{ round }`；我畫你猜見「三之四」；冰上滾球見「三之七」 |
+| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }`；賓果見「三之二」；按鈴搶答 `type:"buzz"`, `data:{ round }`；我畫你猜見「三之四」；殺三國見「三之六」；冰上滾球見「三之七」 |
 | `player:leave` | （無） | `{ ok }` |
 | `presence` | `{ visible }` | （不回覆） |
 | `player:react` | `{ kind:"emoji", emoji }` 或 `{ kind:"poke" }` | （不回覆、不存）互動按鈕。伺服器把關：表情只收 👏😂🔥❤️🎉😱、每人 0.6 秒 1 個；戳一下每人 2 秒 1 次、只在大廳 STAGE 1；只在「沒有遊戲」或遊戲 `final` 時收（遊戲有 `allowReact(playerId)` 就照它，例如賓果觀眾）；大螢幕沒連著就丟掉 |

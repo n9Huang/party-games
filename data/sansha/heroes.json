@@ -1,0 +1,16 @@
+{
+  "note": "殺三國測試武將（12-10 確認，技能文字照 殺三國/技能表.md；公開前換成自己的）。kingdom：wei 魏、shu 蜀、wu 吳、qun 群；gender：m 男、f 女",
+  "heroes": [
+    { "key": "simayi", "name": "司馬懿", "kingdom": "wei", "hp": 3, "gender": "m", "skills": ["fankui", "guicai"] },
+    { "key": "liubei", "name": "劉備", "kingdom": "shu", "hp": 4, "gender": "m", "skills": ["rende", "jijiang"] },
+    { "key": "zhugeliang", "name": "諸葛亮", "kingdom": "shu", "hp": 3, "gender": "m", "skills": ["guanxing", "kongcheng"] },
+    { "key": "lvmeng", "name": "呂蒙", "kingdom": "wu", "hp": 4, "gender": "m", "skills": ["keji"] },
+    { "key": "diaochan", "name": "貂蟬", "kingdom": "qun", "hp": 3, "gender": "f", "skills": ["lijian", "biyue"] },
+    { "key": "sunshangxiang", "name": "孫尚香", "kingdom": "wu", "hp": 3, "gender": "f", "skills": ["jieyin", "xiaoji"], "img": "/img/sansha/sunshangxiang.jpg" },
+    { "key": "daqiao", "name": "大喬", "kingdom": "wu", "hp": 3, "gender": "f", "skills": ["guose", "liuli"] },
+    { "key": "xiaoqiao", "name": "小喬", "kingdom": "wu", "hp": 3, "gender": "f", "skills": ["tianxiang", "hongyan"] },
+    { "key": "zhoutai", "name": "周泰", "kingdom": "wu", "hp": 4, "gender": "m", "skills": ["buqu"] },
+    { "key": "zhangjiao", "name": "張角", "kingdom": "qun", "hp": 3, "gender": "m", "skills": ["leiji", "guidao", "huangtian"] },
+    { "key": "liushan", "name": "劉禪", "kingdom": "shu", "hp": 3, "gender": "m", "skills": ["xiangle", "fangquan", "ruoyu"] }
+  ]
+}

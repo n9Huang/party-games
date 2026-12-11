@@ -1,0 +1,468 @@
+// 殺三國：牌的效果（基本牌、錦囊、延時錦囊、武器、防具）
+const test = require("node:test");
+const assert = require("node:assert");
+const K = require("./sansha-kit");
+
+// 紅方 主劉備（4）副呂蒙（4）；藍方 主周泰（4）副貂蟬（3，女）
+// 格子：周泰 1、貂蟬 2 | 呂蒙 3、劉備 4；行動順序：呂蒙 → 貂蟬 → 劉備 → 周泰
+const B1 = { red: ["liubei", "lvmeng"], blue: ["zhoutai", "diaochan"] };
+const sha = (e, from, to, o = {}) => {
+  const c = o.card || K.give(e, from, o.key || "sha", o.find || {});
+  K.play(e, from);
+  K.act(e, Object.assign({ type: "card", cardId: c.id, targets: [].concat(to) }, o.extra || {}));
+  return c;
+};
+const useCard = (e, from, key, targets = [], find = {}) => {
+  const c = K.give(e, from, key, find);
+  K.play(e, from);
+  K.act(e, { type: "card", cardId: c.id, targets });
+  return c;
+};
+
+// ---------- 基本牌 ----------
+test("桃：受傷才能用，回復 1 點", () => {
+  const e = K.battle(B1);
+  const t = K.give(e, "lvmeng", "tao");
+  K.play(e, "lvmeng");
+  assert.ok(!K.ask(e).data.options.some((o) => o.cardId === t.id));
+  K.finish(e);
+  e.heroes.lvmeng.hp = 2;
+  K.play(e, "lvmeng");
+  K.act(e, { type: "card", cardId: t.id, targets: ["lvmeng"] });
+  assert.equal(K.hp(e, "lvmeng"), 3);
+});
+
+test("酒：下一張殺傷害 +1，每回合限一次", () => {
+  const e = K.battle(B1);
+  const j = K.give(e, "lvmeng", "jiu");
+  const j2 = K.give(e, "lvmeng", "jiu");
+  const s = K.give(e, "lvmeng", "sha");
+  K.play(e, "lvmeng");
+  K.act(e, { type: "card", cardId: j.id, targets: ["lvmeng"] });
+  assert.ok(!K.ask(e).data.options.some((o) => o.cardId === j2.id));
+  K.act(e, { type: "card", cardId: s.id, targets: ["diaochan"] });
+  e.timeout();
+  assert.equal(K.hp(e, "diaochan"), 1);
+});
+
+test("火殺、雷殺：屬性傷害", () => {
+  const e = K.battle(B1);
+  sha(e, "lvmeng", "diaochan", { key: "sha_fire" });
+  e.timeout();
+  assert.ok(e.logs.some((l) => l.type === "damage" && l.element === "fire"));
+});
+
+// ---------- 錦囊 ----------
+test("決鬥：從目標開始輪流出殺，先不出的人受到 1 點傷害", () => {
+  const e = K.battle(B1);
+  const s = K.give(e, "diaochan", "sha");
+  useCard(e, "lvmeng", "juedou", ["diaochan"]);
+  K.skipUntil(e, "respond", "B");
+  assert.equal(K.ask(e, "B").data.need, "sha");
+  e.answer("B", { way: "card", cardId: s.id });
+  assert.equal(K.ask(e).to[0], "R"); // 輪到呂蒙出殺
+  e.timeout();
+  assert.equal(K.hp(e, "lvmeng"), 3);
+  assert.equal(K.hp(e, "diaochan"), 3);
+});
+
+test("過河拆橋：棄置目標一張牌（裝備、判定區也可以）", () => {
+  const e = K.battle(B1);
+  const z = K.equip(e, "diaochan", "zhuge");
+  useCard(e, "lvmeng", "chai", ["diaochan"]);
+  K.skipUntil(e, "chooseCard");
+  assert.deepStrictEqual(K.ask(e).data.choices.map((c) => c.v), [z.id]);
+  K.act(e, { v: z.id });
+  assert.equal(e.heroes.diaochan.equip.weapon, null);
+  assert.equal(z.zone, "discard");
+});
+
+test("順手牽羊：距離 1 以內，拿走一張牌（手牌隨機）", () => {
+  const e = K.battle(B1);
+  K.give(e, "zhoutai", "tao");
+  const t = K.give(e, "diaochan", "tao");
+  const c = K.give(e, "lvmeng", "shun");
+  K.play(e, "lvmeng");
+  const o = K.opt(e, (x) => x.cardId === c.id);
+  assert.deepStrictEqual(o.targets.sort(), ["diaochan", "liubei"].sort().filter((x) => x === "diaochan")); // 劉備沒牌、周泰太遠
+  K.act(e, { type: "card", cardId: c.id, targets: ["diaochan"] });
+  K.skipUntil(e, "chooseCard");
+  K.act(e, { v: "hand" });
+  assert.equal(t.owner, "lvmeng");
+});
+
+test("無中生有：摸 2 張", () => {
+  const e = K.battle(B1);
+  useCard(e, "lvmeng", "wuzhong");
+  K.skipUntil(e, "play");
+  assert.equal(e.heroes.lvmeng.hand.length, 2);
+});
+
+test("南蠻入侵：其他所有人（含隊友）各出一張殺，否則受 1 點傷害", () => {
+  const e = K.battle(B1);
+  const s = K.give(e, "diaochan", "sha");
+  useCard(e, "lvmeng", "nanman");
+  K.skipUntil(e, "respond", "B");
+  assert.equal(K.ask(e, "B").data.hero, "diaochan");
+  e.answer("B", { way: "card", cardId: s.id });
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "diaochan"), 3);
+  assert.equal(K.hp(e, "liubei"), 3);
+  assert.equal(K.hp(e, "zhoutai"), 3);
+  assert.equal(K.hp(e, "lvmeng"), 4);
+});
+
+test("萬箭齊發：其他所有人各出一張閃", () => {
+  const e = K.battle(B1);
+  const s = K.give(e, "liubei", "shan");
+  useCard(e, "lvmeng", "wanjian");
+  K.skipUntil(e, "respond", "R");
+  assert.equal(K.ask(e, "R").data.hero, "liubei");
+  e.answer("R", { way: "card", cardId: s.id });
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "liubei"), 4);
+  assert.equal(K.hp(e, "diaochan"), 2);
+  assert.equal(K.hp(e, "zhoutai"), 3);
+});
+
+test("桃園結義：所有受傷的人回復 1 點", () => {
+  const e = K.battle(B1);
+  e.heroes.diaochan.hp = 1;
+  e.heroes.lvmeng.hp = 3;
+  useCard(e, "lvmeng", "taoyuan");
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "diaochan"), 2);
+  assert.equal(K.hp(e, "lvmeng"), 4);
+  assert.equal(K.hp(e, "liubei"), 4);
+});
+
+test("五穀豐登：亮出人數張牌，從使用者開始每人拿一張", () => {
+  const e = K.battle(B1);
+  useCard(e, "lvmeng", "wugu");
+  const seen = [];
+  for (let i = 0; i < 40 && e.pending && e.pending.kind !== "play"; i++) {
+    if (e.pending.kind === "chooseCard") seen.push(K.ask(e).data.hero);
+    e.timeout();
+  }
+  assert.deepStrictEqual(seen, ["lvmeng", "diaochan", "liubei", "zhoutai"]);
+  for (const id of seen) assert.equal(e.heroes[id].hand.length, 1);
+});
+
+test("借刀殺人：有武器的人要對指定的人出殺，不出就把武器交給使用者", () => {
+  const e = K.battle(B1);
+  const w = K.equip(e, "diaochan", "qinggang"); // 攻擊距離 2
+  const c = K.give(e, "lvmeng", "jiedao");
+  K.play(e, "lvmeng");
+  assert.throws(() => K.act(e, { type: "card", cardId: c.id, targets: ["liubei", "diaochan"] })); // 劉備沒武器
+  K.act(e, { type: "card", cardId: c.id, targets: ["diaochan", "liubei"] });
+  K.skipUntil(e, "respond", "B");
+  e.timeout();
+  assert.equal(w.owner, "lvmeng");
+  assert.equal(w.zone, "hand");
+});
+
+test("借刀殺人：出了殺就對指定的人結算", () => {
+  const e = K.battle(B1);
+  K.equip(e, "diaochan", "qinggang");
+  const s = K.give(e, "diaochan", "sha");
+  useCard(e, "lvmeng", "jiedao", ["diaochan", "liubei"]);
+  K.skipUntil(e, "respond", "B");
+  e.answer("B", { way: "card", cardId: s.id });
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "liubei"), 3);
+});
+
+test("火攻：目標展示手牌，使用者棄同花色的牌造成 1 點火焰傷害", () => {
+  const e = K.battle(B1);
+  const shown = K.give(e, "diaochan", "tao", { suit: "heart" });
+  const mine = K.give(e, "lvmeng", "shan", { suit: "heart" });
+  useCard(e, "lvmeng", "huogong", ["diaochan"]);
+  K.skipUntil(e, "chooseCard", "B");
+  e.answer("B", { cards: [shown.id] });
+  assert.deepStrictEqual(K.ask(e, "R").data.cards, [mine.id]);
+  e.answer("R", { cards: [mine.id] });
+  assert.equal(K.hp(e, "diaochan"), 2);
+});
+
+test("鐵索連環：橫置 1–2 人；屬性傷害傳導、普通傷害不傳；也可以重鑄", () => {
+  const e = K.battle(B1);
+  useCard(e, "lvmeng", "tiesuo", ["diaochan", "zhoutai"]);
+  K.skipUntil(e, "play");
+  assert.ok(e.heroes.diaochan.chained && e.heroes.zhoutai.chained);
+  K.finish(e);
+  K.run(e, e.damage({ source: e.heroes.lvmeng, target: e.heroes.diaochan, n: 1, element: null }));
+  assert.equal(K.hp(e, "zhoutai"), 4);
+  assert.ok(e.heroes.diaochan.chained);
+  K.run(e, e.damage({ source: e.heroes.lvmeng, target: e.heroes.diaochan, n: 1, element: "fire" }));
+  assert.equal(K.hp(e, "diaochan"), 1);
+  assert.equal(K.hp(e, "zhoutai"), 3);
+  assert.ok(!e.heroes.diaochan.chained && !e.heroes.zhoutai.chained);
+  // 重鑄
+  const c = K.give(e, "lvmeng", "tiesuo");
+  K.play(e, "lvmeng");
+  K.act(e, { type: "card", cardId: c.id, recast: true });
+  assert.equal(c.zone, "discard");
+  assert.equal(e.heroes.lvmeng.hand.length, 1);
+});
+
+// ---------- 延時錦囊 ----------
+test("樂不思蜀：判定不是紅桃就跳過出牌階段", () => {
+  const e = K.battle(B1);
+  useCard(e, "lvmeng", "lebu", ["diaochan"]);
+  K.finish(e);
+  assert.equal(e.heroes.diaochan.judge.length, 1);
+  K.top(e, { suit: "spade" });
+  K.turn(e, "diaochan");
+  K.finish(e);
+  assert.ok(K.logHas(e, /樂不思蜀生效/));
+  assert.ok(K.logHas(e, /跳過出牌階段/));
+  assert.equal(e.heroes.diaochan.judge.length, 0);
+});
+
+test("樂不思蜀：判定紅桃沒有效果", () => {
+  const e = K.battle(B1);
+  useCard(e, "lvmeng", "lebu", ["diaochan"]);
+  K.finish(e);
+  K.top(e, { suit: "heart" });
+  K.turn(e, "diaochan");
+  K.skipUntil(e, "play");
+  assert.equal(e.pending.kind, "play");
+});
+
+test("兵糧寸斷：距離 1，判定不是梅花就跳過抽牌階段", () => {
+  const e = K.battle(B1);
+  const c = K.give(e, "lvmeng", "bingliang");
+  K.play(e, "lvmeng");
+  assert.deepStrictEqual(K.opt(e, (x) => x.cardId === c.id).targets.sort(), ["diaochan", "liubei"]);
+  K.act(e, { type: "card", cardId: c.id, targets: ["diaochan"] });
+  K.finish(e);
+  K.top(e, { suit: "heart" });
+  K.turn(e, "diaochan");
+  K.skipUntil(e, "play");
+  assert.equal(e.heroes.diaochan.hand.length, 0);
+  assert.ok(K.logHas(e, /兵糧寸斷生效/));
+});
+
+test("閃電：黑桃 2–9 受 3 點雷電傷害；沒中就移到下一位", () => {
+  const e = K.battle(B1);
+  useCard(e, "lvmeng", "shandian", ["lvmeng"]);
+  K.finish(e);
+  K.top(e, { suit: "heart" });
+  K.turn(e, "lvmeng");
+  K.finish(e);
+  assert.equal(e.heroes.diaochan.judge[0].key, "shandian");
+  K.top(e, { suit: "spade", rank: 5 });
+  K.turn(e, "diaochan");
+  K.finish(e);
+  assert.equal(e.heroes.diaochan.alive, false); // 3 點雷電，體力 3
+});
+
+test("延時錦囊可以被無懈可擊抵消", () => {
+  const e = K.battle(B1);
+  useCard(e, "lvmeng", "lebu", ["diaochan"]);
+  K.finish(e);
+  const w = K.give(e, "zhoutai", "wuxie");
+  K.top(e, { suit: "spade" });
+  K.turn(e, "diaochan");
+  assert.equal(e.pending.kind, "wuxie");
+  e.answer("B", { cardId: w.id });
+  e.answer("R", { pass: true });
+  K.skipUntil(e, "play");
+  assert.equal(e.pending.kind, "play");
+});
+
+// ---------- 武器 ----------
+test("裝備：同一欄換新的，舊的進棄牌堆", () => {
+  const e = K.battle(B1);
+  const z = K.equip(e, "lvmeng", "zhuge");
+  const q = K.give(e, "lvmeng", "qinggang");
+  K.play(e, "lvmeng");
+  K.act(e, { type: "card", cardId: q.id, targets: ["lvmeng"] });
+  assert.equal(e.heroes.lvmeng.equip.weapon, q);
+  assert.equal(z.zone, "discard");
+  assert.equal(e.attackRange(e.heroes.lvmeng), 2);
+});
+
+test("諸葛連弩：殺不限次數", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "zhuge");
+  const s1 = K.give(e, "lvmeng", "sha");
+  const s2 = K.give(e, "lvmeng", "sha");
+  K.play(e, "lvmeng");
+  K.act(e, { type: "card", cardId: s1.id, targets: ["diaochan"] });
+  e.timeout();
+  assert.ok(K.opt(e, (o) => o.cardId === s2.id));
+});
+
+test("青釭劍：無視防具（仁王盾擋不住黑殺）", () => {
+  const e = K.battle(B1);
+  K.equip(e, "diaochan", "renwang");
+  sha(e, "lvmeng", "diaochan", { find: { suit: "spade" } });
+  assert.equal(e.pending.kind, "play"); // 仁王盾：黑殺無效，不用問閃
+  assert.equal(K.hp(e, "diaochan"), 3);
+  K.finish(e);
+  K.equip(e, "lvmeng", "qinggang");
+  sha(e, "lvmeng", "diaochan", { find: { suit: "spade" } });
+  e.timeout();
+  assert.equal(K.hp(e, "diaochan"), 2);
+});
+
+test("古錠刀：目標沒有手牌，殺傷害 +1", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "guding");
+  sha(e, "lvmeng", "diaochan");
+  e.timeout();
+  assert.equal(K.hp(e, "diaochan"), 1);
+});
+
+test("雌雄雙股劍：殺異性，對方棄一張手牌或讓你摸一張", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "cixiong");
+  K.give(e, "diaochan", "tao");
+  sha(e, "lvmeng", "diaochan");
+  assert.equal(K.ask(e).data.skill, "eq:cixiong");
+  K.act(e, { yes: true });
+  e.answer("B", { cards: [] });
+  assert.equal(e.heroes.lvmeng.hand.length, 1);
+});
+
+test("青龍偃月刀：殺被閃過，可以再對同一人出殺", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "qinglong");
+  const shan = K.give(e, "diaochan", "shan");
+  const s2 = K.give(e, "lvmeng", "sha");
+  sha(e, "lvmeng", "diaochan");
+  e.answer("B", { way: "card", cardId: shan.id });
+  assert.equal(K.ask(e).data.skill, "eq:qinglong");
+  K.act(e, { cards: [s2.id] });
+  e.timeout();
+  assert.equal(K.hp(e, "diaochan"), 2);
+});
+
+test("貫石斧：殺被閃過，棄兩張牌仍然命中", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "guanshi");
+  const shan = K.give(e, "diaochan", "shan");
+  const a = K.give(e, "lvmeng", "tao");
+  const b = K.give(e, "lvmeng", "tao");
+  sha(e, "lvmeng", "diaochan");
+  e.answer("B", { way: "card", cardId: shan.id });
+  assert.throws(() => K.act(e, { cards: [a.id] }));
+  K.act(e, { cards: [a.id, b.id] });
+  assert.equal(K.hp(e, "diaochan"), 2);
+});
+
+test("寒冰劍：防止殺的傷害，改為棄置目標兩張牌", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "hanbing");
+  K.give(e, "diaochan", "tao");
+  const z = K.equip(e, "diaochan", "zhuge");
+  sha(e, "lvmeng", "diaochan");
+  e.timeout(); // 不出閃
+  K.act(e, { yes: true });
+  K.act(e, { v: z.id });
+  K.act(e, { v: "hand" });
+  assert.equal(K.hp(e, "diaochan"), 3);
+  assert.equal(e.heroes.diaochan.hand.length, 0);
+  assert.equal(e.heroes.diaochan.equip.weapon, null);
+});
+
+test("麒麟弓：攻擊距離 5，殺造成傷害時可以棄掉目標一匹馬", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "qilin");
+  const h = K.equip(e, "zhoutai", "jueying");
+  sha(e, "lvmeng", "zhoutai");
+  e.timeout();
+  K.act(e, { cards: [h.id] });
+  assert.equal(e.heroes.zhoutai.equip.defHorse, null);
+  assert.equal(K.hp(e, "zhoutai"), 3);
+});
+
+test("丈八蛇矛：兩張手牌當殺使用或打出", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "zhangba");
+  const a = K.give(e, "lvmeng", "tao");
+  const b = K.give(e, "lvmeng", "shan");
+  K.play(e, "lvmeng");
+  K.act(e, { type: "skill", skill: "zhangba", cards: [a.id, b.id], targets: ["diaochan"] });
+  e.timeout();
+  assert.equal(K.hp(e, "diaochan"), 2);
+  assert.equal(e.turn.shaCount, 1);
+});
+
+test("方天畫戟：殺是最後一張手牌時可以指定最多 3 個目標", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "fangtian");
+  const s = K.give(e, "lvmeng", "sha");
+  K.play(e, "lvmeng");
+  assert.equal(K.opt(e, (o) => o.cardId === s.id).maxT, 3);
+  K.act(e, { type: "card", cardId: s.id, targets: ["diaochan", "zhoutai", "liubei"] });
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "diaochan"), 2);
+  assert.equal(K.hp(e, "zhoutai"), 3);
+  assert.equal(K.hp(e, "liubei"), 3);
+});
+
+test("朱雀羽扇：普通殺可以改成火殺", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "zhuque");
+  K.equip(e, "diaochan", "tengjia");
+  sha(e, "lvmeng", "diaochan", { extra: { fire: true } });
+  e.timeout();
+  assert.equal(K.hp(e, "diaochan"), 1); // 藤甲：火焰 +1
+});
+
+// ---------- 防具 ----------
+test("八卦陣：需要閃時判定，紅色視為出閃；黑色可以再出閃", () => {
+  const e = K.battle(B1);
+  K.equip(e, "diaochan", "bagua");
+  K.top(e, { suit: "heart" });
+  sha(e, "lvmeng", "diaochan");
+  assert.ok(K.ask(e, "B").data.ways.some((w) => w.way === "bagua"));
+  e.answer("B", { way: "bagua" });
+  assert.equal(K.hp(e, "diaochan"), 3);
+  K.finish(e);
+  K.top(e, { suit: "spade" });
+  sha(e, "lvmeng", "diaochan");
+  e.answer("B", { way: "bagua" });
+  assert.ok(!K.ask(e, "B").data.ways.some((w) => w.way === "bagua")); // 一次殺只能判一次
+  e.timeout();
+  assert.equal(K.hp(e, "diaochan"), 2);
+});
+
+test("仁王盾：黑色殺無效，紅色殺有效", () => {
+  const e = K.battle(B1);
+  K.equip(e, "diaochan", "renwang");
+  sha(e, "lvmeng", "diaochan", { find: { suit: "heart" } });
+  e.timeout();
+  assert.equal(K.hp(e, "diaochan"), 2);
+});
+
+test("藤甲：普通殺、南蠻、萬箭無效；火焰傷害 +1", () => {
+  const e = K.battle(B1);
+  K.equip(e, "diaochan", "tengjia");
+  sha(e, "lvmeng", "diaochan");
+  assert.equal(e.pending.kind, "play");
+  K.finish(e);
+  useCard(e, "lvmeng", "nanman");
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "diaochan"), 3);
+  K.finish(e);
+  K.run(e, e.damage({ source: e.heroes.lvmeng, target: e.heroes.diaochan, n: 1, element: "fire" }));
+  assert.equal(K.hp(e, "diaochan"), 1);
+});
+
+test("白銀獅子：一次最多受 1 點傷害；失去時回復 1 點", () => {
+  const e = K.battle(B1);
+  const b = K.equip(e, "zhoutai", "baiyin");
+  K.run(e, e.damage({ source: e.heroes.lvmeng, target: e.heroes.zhoutai, n: 3 }));
+  assert.equal(K.hp(e, "zhoutai"), 3);
+  K.run(e, e.discardFrom(e.heroes.zhoutai, [b], "測試"));
+  assert.equal(K.hp(e, "zhoutai"), 4);
+});
+
+test("牌數守恆：157 張", () => {
+  const e = K.battle(B1);
+  assert.equal(Object.keys(e.cards).length, 157);
+  assert.equal(e.deck.length, 157);
+});

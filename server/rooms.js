@@ -166,6 +166,10 @@ class Room {
     if (active === 0) throw new GameError("err.noPlayers", "還沒有玩家加入");
     const min = gameMeta(gameId).minPlayers || 1; // 伺服器把關，不只靠大螢幕停用按鈕
     if (active < min) throw new GameError("err.minPlayers", `這款遊戲至少要 ${min} 人`, { min });
+    // 人數上限：只有 meta 宣告 strictMax 的遊戲才由伺服器擋（例如殺三國固定 2 人）；
+    // 賓果、你畫我猜的 maxPlayers 20 只是建議人數，房間最多 30 人時照樣能開，不受影響
+    const { maxPlayers: max, strictMax } = gameMeta(gameId);
+    if (strictMax && max && active > max) throw new GameError("err.maxPlayers", `這款遊戲最多 ${max} 人，請先移出多的玩家`, { max });
     this.lobby.gameId = gameId;
     this.game = createGame(gameId, this, options || {});
     this.game.start();

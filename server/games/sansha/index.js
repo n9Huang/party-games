@@ -1,0 +1,285 @@
+// 殺三國：平台介面（房間 ↔ 規則引擎）
+// 規則全在 engine.js（＋flow／combat／cards／skills），這裡只做三件事：
+//   1. 計時器：引擎停在詢問上，這裡照詢問的 timeout 倒數，時間到呼叫 engine.timeout()
+//      出牌階段整段共用 60 秒：中間跳出的回應窗口（對方出閃、無懈…）不扣出牌時間
+//   2. 收手機動作：player:action { type: "answer", data: { askId, ...答案 } } → engine.answer()
+//   3. 畫面資料：iPad 只拿公開資訊；手機另外拿自己的手牌、自己選到的暗將、問自己的詢問
+// S2（12-11）：正式登記。先後手抽牌、十將輪選照設計稿在 iPad 上點 → screen:cmd game { type: "answer", data }，
+// 由伺服器代替「現在被問的那位玩家」回答（只限 toss、draft 兩種詢問）
+const { Engine } = require("./engine");
+const { PLAY_MS } = require("./asks");
+const { GameError } = require("../../errors");
+const HERO_DATA = require("../../../data/sansha/heroes.json");
+const CARD_DATA = require("../../../data/sansha/cards.json");
+const SKILL_TEXT = require("../../../data/sansha/skill-text.json").skills;
+const CARD_TEXT = require("../../../data/sansha/card-text.json").cards;
+
+// 畫面用的靜態資料（武將、技能說明、牌名）：每次同步都帶，畫面不用另外載
+const DEFS = (() => {
+  const heroes = {};
+  for (const h of HERO_DATA.heroes) heroes[h.key] = { key: h.key, name: h.name, kingdom: h.kingdom, hp: h.hp, gender: h.gender, skills: h.skills, img: h.img || null };
+  const cards = {};
+  for (const [k, d] of Object.entries(CARD_DATA.defs)) cards[k] = { name: d.name, type: d.type, range: d.range || null, motion: d.motion || null, desc: CARD_TEXT[k] || "" };
+  return { heroes, skills: SKILL_TEXT, cards };
+})();
+// 輪選順序（同 flow.js 的 DRAFT）：選將方 1 → 先攻方 2 → 選將方 2 → 先攻方 2 → 選將方 2 → 先攻方 1
+const DRAFT_SEQ = [["picker", 1], ["first", 2], ["picker", 2], ["first", 2], ["picker", 2], ["first", 1]];
+// iPad 可以代答的詢問
+const SCREEN_KINDS = new Set(["toss", "draft"]);
+
+class SanshaGame {
+  constructor(room, options) {
+    this.room = room;
+    const o = options || {};
+    const ids = room.activePlayerIds();
+    if (ids.length !== 2) throw new GameError("err.maxPlayers", "殺三國需要剛好 2 位玩家", { max: 2 });
+    this.engine = new Engine(ids.slice(0, 2), { rng: o.rng || Math.random });
+    this.timer = null;
+    this.timerDue = null;
+    this.timerFn = null;
+    this.paused = false;
+    this.pausedRemaining = 0;
+    this.askId = null; // 目前計時的詢問
+    this.playLeft = null; // 出牌階段剩下的毫秒 { key, ms }
+    this.playStartedAt = 0;
+  }
+
+  get phase() {
+    return this.engine.phase === "over" ? "final" : this.engine.phase;
+  }
+
+  start() {
+    this.sync();
+  }
+
+  // ---- 計時器（跟賓果同一套：可暫停）----
+  schedule(ms, fn) {
+    this.clearTimer();
+    this.timerFn = fn;
+    if (this.paused) {
+      this.pausedRemaining = ms;
+      return;
+    }
+    this.timerDue = Date.now() + ms;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.timerDue = null;
+      this.timerFn = null;
+      fn();
+    }, ms);
+  }
+  clearTimer() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.timerDue = null;
+  }
+  pause() {
+    if (this.paused || this.phase === "final") return;
+    this.paused = true;
+    this.pausedRemaining = this.timerDue ? Math.max(0, this.timerDue - Date.now()) : 0;
+    this.clearTimer();
+  }
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    if (this.timerFn) this.schedule(this.pausedRemaining, this.timerFn);
+  }
+
+  // 引擎狀態變了：重新排計時器、推畫面
+  sync() {
+    const q = this.engine.pending;
+    if (!q) {
+      this.clearTimer();
+      this.timerFn = null;
+      this.askId = null;
+    } else if (q.id !== this.askId) {
+      this.settlePlayClock();
+      this.askId = q.id;
+      const spec = q.specs[q.to[0]];
+      let ms = spec.timeout;
+      if (spec.phaseKey) {
+        // 出牌階段：同一個階段共用 60 秒
+        if (!this.playLeft || this.playLeft.key !== spec.phaseKey) this.playLeft = { key: spec.phaseKey, ms: PLAY_MS };
+        ms = this.playLeft.ms;
+        this.playStartedAt = Date.now();
+      }
+      if (ms) {
+        const id = q.id;
+        this.schedule(Math.max(0, ms), () => {
+          if (this.engine.pending && this.engine.pending.id === id) {
+            this.engine.timeout();
+            this.sync();
+          }
+        });
+      } else {
+        this.clearTimer();
+        this.timerFn = null;
+      }
+    }
+    this.room.requestSync();
+  }
+  // 離開出牌詢問時，把用掉的時間從出牌階段扣掉
+  settlePlayClock() {
+    if (this.playLeft && this.playStartedAt) {
+      this.playLeft.ms -= Date.now() - this.playStartedAt;
+      this.playStartedAt = 0;
+    }
+  }
+
+  onPlayerAction(pid, type, data) {
+    if (this.paused || type !== "answer") return;
+    const d = data && typeof data === "object" ? data : {};
+    const q = this.engine.pending;
+    if (!q) return;
+    if (d.askId !== undefined && Number(d.askId) !== q.id) return; // 舊的詢問（網路延遲），忽略
+    this.engine.answer(pid, d); // 不合法會丟 GameError，rooms.js 回給手機
+    this.sync();
+  }
+
+  onHostAction(type, data) {
+    if (type === "answer") {
+      // iPad 上點的先後手、十將輪選：代替被問的那位玩家回答
+      const q = this.engine.pending;
+      const d = data && typeof data === "object" ? data : {};
+      if (this.paused || !q || !SCREEN_KINDS.has(q.kind)) return;
+      if (d.askId !== undefined && Number(d.askId) !== q.id) return;
+      this.engine.answer(q.to[0], d);
+      this.sync();
+      return;
+    }
+    if (type === "pause") this.pause();
+    else if (type === "resume") this.resume();
+    else if (type === "next") {
+      // 主持人「下一步」：目前的詢問直接用預設答案
+      if (this.paused || !this.engine.pending) return;
+      this.engine.timeout();
+      this.sync();
+    }
+  }
+
+  allowReact(pid) {
+    return this.phase === "final" || !this.engine.P[pid];
+  }
+
+  dispose() {
+    this.clearTimer();
+    this.timerFn = null;
+  }
+
+  // ---- 畫面資料 ----
+  who(pid) {
+    const p = this.room.getPlayer(pid);
+    return p ? { id: p.id, name: p.name, avatar: p.avatar } : { id: pid, name: "（已離開）", avatar: "👻", left: true };
+  }
+  cardInfo(c) {
+    if (!c) return null;
+    return { id: c.id, key: c.as || c.key, real: c.key, suit: c.suit, rank: c.rank };
+  }
+  heroPublic(h) {
+    const e = this.engine;
+    const eq = {};
+    for (const s of Object.keys(h.equip)) eq[s] = this.cardInfo(h.equip[s]);
+    return {
+      id: h.id,
+      key: h.key,
+      owner: h.owner,
+      side: e.sideOf(h),
+      role: h.role,
+      hp: h.hp,
+      maxHp: h.maxHp,
+      alive: h.alive,
+      handCount: h.hand.length,
+      equip: eq,
+      judge: h.judge.map((c) => this.cardInfo(c)),
+      onCard: h.onCard.map((c) => this.cardInfo(c)),
+      chained: h.chained,
+      flipped: h.flipped,
+      cell: h.alive ? e.pos(h) : null,
+      skills: h.skills,
+      // 查詢後的最終值（畫面直接顯示，不要自己算）
+      range: e.attackRange(h),
+    };
+  }
+  common() {
+    const e = this.engine;
+    const q = e.pending;
+    const turn = e.turn;
+    return {
+      id: "sansha",
+      name: "殺三國",
+      phase: this.phase,
+      paused: this.paused,
+      timerDue: this.paused ? null : this.timerDue,
+      pausedRemaining: this.paused ? this.pausedRemaining : null,
+      sides: e.pids.map((p) => ({ ...this.who(p), side: e.P[p].side })),
+      picker: e.picker,
+      first: e.first,
+      order: e.order,
+      heroes: e.order.map((id) => this.heroPublic(e.heroes[id])),
+      deckCount: e.deck.length,
+      discardTop: this.cardInfo(e.discardPile[e.discardPile.length - 1]),
+      round: e.round,
+      turn: turn ? { hero: turn.hero.id, phase: turn.phase, extra: turn.extra } : null,
+      // 現在在等誰、等什麼（公開：大家都看得到對方正在想）
+      waiting: q ? { askId: q.id, kind: q.kind, to: q.to, answered: Object.keys(q.answers) } : null,
+      winner: e.winner,
+      toss: e.setup.toss,
+      // 輪選：每一步是哪一方選幾位、現在第幾步（setup 之後 step ＝ 6）
+      draft: {
+        step: e.setup.turnIdx,
+        seq: e.picker ? DRAFT_SEQ.map(([who, n]) => ({ pid: who === "picker" ? e.picker : e.first, n })) : [],
+      },
+      defs: DEFS,
+      log: e.logs.filter((l) => !l.debug).slice(-60).map((l) => (l.secret ? { ...l, cards: undefined } : l)),
+    };
+  }
+  draftPublic(pid) {
+    const s = this.engine.setup;
+    // 暗將：只有選到的人看得到是誰
+    return s.pool.map((x) => ({ slot: x.slot, dark: x.dark, by: x.by, key: !x.dark || (pid && x.by === pid) ? x.key : null }));
+  }
+
+  screenView() {
+    return { ...this.common(), pool: this.draftPublic(null) };
+  }
+
+  playerView(pid) {
+    const e = this.engine;
+    const base = { ...this.common(), pool: this.draftPublic(pid) };
+    if (!e.P[pid]) return { ...base, spectator: true };
+    const mine = Object.values(e.heroes).filter((h) => h.owner === pid);
+    const q = e.pending;
+    let ask = null;
+    if (q && q.to.includes(pid) && q.answers[pid] === undefined) {
+      const spec = q.specs[pid];
+      ask = { askId: q.id, kind: q.kind, prompt: spec.prompt, data: spec.data };
+    }
+    // 詢問裡提到的牌（觀星的五張、五穀豐登…）一起附上內容
+    const seen = {};
+    if (ask && ask.data && Array.isArray(ask.data.cards)) for (const id of ask.data.cards) seen[id] = this.cardInfo(e.cards[id]);
+    return {
+      ...base,
+      me: e.P[pid].side,
+      drafted: e.setup.drafted[pid] || [],
+      hands: mine.map((h) => ({ hero: h.id, cards: h.hand.map((c) => this.cardInfo(c)) })),
+      ask,
+      cards: seen,
+    };
+  }
+}
+
+SanshaGame.meta = {
+  id: "sansha",
+  name: "殺三國",
+  icon: "⚔️",
+  description: "兩人各領兩員武將，手機出牌、iPad 看戰場的三國卡牌對戰",
+  tag: "🃏 卡牌類",
+  minPlayers: 2,
+  maxPlayers: 2,
+  strictMax: true,
+  minutes: 30,
+  level: 5,
+  color: ["#9e2a22", "#274c77"],
+};
+
+module.exports = SanshaGame;

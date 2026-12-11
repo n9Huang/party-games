@@ -1,0 +1,257 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iPad — 先後手抽牌決定</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'scroll-bg': '#F3E9D2',
+            'scroll-paper': '#FAF3E3',
+            'scroll-edge': '#D8C5A0',
+            'sumi-ink': '#1F1915',
+            'sumi-muted': '#5E5043',
+            'cinnabar': '#9E2A22',
+            'cinnabar-dark': '#731B15',
+            'indigo-ink': '#274C77',
+            'indigo-dark': '#1A3554',
+            'brass-gold': '#A67C2E',
+            'lacquer-wood': '#2B1D14',
+          },
+          fontFamily: {
+            'display': ['"Noto Serif TC"', 'serif'],
+            'body': ['"Noto Sans TC"', 'sans-serif'],
+            'mono': ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Noto+Sans+TC:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@600;700;900&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+    @keyframes flipReveal {
+      0% { transform: scaleX(0.15) scale(1.04); opacity: 0.7; }
+      100% { transform: scaleX(1) scale(1); opacity: 1; }
+    }
+    .animate-reveal { animation: flipReveal 260ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+  </style>
+</head>
+<body class="bg-lacquer-wood text-sumi-ink font-body antialiased select-none">
+  <div class="min-h-[1024px] w-full flex items-center justify-center p-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- iPad Landscape Scroll Stage (1024x768) -->
+    <main class="relative w-full max-w-[1024px] min-h-[768px] flex flex-col justify-between bg-scroll-bg border-y-4 border-x-8 border-lacquer-wood rounded-lg overflow-hidden shadow-2xl" style="background-image: radial-gradient(circle at 50% 45%, #FAF3E3 0%, #EFE2C6 70%, #E3D1AC 100%);">
+
+      <!-- Classical Double Ink Border -->
+      <div class="pointer-events-none absolute inset-3 border border-brass-gold/50 rounded-sm"></div>
+      <div class="pointer-events-none absolute inset-4 border border-sumi-ink/15"></div>
+
+      <!-- TOP HEADER -->
+      <header class="relative z-20 flex items-center justify-between px-10 pt-8">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-sm bg-sumi-ink text-scroll-paper font-display text-sm font-bold tracking-widest">第一幕</span>
+          <h1 class="font-display text-3xl font-black text-sumi-ink tracking-wide">先後手抽牌決定</h1>
+        </div>
+
+        <button id="reset-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-sm bg-scroll-paper border border-sumi-ink/30 text-sumi-ink text-sm font-bold hover:bg-scroll-edge transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-base">refresh</span>
+          <span>重新抽牌</span>
+        </button>
+      </header>
+
+      <!-- CENTER STAGE: LEFT RED SEMICIRCLE + 2 DARK CARDS + RIGHT BLUE SEMICIRCLE -->
+      <section class="relative z-10 flex-1 flex items-center justify-between">
+
+        <!-- LEFT: RED PLAYER SEMICIRCLE DROP ZONE -->
+        <div id="zone-red" data-faction="red" class="drop-zone relative -ml-28 w-56 h-[420px] rounded-r-full bg-scroll-paper/95 border-4 border-dashed border-cinnabar flex flex-col items-end justify-center pr-10 shadow-inner transition-all duration-200">
+          <div class="flex flex-col items-center gap-2 text-center">
+            <div class="w-16 h-16 rounded-full bg-cinnabar text-scroll-paper border-2 border-brass-gold shadow-lg flex items-center justify-center font-display text-2xl font-black">紅</div>
+            <span class="font-display text-lg font-black text-cinnabar-dark">玩家紅</span>
+            <span id="red-zone-status" class="text-xs font-bold text-sumi-ink">拖入此區</span>
+          </div>
+        </div>
+
+        <!-- CENTER: TWO FACE-DOWN CARDS -->
+        <div class="flex flex-col items-center gap-8 px-6">
+          <p id="instruction-text" class="px-5 py-2 rounded-full bg-scroll-paper/90 border border-brass-gold/60 text-sm font-bold text-sumi-ink shadow-sm">
+            將任一張暗牌拖曳至左側「紅區」或右側「藍區」，即可翻開並決定先後手
+          </p>
+
+          <div class="flex items-center justify-center gap-14">
+            <!-- Card A -->
+            <div class="flex flex-col items-center gap-3">
+              <div id="mystery-card-0" draggable="true" data-card-index="0" class="mystery-card relative w-48 h-72 rounded-md bg-lacquer-wood border-4 border-brass-gold shadow-2xl flex flex-col items-center justify-center p-4 cursor-grab active:cursor-grabbing transition-all duration-200 hover:-translate-y-2" style="background-image: radial-gradient(circle at 50% 50%, #3E2A1E 0%, #23160F 100%);">
+                <div class="pointer-events-none absolute inset-2.5 border border-brass-gold/40 rounded-sm"></div>
+                <div class="w-20 h-20 rounded-full border-2 border-brass-gold/60 flex items-center justify-center mb-3 bg-lacquer-wood/80">
+                  <span class="font-display text-3xl font-black text-brass-gold">令</span>
+                </div>
+                <span class="font-display text-lg font-bold text-scroll-paper tracking-widest">未知兵符</span>
+                <span class="text-xs text-scroll-edge mt-1">拖曳至紅／藍區</span>
+              </div>
+              <span id="badge-card-0" class="hidden px-3 py-1 rounded-full text-xs font-bold shadow"></span>
+            </div>
+
+            <!-- Card B -->
+            <div class="flex flex-col items-center gap-3">
+              <div id="mystery-card-1" draggable="true" data-card-index="1" class="mystery-card relative w-48 h-72 rounded-md bg-lacquer-wood border-4 border-brass-gold shadow-2xl flex flex-col items-center justify-center p-4 cursor-grab active:cursor-grabbing transition-all duration-200 hover:-translate-y-2" style="background-image: radial-gradient(circle at 50% 50%, #3E2A1E 0%, #23160F 100%);">
+                <div class="pointer-events-none absolute inset-2.5 border border-brass-gold/40 rounded-sm"></div>
+                <div class="w-20 h-20 rounded-full border-2 border-brass-gold/60 flex items-center justify-center mb-3 bg-lacquer-wood/80">
+                  <span class="font-display text-3xl font-black text-brass-gold">令</span>
+                </div>
+                <span class="font-display text-lg font-bold text-scroll-paper tracking-widest">未知兵符</span>
+                <span class="text-xs text-scroll-edge mt-1">拖曳至紅／藍區</span>
+              </div>
+              <span id="badge-card-1" class="hidden px-3 py-1 rounded-full text-xs font-bold shadow"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: BLUE PLAYER SEMICIRCLE DROP ZONE -->
+        <div id="zone-blue" data-faction="blue" class="drop-zone relative -mr-28 w-56 h-[420px] rounded-l-full bg-scroll-paper/95 border-4 border-dashed border-indigo-ink flex flex-col items-start justify-center pl-10 shadow-inner transition-all duration-200">
+          <div class="flex flex-col items-center gap-2 text-center">
+            <div class="w-16 h-16 rounded-full bg-indigo-ink text-scroll-paper border-2 border-brass-gold shadow-lg flex items-center justify-center font-display text-2xl font-black">藍</div>
+            <span class="font-display text-lg font-black text-indigo-dark">玩家藍</span>
+            <span id="blue-zone-status" class="text-xs font-bold text-sumi-ink">拖入此區</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- BOTTOM STATUS BAR -->
+      <footer class="relative z-20 flex items-center justify-center px-10 pb-8">
+        <div id="result-banner" class="px-6 py-2.5 rounded-sm bg-scroll-paper/90 border border-brass-gold/60 text-sm font-bold text-sumi-muted">
+          等待玩家抽牌決定先後手順序⋯⋯
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const card0 = document.getElementById('mystery-card-0');
+      const card1 = document.getElementById('mystery-card-1');
+      const badge0 = document.getElementById('badge-card-0');
+      const badge1 = document.getElementById('badge-card-1');
+      const zoneRed = document.getElementById('zone-red');
+      const zoneBlue = document.getElementById('zone-blue');
+      const redStatus = document.getElementById('red-zone-status');
+      const blueStatus = document.getElementById('blue-zone-status');
+      const resultBanner = document.getElementById('result-banner');
+      const resetBtn = document.getElementById('reset-btn');
+
+      let draggedIdx = null;
+      let revealed = false;
+      const outcomes = [
+        { title: '先攻', sub: '首輪優先出牌・搶佔先機', icon: 'swords' },
+        { title: '選將', sub: '優先挑選武將・掌握陣容', icon: 'military_tech' }
+      ];
+
+      function renderFaceDown(el, badgeEl) {
+        el.style.backgroundImage = 'radial-gradient(circle at 50% 50%, #3E2A1E 0%, #23160F 100%)';
+        el.className = 'mystery-card relative w-48 h-72 rounded-md bg-lacquer-wood border-4 border-brass-gold shadow-2xl flex flex-col items-center justify-center p-4 cursor-grab active:cursor-grabbing transition-all duration-200 hover:-translate-y-2';
+        el.innerHTML = `
+          <div class="pointer-events-none absolute inset-2.5 border border-brass-gold/40 rounded-sm"></div>
+          <div class="w-20 h-20 rounded-full border-2 border-brass-gold/60 flex items-center justify-center mb-3 bg-lacquer-wood/80">
+            <span class="font-display text-3xl font-black text-brass-gold">令</span>
+          </div>
+          <span class="font-display text-lg font-bold text-scroll-paper tracking-widest">未知兵符</span>
+          <span class="text-xs text-scroll-edge mt-1">拖曳至紅／藍區</span>
+        `;
+        badgeEl.classList.add('hidden');
+      }
+
+      function revealCards(chosenIdx, chosenFaction) {
+        if (revealed) return;
+        revealed = true;
+
+        const firstIdx = Math.random() < 0.5 ? 0 : 1;
+        const cardData = [
+          firstIdx === 0 ? outcomes[0] : outcomes[1],
+          firstIdx === 1 ? outcomes[0] : outcomes[1]
+        ];
+
+        const otherFaction = chosenFaction === 'red' ? 'blue' : 'red';
+        const factions = [
+          chosenIdx === 0 ? chosenFaction : otherFaction,
+          chosenIdx === 1 ? chosenFaction : otherFaction
+        ];
+
+        [
+          { el: card0, badge: badge0, data: cardData[0], faction: factions[0] },
+          { el: card1, badge: badge1, data: cardData[1], faction: factions[1] }
+        ].forEach((item) => {
+          const isRed = item.faction === 'red';
+          const ringClass = isRed ? 'ring-4 ring-cinnabar border-cinnabar' : 'ring-4 ring-indigo-ink border-indigo-ink';
+          const textColor = isRed ? 'text-cinnabar' : 'text-indigo-ink';
+          const badgeBg = isRed ? 'bg-cinnabar text-scroll-paper' : 'bg-indigo-ink text-scroll-paper';
+          const label = isRed ? '玩家紅歸屬' : '玩家藍歸屬';
+
+          item.el.style.backgroundImage = 'none';
+          item.el.className = `animate-reveal relative w-48 h-72 rounded-md bg-scroll-paper border-4 ${ringClass} shadow-2xl flex flex-col items-center justify-between p-5 cursor-default`;
+          item.el.innerHTML = `
+            <span class="font-mono text-xs font-bold ${textColor} tracking-widest">${label}</span>
+            <div class="flex flex-col items-center gap-2">
+              <span class="material-symbols-outlined text-5xl ${textColor}">${item.data.icon}</span>
+              <span class="font-display text-4xl font-black ${textColor}">${item.data.title}</span>
+            </div>
+            <span class="text-xs font-bold text-sumi-muted text-center border-t border-brass-gold/30 pt-2 w-full">${item.data.sub}</span>
+          `;
+          item.badge.textContent = `${isRed ? '紅圈' : '藍圈'}・${item.data.title}`;
+          item.badge.className = `px-3 py-1 rounded-full text-xs font-bold shadow ${badgeBg}`;
+          item.badge.classList.remove('hidden');
+        });
+
+        const redResult = factions[0] === 'red' ? cardData[0].title : cardData[1].title;
+        const blueResult = factions[0] === 'blue' ? cardData[0].title : cardData[1].title;
+        redStatus.textContent = `抽得：${redResult}`;
+        blueStatus.textContent = `抽得：${blueResult}`;
+        resultBanner.textContent = `結果出爐：玩家紅為「${redResult}」，玩家藍為「${blueResult}」`;
+        resultBanner.className = 'px-6 py-2.5 rounded-sm bg-scroll-paper border-2 border-brass-gold text-sm font-bold text-sumi-ink shadow';
+      }
+
+      [card0, card1].forEach((card) => {
+        card.addEventListener('dragstart', (e) => {
+          draggedIdx = Number(card.dataset.cardIndex);
+          e.dataTransfer.setData('text/plain', String(draggedIdx));
+        });
+      });
+
+      [zoneRed, zoneBlue].forEach((zone) => {
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          zone.classList.add('scale-105', 'bg-opacity-30');
+        });
+        zone.addEventListener('dragleave', () => {
+          zone.classList.remove('scale-105', 'bg-opacity-30');
+        });
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          zone.classList.remove('scale-105', 'bg-opacity-30');
+          const idx = draggedIdx !== null ? draggedIdx : 0;
+          revealCards(idx, zone.dataset.faction);
+        });
+        // Also support clicking a zone if a card isn't dragged on touch
+        zone.addEventListener('click', () => {
+          if (!revealed) revealCards(0, zone.dataset.faction);
+        });
+      });
+
+      resetBtn.addEventListener('click', () => {
+        revealed = false;
+        draggedIdx = null;
+        renderFaceDown(card0, badge0);
+        renderFaceDown(card1, badge1);
+        redStatus.textContent = '拖入此區';
+        blueStatus.textContent = '拖入此區';
+        resultBanner.textContent = '等待玩家抽牌決定先後手順序⋯⋯';
+        resultBanner.className = 'px-6 py-2.5 rounded-sm bg-scroll-paper/90 border border-brass-gold/60 text-sm font-bold text-sumi-muted';
+      });
+    })();
+  </script>
+
+
+</body></html>

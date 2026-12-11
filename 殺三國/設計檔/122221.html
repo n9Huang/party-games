@@ -1,0 +1,407 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iPad — 十將輪選（1-2-2-2-2-1）</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'scroll-bg': '#F3E9D2',
+            'scroll-paper': '#FAF3E3',
+            'scroll-edge': '#D8C5A0',
+            'sumi-ink': '#1F1915',
+            'sumi-muted': '#5E5043',
+            'cinnabar': '#9E2A22',
+            'cinnabar-dark': '#731B15',
+            'indigo-ink': '#274C77',
+            'indigo-dark': '#1A3554',
+            'jade-seal': '#276B53',
+            'brass-gold': '#A67C2E',
+            'lacquer-wood': '#2B1D14',
+          },
+          fontFamily: {
+            'display': ['"Noto Serif TC"', 'serif'],
+            'body': ['"Noto Sans TC"', 'sans-serif'],
+            'mono': ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Noto+Sans+TC:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@600;700;900&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop-in { animation: popIn 180ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+  </style>
+</head>
+<body class="bg-lacquer-wood text-sumi-ink font-body antialiased select-none">
+  <div class="min-h-[1024px] w-full flex items-center justify-center p-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- iPad Landscape Scroll Stage (1024x768) -->
+    <main class="relative w-full max-w-[1024px] min-h-[768px] flex flex-col justify-between bg-scroll-bg border-y-4 border-x-8 border-lacquer-wood rounded-lg overflow-hidden shadow-2xl" style="background-image: radial-gradient(circle at 50% 45%, #FAF3E3 0%, #EFE2C6 70%, #E3D1AC 100%);">
+
+      <!-- Classical Double Ink Border -->
+      <div class="pointer-events-none absolute inset-3 border border-brass-gold/50 rounded-sm"></div>
+      <div class="pointer-events-none absolute inset-4 border border-sumi-ink/15"></div>
+
+      <!-- TOP HEADER: 1-2-2-2-2-1 Draft Turn Stepper -->
+      <header class="relative z-20 flex items-center justify-between px-8 pt-6">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-sm bg-sumi-ink text-scroll-paper font-display text-sm font-bold tracking-widest">第二幕</span>
+          <div>
+            <h1 class="font-display text-2xl font-black text-sumi-ink tracking-wide">十將輪選（六明四暗）</h1>
+            <p class="text-xs text-sumi-muted">長按角色牌可查看資料與技能・點擊選牌後按「確定」</p>
+          </div>
+        </div>
+
+        <!-- 1-2-2-2-2-1 Sequence Pills -->
+        <div id="draft-stepper" class="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-scroll-paper/90 border border-brass-gold/60 shadow-sm">
+          <span class="step-pill px-2.5 py-1 rounded-sm text-xs font-bold bg-cinnabar text-scroll-paper" data-step="0">紅1</span>
+          <span class="step-pill px-2.5 py-1 rounded-sm text-xs font-bold text-sumi-muted" data-step="1">藍2</span>
+          <span class="step-pill px-2.5 py-1 rounded-sm text-xs font-bold text-sumi-muted" data-step="2">紅2</span>
+          <span class="step-pill px-2.5 py-1 rounded-sm text-xs font-bold text-sumi-muted" data-step="3">藍2</span>
+          <span class="step-pill px-2.5 py-1 rounded-sm text-xs font-bold text-sumi-muted" data-step="4">紅2</span>
+          <span class="step-pill px-2.5 py-1 rounded-sm text-xs font-bold text-sumi-muted" data-step="5">藍1</span>
+        </div>
+
+        <button id="draft-reset-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-sm bg-scroll-paper border border-sumi-ink/30 text-sumi-ink text-xs font-bold hover:bg-scroll-edge cursor-pointer">
+          <span class="material-symbols-outlined text-sm">refresh</span>
+          <span>重置</span>
+        </button>
+      </header>
+
+      <!-- CENTER STAGE: LEFT RED SEMICIRCLE + 10 HERO CARDS (5x2) + RIGHT BLUE SEMICIRCLE -->
+      <section class="relative z-10 flex-1 flex items-center justify-between">
+
+        <!-- LEFT: RED PLAYER SEMICIRCLE ZONE -->
+        <aside class="relative -ml-16 w-48 h-[460px] rounded-r-full bg-scroll-paper border-4 border-cinnabar flex flex-col items-end justify-center pr-5 py-4 shadow-inner">
+          <div class="w-28 flex flex-col items-center gap-2">
+            <div class="w-12 h-12 rounded-full bg-cinnabar text-scroll-paper border-2 border-brass-gold shadow flex items-center justify-center font-display text-xl font-black">紅</div>
+            <span class="font-display text-sm font-black text-cinnabar-dark">玩家紅已選</span>
+            <div id="red-roster" class="w-full flex flex-wrap items-center justify-center gap-1 min-h-[120px]">
+              <span class="text-[11px] font-medium text-sumi-ink">尚無武將</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- CENTER: 10 HERO CARDS (6 Face-Up, 4 Face-Down) -->
+        <div id="hero-grid" class="grid grid-cols-5 gap-3.5 px-4">
+          <!-- Populated by JS with 6 open + 4 hidden cards -->
+        </div>
+
+        <!-- RIGHT: BLUE PLAYER SEMICIRCLE ZONE -->
+        <aside class="relative -mr-16 w-48 h-[460px] rounded-l-full bg-scroll-paper border-4 border-indigo-ink flex flex-col items-start justify-center pl-5 py-4 shadow-inner">
+          <div class="w-28 flex flex-col items-center gap-2">
+            <div class="w-12 h-12 rounded-full bg-indigo-ink text-scroll-paper border-2 border-brass-gold shadow flex items-center justify-center font-display text-xl font-black">藍</div>
+            <span class="font-display text-sm font-black text-indigo-dark">玩家藍已選</span>
+            <div id="blue-roster" class="w-full flex flex-wrap items-center justify-center gap-1 min-h-[120px]">
+              <span class="text-[11px] font-medium text-sumi-ink">尚無武將</span>
+            </div>
+          </div>
+        </aside>
+
+      </section>
+
+      <!-- BOTTOM ACTION DOCK -->
+      <footer class="relative z-20 flex items-center justify-between px-8 pb-6">
+        <div id="turn-status" class="px-4 py-2 rounded-sm bg-scroll-paper/95 border border-cinnabar/50 text-sm font-bold text-cinnabar">
+          目前輪次：玩家紅（請選擇 1 張武將牌，已選 0/1）
+        </div>
+
+        <button id="confirm-draft-btn" type="button" disabled class="px-7 py-2.5 rounded-sm bg-cinnabar text-scroll-paper border-2 border-brass-gold text-sm font-bold shadow-lg transition-all hover:brightness-110 disabled:bg-scroll-edge disabled:text-sumi-ink disabled:border-sumi-ink/30 disabled:pointer-events-none cursor-pointer">
+          確定選將
+        </button>
+      </footer>
+
+      <!-- LONG-PRESS HERO DETAIL MODAL (Larger Left Portrait + Right Info & Skills) -->
+      <div id="hero-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-lacquer-wood/75 p-6" role="dialog" aria-modal="true">
+        <div class="animate-pop-in w-full max-w-3xl rounded-sm bg-scroll-bg border-2 border-brass-gold shadow-2xl p-6 grid grid-cols-[260px_1fr] gap-6" style="background-image: radial-gradient(circle at 50% 40%, #FAF3E3 0%, #EFE2C6 100%);">
+          <!-- Left: Larger Hero Portrait Frame -->
+          <div class="flex flex-col items-center justify-between rounded-sm bg-scroll-paper border-2 border-brass-gold p-3 shadow-inner">
+            <div class="w-full h-72 rounded-sm overflow-hidden border border-sumi-ink/20 bg-scroll-edge/40 flex items-center justify-center">
+              <img id="modal-hero-img" src="https://lh3.googleusercontent.com/aida/ALJJyrAbvQ8TZ-kbrajopa3bqT3fY2N-7QOmM1DIFKMsumfdpNiN68W6-FsbrrF7DaCvJmTlplwamz8vvUYt99JU4tUwIbjwcgfl0KXAVhmcZiBwJDDAztr2Jnru2Iq98okwNI5slEILjS1wNmmBveNypHIqqtwHnRgmm09mZFxGFHI6GonI1mVQsZB3TOoo7LcDFHJ5IAfTDtFE7TOz6VEQppnvaxLkYy9reK9aE1qpSSjx7_0JBFdkpSSBynlM3MU" alt="武將立繪" class="w-full h-full object-cover">
+            </div>
+            <div class="w-full flex items-center justify-between pt-3">
+              <span id="modal-hero-kingdom" class="px-2.5 py-1 rounded-sm bg-cinnabar text-scroll-paper text-sm font-bold">蜀勢力</span>
+              <span id="modal-hero-hp" class="font-mono text-sm font-bold text-cinnabar">體力上限 4</span>
+            </div>
+          </div>
+
+          <!-- Right: Larger Name, Hearts & Skills -->
+          <div class="flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between border-b border-brass-gold/40 pb-3 mb-4">
+                <div>
+                  <h2 id="modal-hero-name" class="font-display text-4xl font-black text-sumi-ink tracking-wide">關羽</h2>
+                  <div id="modal-hero-hearts" class="flex items-center gap-1.5 mt-2"></div>
+                </div>
+                <button id="modal-close-btn" type="button" class="w-9 h-9 rounded-sm bg-scroll-paper border border-sumi-ink/30 text-sumi-ink text-sm font-bold hover:bg-scroll-edge cursor-pointer">✕</button>
+              </div>
+              <div id="modal-hero-skills" class="space-y-3"></div>
+            </div>
+            <div class="text-right text-xs text-sumi-muted pt-3">點擊空白處或右上角關閉</div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script data-stitch-original-script="b3c5d5a537bd3ee9===../../images/guanyu_ink_portrait.jpg|||685a80c937bdb6e1===../../images/zhangfei_ink_portrait.jpg|||b3c5d5a537bd3ee9===../../images/guanyu_ink_portrait.jpg|||b3c5d5a537bd3ee9===../../images/guanyu_ink_portrait.jpg|||b3c5d5a537bd3ee9===../../images/guanyu_ink_portrait.jpg|||685a80c937bdb6e1===../../images/zhangfei_ink_portrait.jpg|||b3c5d5a537bd3ee9===../../images/guanyu_ink_portrait.jpg|||685a80c937bdb6e1===../../images/zhangfei_ink_portrait.jpg|||b3c5d5a537bd3ee9===../../images/guanyu_ink_portrait.jpg|||b3c5d5a537bd3ee9===../../images/guanyu_ink_portrait.jpg">
+    (function () {
+      const HEROES = [
+        { id: 0, name: '關羽', char: '關', kingdom: '蜀', hp: 4, faceUp: true, color: 'bg-cinnabar', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAbvQ8TZ-kbrajopa3bqT3fY2N-7QOmM1DIFKMsumfdpNiN68W6-FsbrrF7DaCvJmTlplwamz8vvUYt99JU4tUwIbjwcgfl0KXAVhmcZiBwJDDAztr2Jnru2Iq98okwNI5slEILjS1wNmmBveNypHIqqtwHnRgmm09mZFxGFHI6GonI1mVQsZB3TOoo7LcDFHJ5IAfTDtFE7TOz6VEQppnvaxLkYy9reK9aE1qpSSjx7_0JBFdkpSSBynlM3MU', skills: [{ name: '武聖', desc: '你可以將一張紅色牌當【殺】使用或打出。' }, { name: '糧草', desc: '出牌階段限一次，摸一張牌並回復1點體力。' }] },
+        { id: 1, name: '張飛', char: '張', kingdom: '蜀', hp: 4, faceUp: true, color: 'bg-cinnabar', img: 'img/zhangfei.jpg', skills: [{ name: '咆哮', desc: '出牌階段，你使用【殺】無次數限制。' }, { name: '替身', desc: '準備階段，可將體力回復至上限並摸等量牌。' }] },
+        { id: 2, name: '趙雲', char: '趙', kingdom: '蜀', hp: 4, faceUp: true, color: 'bg-indigo-ink', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAbvQ8TZ-kbrajopa3bqT3fY2N-7QOmM1DIFKMsumfdpNiN68W6-FsbrrF7DaCvJmTlplwamz8vvUYt99JU4tUwIbjwcgfl0KXAVhmcZiBwJDDAztr2Jnru2Iq98okwNI5slEILjS1wNmmBveNypHIqqtwHnRgmm09mZFxGFHI6GonI1mVQsZB3TOoo7LcDFHJ5IAfTDtFE7TOz6VEQppnvaxLkYy9reK9aE1qpSSjx7_0JBFdkpSSBynlM3MU', skills: [{ name: '龍膽', desc: '你可以將【殺】當【閃】、【閃】當【殺】使用或打出。' }] },
+        { id: 3, name: '諸葛亮', char: '諸', kingdom: '蜀', hp: 3, faceUp: true, color: 'bg-indigo-ink', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAbvQ8TZ-kbrajopa3bqT3fY2N-7QOmM1DIFKMsumfdpNiN68W6-FsbrrF7DaCvJmTlplwamz8vvUYt99JU4tUwIbjwcgfl0KXAVhmcZiBwJDDAztr2Jnru2Iq98okwNI5slEILjS1wNmmBveNypHIqqtwHnRgmm09mZFxGFHI6GonI1mVQsZB3TOoo7LcDFHJ5IAfTDtFE7TOz6VEQppnvaxLkYy9reK9aE1qpSSjx7_0JBFdkpSSBynlM3MU', skills: [{ name: '觀星', desc: '準備階段，可觀看牌堆頂並調整順序。' }, { name: '空城', desc: '當你沒有手牌時，你不能成為【殺】或【決鬥】的目標。' }] },
+        { id: 4, name: '典韋', char: '典', kingdom: '魏', hp: 4, faceUp: true, color: 'bg-sumi-ink', img: 'img/dianwei.jpg', skills: [{ name: '死戰', desc: '（佔位）體力為1時，你使用【殺】造成的傷害+1。' }, { name: '護主', desc: '（佔位）同陣營另一名武將成為【殺】的目標時，你可以代替他成為目標。' }] },
+        { id: 6, name: '呂布', char: '呂', kingdom: '群', hp: 5, faceUp: false, color: 'bg-cinnabar', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBTN_ahjkZ_UE-_yY82h1JDI5mfM_Ca-9ZV4rLOmgjm3Xz7fdqB4svx8e7EiY4Q0VhjBHpjou-zQltu2HgzYZfzLEcM5huQRMfnETxtF6SYtsR3SXIF0372jp4RO2C1hzoWu0mbZpXwKBDEuS0XXXncLDjkxd4AzbRkYK5-Ww2xwsh5WWGzEhrBXj0ceYNbHyZj-aZ18UjbZZrT1iTfSBFoVOWrhzN7tD4UeukZZRJWWtGwsHEF7wJj9oa6kKlxiQ', skills: [{ name: '無雙', desc: '你使用的【殺】需兩張【閃】才能抵消。' }] },
+        { id: 7, name: '司馬懿', char: '司', kingdom: '魏', hp: 3, faceUp: false, color: 'bg-indigo-ink', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAbvQ8TZ-kbrajopa3bqT3fY2N-7QOmM1DIFKMsumfdpNiN68W6-FsbrrF7DaCvJmTlplwamz8vvUYt99JU4tUwIbjwcgfl0KXAVhmcZiBwJDDAztr2Jnru2Iq98okwNI5slEILjS1wNmmBveNypHIqqtwHnRgmm09mZFxGFHI6GonI1mVQsZB3TOoo7LcDFHJ5IAfTDtFE7TOz6VEQppnvaxLkYy9reK9aE1qpSSjx7_0JBFdkpSSBynlM3MU', skills: [{ name: '反饋', desc: '受到傷害後，可獲得傷害來源的一張牌。' }, { name: '鬼才', desc: '可打出一張手牌代替判定牌。' }] },
+        { id: 5, name: '曹操', char: '曹', kingdom: '魏', hp: 4, faceUp: false, color: 'bg-sumi-ink', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBTN_ahjkZ_UE-_yY82h1JDI5mfM_Ca-9ZV4rLOmgjm3Xz7fdqB4svx8e7EiY4Q0VhjBHpjou-zQltu2HgzYZfzLEcM5huQRMfnETxtF6SYtsR3SXIF0372jp4RO2C1hzoWu0mbZpXwKBDEuS0XXXncLDjkxd4AzbRkYK5-Ww2xwsh5WWGzEhrBXj0ceYNbHyZj-aZ18UjbZZrT1iTfSBFoVOWrhzN7tD4UeukZZRJWWtGwsHEF7wJj9oa6kKlxiQ', skills: [{ name: '奸雄', desc: '當你受到傷害後，你可以獲得造成此傷害的牌。' }] },
+        { id: 8, name: '孫尚香', char: '孫', kingdom: '吳', hp: 3, faceUp: true, color: 'bg-jade-seal', img: 'img/sunshangxiang.jpg', skills: [{ name: '結姻', desc: '出牌階段限一次，棄兩張手牌令自己與一名男性角色各回復1點體力。' }] },
+        { id: 9, name: '貂蟬', char: '貂', kingdom: '群', hp: 3, faceUp: false, color: 'bg-sumi-ink', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAbvQ8TZ-kbrajopa3bqT3fY2N-7QOmM1DIFKMsumfdpNiN68W6-FsbrrF7DaCvJmTlplwamz8vvUYt99JU4tUwIbjwcgfl0KXAVhmcZiBwJDDAztr2Jnru2Iq98okwNI5slEILjS1wNmmBveNypHIqqtwHnRgmm09mZFxGFHI6GonI1mVQsZB3TOoo7LcDFHJ5IAfTDtFE7TOz6VEQppnvaxLkYy9reK9aE1qpSSjx7_0JBFdkpSSBynlM3MU', skills: [{ name: '離間', desc: '出牌階段限一次，令兩名男性角色決鬥。' }, { name: '閉月', desc: '結束階段，你可以摸一張牌。' }] }
+      ];
+
+      // 1-2-2-2-2-1 Draft Sequence
+      const TURNS = [
+        { faction: 'red', count: 1 },
+        { faction: 'blue', count: 2 },
+        { faction: 'red', count: 2 },
+        { faction: 'blue', count: 2 },
+        { faction: 'red', count: 2 },
+        { faction: 'blue', count: 1 }
+      ];
+
+      let turnIdx = 0;
+      let selectedIds = [];
+      let draftedBy = {}; // id -> 'red' | 'blue'
+      let isAnimating = false;
+
+      const heroGrid = document.getElementById('hero-grid');
+      const redRoster = document.getElementById('red-roster');
+      const blueRoster = document.getElementById('blue-roster');
+      const turnStatus = document.getElementById('turn-status');
+      const confirmBtn = document.getElementById('confirm-draft-btn');
+      const resetBtn = document.getElementById('draft-reset-btn');
+      const stepPills = document.querySelectorAll('.step-pill');
+
+      const heroModal = document.getElementById('hero-modal');
+      const modalImg = document.getElementById('modal-hero-img');
+      const modalName = document.getElementById('modal-hero-name');
+      const modalKingdom = document.getElementById('modal-hero-kingdom');
+      const modalHp = document.getElementById('modal-hero-hp');
+      const modalHearts = document.getElementById('modal-hero-hearts');
+      const modalSkills = document.getElementById('modal-hero-skills');
+      const modalCloseBtn = document.getElementById('modal-close-btn');
+
+      let pressTimer = null;
+      let longPressed = false;
+
+      function openHeroModal(hero) {
+        modalImg.src = hero.img;
+        modalImg.alt = hero.name;
+        modalName.textContent = hero.name;
+        modalKingdom.textContent = `${hero.kingdom}勢力`;
+        modalHp.textContent = `體力上限 ${hero.hp}`;
+        modalHearts.innerHTML = Array.from({ length: hero.hp }, () =>
+          '<span class="material-symbols-outlined text-[26px] text-cinnabar" style="font-variation-settings: \'FILL\' 1;">favorite</span>'
+        ).join('');
+        modalSkills.innerHTML = hero.skills.map((s) => `
+          <div class="p-3.5 rounded-sm bg-scroll-paper border border-brass-gold/50 shadow-sm">
+            <div class="font-display text-lg font-black text-cinnabar mb-1">${s.name}</div>
+            <p class="text-sm text-sumi-ink leading-relaxed">${s.desc}</p>
+          </div>
+        `).join('');
+        heroModal.classList.remove('hidden');
+      }
+
+      modalCloseBtn.addEventListener('click', () => heroModal.classList.add('hidden'));
+      heroModal.addEventListener('click', (e) => {
+        if (e.target === heroModal) heroModal.classList.add('hidden');
+      });
+
+      function render() {
+        // Stepper pills
+        stepPills.forEach((pill, i) => {
+          const t = TURNS[i];
+          if (i === turnIdx) {
+            pill.className = `step-pill px-2.5 py-1 rounded-sm text-xs font-bold ${t.faction === 'red' ? 'bg-cinnabar text-scroll-paper' : 'bg-indigo-ink text-scroll-paper'} shadow`;
+          } else if (i < turnIdx) {
+            pill.className = 'step-pill px-2.5 py-1 rounded-sm text-xs font-bold bg-scroll-edge text-sumi-muted line-through';
+          } else {
+            pill.className = 'step-pill px-2.5 py-1 rounded-sm text-xs font-bold text-sumi-muted';
+          }
+        });
+
+        // Turn status & confirm button
+        if (turnIdx < TURNS.length) {
+          const cur = TURNS[turnIdx];
+          const isRed = cur.faction === 'red';
+          turnStatus.textContent = `目前輪次：${isRed ? '玩家紅' : '玩家藍'}（請選擇 ${cur.count} 張武將牌，已選 ${selectedIds.length}/${cur.count}）`;
+          turnStatus.className = `px-4 py-2 rounded-sm bg-scroll-paper/95 border ${isRed ? 'border-cinnabar/60 text-cinnabar' : 'border-indigo-ink/60 text-indigo-ink'} text-sm font-bold`;
+          confirmBtn.className = `px-7 py-2.5 rounded-sm ${isRed ? 'bg-cinnabar' : 'bg-indigo-ink'} text-scroll-paper border-2 border-brass-gold text-sm font-bold shadow-lg transition-all hover:brightness-110 disabled:bg-scroll-edge disabled:text-sumi-ink disabled:border-sumi-ink/30 disabled:pointer-events-none cursor-pointer`;
+          confirmBtn.disabled = selectedIds.length !== cur.count || isAnimating;
+        } else {
+          turnStatus.textContent = '十將輪選完成！雙方各得五員大將。';
+          turnStatus.className = 'px-4 py-2 rounded-sm bg-jade-seal text-scroll-paper text-sm font-bold shadow';
+          confirmBtn.disabled = true;
+        }
+
+        // Rosters (keep face-down heroes hidden as 未知？)
+        const redList = HEROES.filter((h) => draftedBy[h.id] === 'red');
+        const blueList = HEROES.filter((h) => draftedBy[h.id] === 'blue');
+        redRoster.innerHTML = redList.length
+          ? redList.map((h) => `<span class="px-2 py-1 rounded-sm bg-cinnabar text-scroll-paper text-xs font-bold border border-brass-gold shadow-sm">${h.faceUp ? h.name : '未知？'}</span>`).join('')
+          : '<span class="text-[11px] text-sumi-muted">尚無武將</span>';
+        blueRoster.innerHTML = blueList.length
+          ? blueList.map((h) => `<span class="px-2 py-1 rounded-sm bg-indigo-ink text-scroll-paper text-xs font-bold border border-brass-gold shadow-sm">${h.faceUp ? h.name : '未知？'}</span>`).join('')
+          : '<span class="text-[11px] text-sumi-muted">尚無武將</span>';
+
+        // 10 Hero Cards
+        heroGrid.innerHTML = '';
+        HEROES.forEach((hero) => {
+          const owner = draftedBy[hero.id];
+          const isSelected = selectedIds.includes(hero.id);
+          const curFaction = turnIdx < TURNS.length ? TURNS[turnIdx].faction : 'red';
+          const selectRing = curFaction === 'red' ? 'ring-4 ring-cinnabar border-cinnabar -translate-y-2' : 'ring-4 ring-indigo-ink border-indigo-ink -translate-y-2';
+
+          const card = document.createElement('div');
+          card.setAttribute('role', 'button');
+          card.setAttribute('tabindex', '0');
+          card.dataset.heroId = String(hero.id);
+
+          if (owner) {
+            const draftedLabel = hero.faceUp ? hero.name : '？';
+            card.className = 'w-28 h-40 rounded-sm bg-scroll-edge/40 border border-sumi-ink/20 opacity-50 p-2 flex flex-col items-center justify-center pointer-events-none';
+            card.innerHTML = `
+              <span class="font-display ${hero.faceUp ? 'text-lg' : 'text-2xl'} font-black text-sumi-muted">${draftedLabel}</span>
+              ${hero.faceUp ? '' : '<span class="text-[11px] font-bold text-sumi-muted mt-0.5">未知武將</span>'}
+              <span class="mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${owner === 'red' ? 'bg-cinnabar text-scroll-paper' : 'bg-indigo-ink text-scroll-paper'}">${owner === 'red' ? '紅方' : '藍方'}</span>
+            `;
+          } else if (hero.faceUp) {
+            card.className = `w-28 h-40 rounded-sm bg-scroll-paper border-2 ${isSelected ? selectRing : 'border-brass-gold/80 hover:-translate-y-1'} shadow-md p-2 flex flex-col justify-between cursor-pointer transition-all duration-150`;
+            card.innerHTML = `
+              <div class="flex items-center justify-between border-b border-brass-gold/30 pb-1">
+                <span class="px-1.5 py-0.5 rounded-sm ${hero.color} text-scroll-paper text-[10px] font-bold">${hero.kingdom}</span>
+                <span class="font-mono text-[11px] font-bold text-cinnabar">${hero.hp}血</span>
+              </div>
+              <div class="flex flex-col items-center gap-1">
+                <div class="w-full h-[78px] rounded-sm overflow-hidden border border-brass-gold/60 bg-scroll-edge/30">
+                  <img src="${hero.img}" alt="${hero.name}" draggable="false" class="w-full h-full object-cover" style="object-position: 50% 18%;">
+                </div>
+                <span class="font-display text-base font-black text-sumi-ink leading-none">${hero.name}</span>
+              </div>
+              <div class="text-center text-[10px] text-sumi-muted border-t border-brass-gold/20 pt-0.5">長按看技能</div>
+            `;
+          } else {
+            card.className = `w-28 h-40 rounded-sm bg-lacquer-wood border-2 ${isSelected ? selectRing : 'border-brass-gold hover:-translate-y-1'} shadow-lg p-2 flex flex-col items-center justify-center cursor-pointer transition-all duration-150`;
+            card.innerHTML = `
+              <div class="w-12 h-12 rounded-full border-2 border-brass-gold/60 flex items-center justify-center mb-2">
+                <span class="font-display text-xl font-black text-brass-gold">暗</span>
+              </div>
+              <span class="font-display text-xs font-bold text-scroll-paper tracking-widest">未知武將</span>
+            `;
+          }
+
+          if (!owner && turnIdx < TURNS.length) {
+            card.addEventListener('pointerdown', () => {
+              if (isAnimating) return;
+              longPressed = false;
+              if (hero.faceUp) {
+                pressTimer = setTimeout(() => {
+                  longPressed = true;
+                  openHeroModal(hero);
+                }, 420);
+              }
+            });
+            card.addEventListener('pointerup', () => clearTimeout(pressTimer));
+            card.addEventListener('pointerleave', () => clearTimeout(pressTimer));
+            card.addEventListener('click', () => {
+              if (longPressed || isAnimating) return;
+              const cur = TURNS[turnIdx];
+              if (selectedIds.includes(hero.id)) {
+                selectedIds = selectedIds.filter((id) => id !== hero.id);
+              } else if (selectedIds.length < cur.count) {
+                selectedIds.push(hero.id);
+              } else if (cur.count === 1) {
+                selectedIds = [hero.id];
+              }
+              render();
+            });
+          }
+
+          heroGrid.appendChild(card);
+        });
+      }
+
+      confirmBtn.addEventListener('click', () => {
+        if (turnIdx >= TURNS.length || isAnimating) return;
+        const cur = TURNS[turnIdx];
+        if (selectedIds.length !== cur.count) return;
+
+        isAnimating = true;
+        confirmBtn.disabled = true;
+        const targetEl = cur.faction === 'red' ? redRoster : blueRoster;
+        const targetRect = targetEl.getBoundingClientRect();
+        const clones = [];
+
+        selectedIds.forEach((id) => {
+          const origCard = heroGrid.querySelector(`[data-hero-id="${id}"]`);
+          if (!origCard) return;
+          const rect = origCard.getBoundingClientRect();
+          const clone = origCard.cloneNode(true);
+          clone.style.position = 'fixed';
+          clone.style.left = `${rect.left}px`;
+          clone.style.top = `${rect.top}px`;
+          clone.style.width = `${rect.width}px`;
+          clone.style.height = `${rect.height}px`;
+          clone.style.margin = '0';
+          clone.style.zIndex = '60';
+          clone.style.pointerEvents = 'none';
+          clone.style.transition = 'transform 380ms cubic-bezier(0.2, 0, 0, 1), opacity 380ms ease';
+          document.body.appendChild(clone);
+          clones.push(clone);
+
+          origCard.style.opacity = '0';
+
+          const dx = (targetRect.left + targetRect.width / 2) - (rect.left + rect.width / 2);
+          const dy = (targetRect.top + targetRect.height / 2) - (rect.top + rect.height / 2);
+
+          requestAnimationFrame(() => {
+            clone.style.transform = `translate(${dx}px, ${dy}px) scale(0.32)`;
+            clone.style.opacity = '0.2';
+          });
+        });
+
+        setTimeout(() => {
+          clones.forEach((c) => c.remove());
+          selectedIds.forEach((id) => {
+            draftedBy[id] = cur.faction;
+          });
+          selectedIds = [];
+          turnIdx += 1;
+          isAnimating = false;
+          render();
+        }, 390);
+      });
+
+      resetBtn.addEventListener('click', () => {
+        if (isAnimating) return;
+        turnIdx = 0;
+        selectedIds = [];
+        draftedBy = {};
+        render();
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

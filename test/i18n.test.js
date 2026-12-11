@@ -2,6 +2,7 @@
 // 1. 程式裡用到的 key（t("…")、data-i18n="…"、伺服器 GameError("…")、messageKey）都要在繁中語言檔裡
 // 2. 英文缺幾個 key 只報告、不算失敗（缺的會自動顯示繁中）
 // 3. 前端 js 不准再寫死中文（i18n.js、debug.js 例外；註解不算）
+//    殺三國（sansha-*.js）例外：12-11 使用者決定只做中文（技能文字公開前要重寫，到時再翻譯）
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
@@ -65,7 +66,7 @@ test("前端 js 沒有寫死中文", () => {
   const exempt = new Set(["i18n.js", "debug.js"]);
   const hits = [];
   for (const f of [...ls(path.join(PUB, "js"), /\.js$/), ...ls(path.join(PUB, "js", "games"), /\.js$/)]) {
-    if (exempt.has(path.basename(f))) continue;
+    if (exempt.has(path.basename(f)) || /^sansha-/.test(path.basename(f))) continue;
     stripComments(read(f))
       .split("\n")
       .forEach((line, i) => CJK.test(line) && hits.push(`${path.relative(ROOT, f)}:${i + 1}  ${line.trim().slice(0, 80)}`));

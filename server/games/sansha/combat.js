@@ -1,0 +1,497 @@
+// 結算：回應（閃／殺）、無懈可擊窗口、傷害、回復、瀕死與救援、陣亡、判定、延時錦囊、殺、決鬥
+// 回應窗口規則（時機表「回應窗口」）：每次都問、6 秒、按「不出」公開、照行動順序結算、多出的牌退回
+const A = require("./asks");
+const { bad, GameOver } = require("./engine-errors");
+
+const NEED_NAME = { shan: "閃", sha: "殺" };
+
+module.exports = {
+  // ---------- 用牌、打出牌的共用處理 ----------
+  // 牌移到結算區（使用中），之後再進棄牌堆；觸發失去牌（手牌變 0、失去裝備）
+  *useCards(owner, cards) {
+    const lost = [];
+    for (const c of cards) {
+      const from = this._take(c);
+      this._put(c, "process");
+      lost.push({ card: c, from });
+    }
+    yield* this.afterLose(owner, lost);
+  },
+  finishCard(card) {
+    if (!card) return;
+    if (card.virtual) return (card.subs || []).forEach((c) => this.finishCard(c));
+    if (card.zone === "process") this.toDiscard(card);
+  },
+  // 把幾張實體牌當成另一張牌（轉化）：顏色只有全部同色時才有
+  virtualCard(key, subs) {
+    const reds = subs.filter((c) => this.isRed(c)).length;
+    const color = subs.length && reds === subs.length ? "red" : subs.length && reds === 0 ? "black" : null;
+    const one = subs.length === 1 ? subs[0] : null;
+    return { virtual: true, key, suit: one ? one.suit : null, rank: one ? one.rank : null, color, subs };
+  },
+
+  // 劉備（或覺醒後的劉禪）的激將：自己是主將、隊友是蜀勢力
+  jijiangHelper(h) {
+    if (!this.hasSkill(h, "jijiang") || h.role !== "main") return null;
+    const t = this.teammate(h);
+    return t && this.kingdom(t) === "shu" ? t : null;
+  },
+
+  // 需要打出閃／殺時，有哪些方法
+  respondWays(h, need, o = {}) {
+    const ways = [];
+    for (const c of h.hand) {
+      if (need === "shan" ? c.key === "shan" : this.isSha(c)) ways.push({ way: "card", cardId: c.id });
+    }
+    if (need === "sha" && h.equip.weapon && h.equip.weapon.key === "zhangba" && h.hand.length >= 2) ways.push({ way: "zhangba", cards: h.hand.map((c) => c.id) });
+    if (need === "sha") {
+      const t = this.jijiangHelper(h);
+      if (t) for (const c of t.hand) if (this.isSha(c)) ways.push({ way: "jijiang", cardId: c.id, from: t.id });
+    }
+    if (need === "shan" && h.equip.armor && h.equip.armor.key === "bagua" && !o.baguaTried && !o.ignoreArmor) ways.push({ way: "bagua" });
+    return ways;
+  },
+  respondSpec(h, need, ways, ctxData) {
+    return {
+      prompt: `需要打出【${NEED_NAME[need]}】`,
+      data: Object.assign({ type: "respond", hero: h.id, need, ways }, ctxData || {}),
+      def: { way: "pass" },
+      timeout: A.RESPOND_MS,
+      validate: (a) => {
+        const w = a && a.way;
+        if (!w || w === "pass") return { way: "pass" };
+        if (w === "bagua") {
+          if (!ways.some((x) => x.way === "bagua")) throw bad("不能用八卦陣");
+          return { way: "bagua" };
+        }
+        if (w === "card" || w === "jijiang") {
+          if (!ways.some((x) => x.way === w && x.cardId === String(a.cardId))) throw bad("不能出這張牌");
+          return { way: w, cardId: String(a.cardId) };
+        }
+        if (w === "zhangba") {
+          const z = ways.find((x) => x.way === "zhangba");
+          const cs = Array.isArray(a.cards) ? a.cards.map(String) : [];
+          if (!z || cs.length !== 2 || new Set(cs).size !== 2 || !cs.every((c) => z.cards.includes(c))) throw bad("丈八蛇矛要選兩張手牌");
+          return { way: "zhangba", cards: cs };
+        }
+        throw bad("回應方式不合法");
+      },
+      bot: (rng) => {
+        if (!ways.length || rng() < 0.25) return { way: "pass" };
+        const w = ways[Math.floor(rng() * ways.length)];
+        if (w.way === "zhangba") return { way: "zhangba", cards: A.pickN(w.cards, 2, rng) };
+        return w.cardId ? { way: w.way, cardId: w.cardId } : { way: w.way };
+      },
+    };
+  },
+
+  // 需要某位武將打出閃／殺（回應殺、決鬥、南蠻、萬箭）；回傳 { ok, card }
+  *needCard(h, need, ctx = {}) {
+    let baguaTried = false;
+    for (;;) {
+      if (!h.alive) return { ok: false };
+      const ways = this.respondWays(h, need, { baguaTried, ignoreArmor: ctx.ignoreArmor });
+      const ans = yield this.ask(h.owner, "respond", this.respondSpec(h, need, ways, { source: ctx.source ? ctx.source.id : null, card: ctx.card ? this.cardName(ctx.card) : null }));
+      if (ans.way === "pass") {
+        this.log(`${this.heroName(h)} 不出${NEED_NAME[need]}`, { type: "pass", hero: h.id, need });
+        return { ok: false };
+      }
+      let card;
+      if (ans.way === "bagua") {
+        baguaTried = true;
+        const j = yield* this.judge(h, "八卦陣");
+        if (!j || !this.isRed(j.card, h)) {
+          this.log("八卦陣判定不是紅色，沒有效果", { type: "info", hero: h.id });
+          continue;
+        }
+        card = this.virtualCard("shan", []);
+        this.log(`八卦陣判定紅色，${this.heroName(h)} 視為打出【閃】`, { type: "respond", hero: h.id, need });
+      } else if (ans.way === "card") {
+        const c = this.cards[ans.cardId];
+        yield* this.discardPlayed(h, [c]);
+        card = c;
+        this.log(`${this.heroName(h)} 打出 ${this.cardText(c)}`, { type: "respond", hero: h.id, need, card: c.id });
+      } else if (ans.way === "zhangba") {
+        const cs = ans.cards.map((id) => this.cards[id]);
+        card = this.virtualCard("sha", cs);
+        yield* this.discardPlayed(h, cs);
+        this.log(`${this.heroName(h)} 用丈八蛇矛把兩張手牌當【殺】打出`, { type: "respond", hero: h.id, need });
+      } else if (ans.way === "jijiang") {
+        const c = this.cards[ans.cardId];
+        const t = this.heroes[c.owner];
+        yield* this.discardPlayed(t, [c]);
+        card = this.virtualCard("sha", [c]);
+        this.log(`激將：${this.heroName(t)} 替 ${this.heroName(h)} 打出 ${this.cardText(c)}`, { type: "respond", hero: h.id, need, card: c.id });
+      }
+      if (need === "sha" && this.turn && this.turn.hero === h) this.turn.shaUsedOrPlayed = true;
+      yield* this.trigger("card.respond.after", { hero: h, need, card });
+      return { ok: true, card };
+    }
+  },
+  // 打出的牌直接進棄牌堆
+  *discardPlayed(owner, cards) {
+    const lost = [];
+    for (const c of cards) {
+      const from = this._take(c);
+      this._put(c, "discard");
+      lost.push({ card: c, from });
+    }
+    yield* this.afterLose(owner, lost);
+  },
+
+  // ---------- 無懈可擊窗口：每次都問雙方；回傳 true＝錦囊對這個目標無效 ----------
+  *wuxie(trickKey, target, user) {
+    let cancelled = false;
+    for (let round = 0; round < 50; round++) {
+      const answers = yield this.askAll(this.pids, "wuxie", (pid) => {
+        const opts = [];
+        for (const x of this.alive()) if (x.owner === pid) for (const c of x.hand) if (c.key === "wuxie") opts.push({ hero: x.id, cardId: c.id });
+        return {
+          prompt: cancelled ? "要用【無懈可擊】抵消對方的無懈可擊嗎？" : `要用【無懈可擊】抵消【${this.cardDefs[trickKey].name}】嗎？`,
+          data: { type: "wuxie", trick: trickKey, target: target ? target.id : null, user: user ? user.id : null, cancelled, options: opts },
+          def: { pass: true },
+          timeout: A.RESPOND_MS,
+          validate: (a) => {
+            if (!a || a.pass || !a.cardId) return { pass: true };
+            if (!opts.some((o) => o.cardId === String(a.cardId))) throw bad("不能出這張牌");
+            return { cardId: String(a.cardId) };
+          },
+          bot: (rng) => (opts.length && rng() < 0.3 ? { cardId: opts[Math.floor(rng() * opts.length)].cardId } : { pass: true }),
+        };
+      });
+      for (const pid of this.pids) if (answers[pid].pass) this.log(`${this.sideName(pid)}不出無懈可擊`, { type: "pass", pid, need: "wuxie" });
+      const plays = this.pids
+        .filter((p) => answers[p].cardId)
+        .map((p) => this.cards[answers[p].cardId])
+        .filter((c) => c.zone === "hand")
+        .sort((a, b) => this.orderIndex(this.heroes[a.owner]) - this.orderIndex(this.heroes[b.owner]));
+      if (!plays.length) break;
+      // 照行動順序：第一張生效，其他的退回手牌（不消耗）
+      const c = plays[0];
+      const by = this.heroes[c.owner];
+      yield* this.discardPlayed(by, [c]);
+      cancelled = !cancelled;
+      this.log(`${this.heroName(by)} 打出【無懈可擊】${cancelled ? `，【${this.cardDefs[trickKey].name}】${target ? `對 ${this.heroName(target)} ` : ""}無效` : "，抵消了無懈可擊"}`, { type: "wuxie", hero: by.id, cancelled });
+    }
+    return cancelled;
+  },
+
+  // ---------- 傷害 ----------
+  // d：{ source, target, n, element(null|fire|thunder), card, viaSha, ignoreArmor, conducted }
+  *damage(d) {
+    const t = d.target;
+    if (!t || !t.alive) return;
+    const ctx = Object.assign({ prevented: false }, d);
+    yield* this.trigger("damage.deal.before", ctx);
+    if (ctx.prevented || !t.alive) return;
+    yield* this.trigger("damage.take.before", ctx);
+    if (ctx.prevented || !t.alive) return;
+    let n = ctx.n;
+    const armor = !ctx.ignoreArmor && t.equip.armor ? t.equip.armor.key : null;
+    if (armor === "tengjia" && ctx.element === "fire") {
+      n += 1;
+      this.log("藤甲：火焰傷害 +1", { type: "mod", hero: t.id });
+    }
+    if (armor === "baiyin" && n > 1) {
+      n = 1;
+      this.log("白銀獅子：傷害減為 1 點", { type: "mod", hero: t.id });
+    }
+    ctx.n = n;
+    t.hp -= n;
+    const el = ctx.element === "fire" ? "火焰" : ctx.element === "thunder" ? "雷電" : "";
+    this.log(`${this.heroName(t)} 受到 ${n} 點${el}傷害${ctx.source ? `（來源：${this.heroName(ctx.source)}）` : ""}，體力 ${t.hp}/${t.maxHp}`, {
+      type: "damage",
+      hero: t.id,
+      source: ctx.source ? ctx.source.id : null,
+      n,
+      element: ctx.element || null,
+    });
+    // 鐵索連環：橫置的人受到屬性傷害就重置，並把同樣的傷害傳給其他橫置的人
+    const conduct = !!ctx.element && t.chained && !ctx.conducted;
+    if (ctx.element && t.chained) {
+      t.chained = false;
+      this.log(`${this.heroName(t)} 從橫置回到正常`, { type: "chain", hero: t.id, chained: false, timing: "role.chain" });
+    }
+    if (t.hp <= 0) yield* this.dying(t, ctx.source);
+    if (t.alive) {
+      yield* this.trigger("damage.deal.after", ctx);
+      if (t.alive) yield* this.trigger("damage.take.after", ctx);
+    }
+    if (conduct) {
+      for (const o of this.fromNext(t)) {
+        if (o.chained && o.alive) yield* this.damage({ source: ctx.source, target: o, n: ctx.n, element: ctx.element, card: ctx.card, conducted: true });
+      }
+    }
+  },
+
+  *recover(h, n, by) {
+    if (!h.alive || n <= 0) return;
+    const before = h.hp;
+    h.hp = Math.min(h.maxHp, h.hp + n);
+    if (h.hp === before) return;
+    this.log(`${this.heroName(h)} 回復 ${h.hp - before} 點體力，體力 ${h.hp}/${h.maxHp}`, { type: "recover", hero: h.id, n: h.hp - before, by: by ? by.id : null });
+    // 不屈：體力回到 1 以上，武將牌上的不屈牌全部棄掉
+    if (h.hp > 0 && h.onCard.length) {
+      const cs = [...h.onCard];
+      cs.forEach((c) => this.toDiscard(c));
+      this.log(`${this.heroName(h)} 脫離瀕死，棄掉武將牌上的 ${cs.length} 張不屈牌`, { type: "info", hero: h.id });
+    }
+    yield* this.trigger("hp.recover.after", { hero: h, by });
+  },
+
+  *loseHp(h, n, why) {
+    if (!h.alive) return;
+    h.hp -= n;
+    this.log(`${this.heroName(h)} 失去 ${n} 點體力${why ? `（${why}）` : ""}，體力 ${h.hp}/${h.maxHp}`, { type: "loseHp", hero: h.id, n });
+    yield* this.trigger("hp.lose.after", { hero: h });
+    if (h.hp <= 0) yield* this.dying(h, null);
+  },
+
+  // ---------- 瀕死：任何人可出桃、瀕死者自己可出酒；照行動順序結算，救活後多的牌退回 ----------
+  *dying(h, source) {
+    if (!h.alive || h.hp > 0) return;
+    // 不屈：翻牌堆頂一張放到武將牌上；點數沒重複就不會死亡
+    if (this.hasSkill(h, "buqu")) {
+      const c = this.drawTop();
+      if (c) {
+        const dup = h.onCard.some((x) => x.rank === c.rank);
+        this.log(`不屈：${this.heroName(h)} 翻出 ${this.cardText(c)}`, { type: "skill", hero: h.id, skill: "buqu" });
+        if (!dup) {
+          this._put(c, "onCard", h);
+          this.log(`點數沒有重複，${this.heroName(h)} 不會死亡（武將牌上 ${h.onCard.length} 張）`, { type: "info", hero: h.id });
+          return;
+        }
+        this._put(c, "discard");
+        this.log("點數重複，進入瀕死", { type: "info", hero: h.id });
+      }
+    }
+    this.log(`${this.heroName(h)} 瀕死，需要【桃】`, { type: "dying", hero: h.id, timing: "hp.dying" });
+    yield* this.trigger("hp.dying", { hero: h, source });
+    for (let round = 0; round < 50 && h.alive && h.hp <= 0; round++) {
+      const answers = yield this.askAll(this.pids, "rescue", (pid) => {
+        const opts = [];
+        for (const x of this.alive())
+          if (x.owner === pid)
+            for (const c of x.hand) {
+              if (c.key === "tao") opts.push({ hero: x.id, cardId: c.id });
+              else if (c.key === "jiu" && x === h) opts.push({ hero: x.id, cardId: c.id });
+            }
+        return {
+          prompt: `${this.heroName(h)} 瀕死（體力 ${h.hp}），要出【桃】救嗎？`,
+          data: { type: "rescue", hero: h.id, hp: h.hp, options: opts },
+          def: { pass: true },
+          timeout: A.RESPOND_MS,
+          validate: (a) => {
+            if (!a || a.pass || !a.cardId) return { pass: true };
+            if (!opts.some((o) => o.cardId === String(a.cardId))) throw bad("不能出這張牌");
+            return { cardId: String(a.cardId) };
+          },
+          bot: (rng) => {
+            const mine = opts.filter((o) => this.heroes[o.hero].owner === h.owner);
+            const pool = mine.length ? mine : opts;
+            return pool.length && rng() < (mine.length ? 0.85 : 0.1) ? { cardId: pool[Math.floor(rng() * pool.length)].cardId } : { pass: true };
+          },
+        };
+      });
+      for (const pid of this.pids) if (answers[pid].pass) this.log(`${this.sideName(pid)}不出桃`, { type: "pass", pid, need: "tao" });
+      const plays = this.pids
+        .filter((p) => answers[p].cardId)
+        .map((p) => this.cards[answers[p].cardId])
+        .filter((c) => c.zone === "hand")
+        .sort((a, b) => this.orderIndex(this.heroes[a.owner]) - this.orderIndex(this.heroes[b.owner]));
+      if (!plays.length) break;
+      for (const c of plays) {
+        if (h.hp > 0) break; // 已經救活：後面的牌退回（不消耗）
+        const by = this.heroes[c.owner];
+        yield* this.discardPlayed(by, [c]);
+        this.log(`${this.heroName(by)} 對 ${this.heroName(h)} 使用 ${this.cardText(c)}`, { type: "rescue", hero: h.id, by: by.id, card: c.id });
+        yield* this.recover(h, 1, by);
+      }
+    }
+    if (h.alive && h.hp <= 0) yield* this.die(h, source);
+  },
+
+  *die(h, source) {
+    h.alive = false;
+    this.log(`${this.heroName(h)} 陣亡${source ? `（${this.heroName(source)} 擊殺）` : ""}`, { type: "death", hero: h.id, source: source ? source.id : null, timing: "death" });
+    for (const c of this.cardsOf(h, { hand: true, equip: true, judge: true })) this.toDiscard(c);
+    for (const c of [...h.onCard]) this.toDiscard(c);
+    h.chained = false;
+    yield* this.trigger("death", { hero: h, source, allowDead: false });
+    if (this.turn && this.turn.hero === h) this.turn.ended = true;
+    if (h.role === "main") throw new GameOver(this.pids.find((p) => p !== h.owner));
+    // 副將陣亡：主將往前補位
+    const m = Object.values(this.heroes).find((x) => x.owner === h.owner && x.role === "main" && x.alive);
+    if (m) {
+      const { CELLS } = require("./engine");
+      m.cell = CELLS[this.sideOf(m)].front;
+      this.log(`${this.heroName(m)} 往前補位到前排`, { type: "move", kind: "fill", hero: m.id, timing: "move.fill" });
+    }
+  },
+
+  // ---------- 判定 ----------
+  // 翻牌堆頂一張；判定牌生效前可以被改判（鬼才、鬼道）；回傳 { card, suit, rank }
+  *judge(h, reason) {
+    const card = this.drawTop();
+    if (!card) return null;
+    this._put(card, "process");
+    this.log(`${this.heroName(h)} 判定（${reason}）：${this.cardText(card)}`, { type: "judge", hero: h.id, card: card.id, reason });
+    const ctx = { hero: h, card, reason };
+    yield* this.trigger("judge.before", ctx);
+    const final = ctx.card;
+    const res = { card: final, suit: this.suitOf(final, h), rank: final.rank };
+    if (final !== card) this.log(`判定牌改為 ${this.cardText(final)}`, { type: "judge", hero: h.id, card: final.id, reason });
+    if (final.zone === "process") this.toDiscard(final);
+    yield* this.trigger("judge.after", Object.assign(ctx, { result: res }));
+    return res;
+  },
+
+  // ---------- 延時錦囊 ----------
+  hasDelayed(h, key) {
+    return h.judge.some((c) => (c.as || c.key) === key);
+  },
+  placeDelayed(target, card, asKey) {
+    this._take(card);
+    this._put(card, "judge", target);
+    if (asKey && asKey !== card.key) card.as = asKey;
+  },
+  *resolveDelayed(h, card) {
+    const key = card.as || card.key;
+    const name = this.cardDefs[key].name;
+    this._take(card);
+    this._put(card, "process");
+    this.log(`${this.heroName(h)} 的判定區：【${name}】`, { type: "delayed", hero: h.id, key });
+    const cancelled = yield* this.wuxie(key, h, null);
+    if (key === "shandian") {
+      if (!cancelled) {
+        const j = yield* this.judge(h, "閃電");
+        if (j && j.suit === "spade" && j.rank >= 2 && j.rank <= 9) {
+          this.toDiscard(card);
+          this.log("閃電劈中！", { type: "info", hero: h.id });
+          yield* this.damage({ source: null, target: h, n: 3, element: "thunder", card });
+          return;
+        }
+      }
+      this.passLightning(h, card);
+      return;
+    }
+    if (!cancelled) {
+      const j = yield* this.judge(h, name);
+      if (j && key === "lebu" && j.suit !== "heart") {
+        this.turn.skip.play = true;
+        this.log(`樂不思蜀生效：${this.heroName(h)} 跳過出牌階段`, { type: "info", hero: h.id });
+      } else if (j && key === "bingliang" && j.suit !== "club") {
+        this.turn.skip.draw = true;
+        this.log(`兵糧寸斷生效：${this.heroName(h)} 跳過抽牌階段`, { type: "info", hero: h.id });
+      } else this.log(`【${name}】沒有生效`, { type: "info", hero: h.id });
+    }
+    this.toDiscard(card);
+  },
+  // 閃電移到行動順序的下一位（判定區已經有閃電的跳過）
+  passLightning(from, card) {
+    const next = this.fromNext(from).find((x) => !this.hasDelayed(x, "shandian")) || (from.alive ? from : null);
+    if (!next) return this.toDiscard(card);
+    this._take(card);
+    this._put(card, "judge", next);
+    this.log(`閃電移到 ${this.heroName(next)} 的判定區`, { type: "delayed", hero: next.id, key: "shandian" });
+  },
+
+  // ---------- 殺 ----------
+  // opts：{ counted（算進每回合次數）, fire（朱雀羽扇改火殺）}
+  *useSha(user, card, targets, opts = {}) {
+    const t = this.turn;
+    const mine = t && t.hero === user;
+    if (mine && opts.counted) t.shaCount++;
+    if (mine) t.shaUsedOrPlayed = true;
+    const k = card.as || card.key;
+    let element = k === "sha_fire" ? "fire" : k === "sha_thunder" ? "thunder" : null;
+    if (opts.fire) element = "fire";
+    let extra = 0;
+    if (mine && t.jiu > 0) {
+      extra = t.jiu;
+      t.jiu = 0;
+    }
+    this.log(`${this.heroName(user)} 使用 ${this.cardText(card)}${opts.fire ? "（朱雀羽扇：火殺）" : ""} → ${targets.map((x) => this.heroName(x)).join("、")}${extra ? `（酒：傷害 +${extra}）` : ""}`, {
+      type: "use",
+      hero: user.id,
+      key: "sha",
+      targets: targets.map((x) => x.id),
+    });
+    for (const target of targets) {
+      if (!target.alive || !user.alive) continue;
+      const ctx = {
+        user,
+        target,
+        card,
+        element,
+        extra,
+        cancelled: false,
+        forceHit: false,
+        dodgeNeeded: 1,
+        ignoreArmor: !!(user.equip.weapon && user.equip.weapon.key === "qinggang"),
+        done: new Set(),
+      };
+      // 成為目標時（流離可能轉走目標；換人就再觸發一次）
+      let prev = null;
+      for (let g = 0; g < 6 && ctx.target !== prev && !ctx.cancelled; g++) {
+        prev = ctx.target;
+        yield* this.trigger("card.target", ctx);
+      }
+      const tg = ctx.target;
+      if (ctx.cancelled || !tg.alive || !user.alive) continue;
+      const armor = !ctx.ignoreArmor && tg.equip.armor ? tg.equip.armor.key : null;
+      if (armor === "renwang" && (card.virtual ? card.color === "black" : this.isBlack(card, user))) {
+        this.log(`仁王盾：黑色【殺】對 ${this.heroName(tg)} 無效`, { type: "info", hero: tg.id });
+        continue;
+      }
+      if (armor === "tengjia" && !element) {
+        this.log(`藤甲：普通【殺】對 ${this.heroName(tg)} 無效`, { type: "info", hero: tg.id });
+        continue;
+      }
+      let dodged = true;
+      for (let i = 0; i < ctx.dodgeNeeded; i++) {
+        const r = yield* this.needCard(tg, "shan", { source: user, card, ignoreArmor: ctx.ignoreArmor });
+        if (!r.ok) {
+          dodged = false;
+          break;
+        }
+      }
+      if (dodged) {
+        this.log(`${this.heroName(tg)} 閃過了這張殺`, { type: "dodged", hero: tg.id, timing: "card.dodged" });
+        yield* this.trigger("card.dodged", ctx);
+        if (!ctx.forceHit) continue;
+      }
+      const n = 1 + ctx.extra + (user.equip.weapon && user.equip.weapon.key === "guding" && tg.hand.length === 0 ? 1 : 0);
+      if (n > 1 + ctx.extra) this.log("古錠刀：目標沒有手牌，傷害 +1", { type: "mod", hero: user.id });
+      yield* this.damage({ source: user, target: tg, n, element: ctx.element, card, viaSha: true, ignoreArmor: ctx.ignoreArmor });
+    }
+    this.finishCard(card);
+  },
+
+  // ---------- 決鬥：從目標開始輪流出殺，先不出的人受到 1 點傷害 ----------
+  *duel(user, target, card) {
+    let cur = target;
+    let other = user;
+    for (let g = 0; g < 200; g++) {
+      if (!cur.alive || !other.alive) return;
+      const r = yield* this.needCard(cur, "sha", { source: other, card });
+      if (!r.ok) {
+        yield* this.damage({ source: other, target: cur, n: 1, element: null, card });
+        return;
+      }
+      [cur, other] = [other, cur];
+    }
+  },
+
+  // ---------- 選別人的一張牌（拆、拿、反饋、寒冰劍）：手牌看不到，只能隨機抽 ----------
+  *chooseCardOf(chooser, target, { judge = false, prompt = "選一張牌" } = {}) {
+    const choices = [];
+    if (target.hand.length) choices.push({ v: "hand", label: `手牌（${target.hand.length} 張，隨機）` });
+    for (const c of this.cardsOf(target, { hand: false, equip: true, judge })) choices.push({ v: c.id, label: this.cardText(c) });
+    if (!choices.length) return null;
+    const ans = yield this.ask(chooser.owner, "chooseCard", A.pickOne(`${prompt}（${this.heroName(target)}）`, choices, { data: { target: target.id } }));
+    if (ans.v === "hand") return target.hand[Math.floor(this.rng() * target.hand.length)] || null;
+    const c = this.cards[ans.v];
+    return c && c.owner === target.id ? c : null;
+  },
+};

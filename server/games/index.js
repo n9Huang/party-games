@@ -5,6 +5,7 @@ const BingoGame = require("./bingo");
 const DrawGame = require("./draw");
 const CurlingGame = require("./curling");
 const MarbleGame = require("./marble");
+const SanshaGame = require("./sansha");
 
 // 順序＝大廳遊戲卡順序
 const GAMES = {
@@ -14,6 +15,7 @@ const GAMES = {
   draw: DrawGame,
   curling: CurlingGame,
   marble: MarbleGame,
+  sansha: SanshaGame,
 };
 
 // 還沒做的遊戲，先在大廳顯示「即將推出」
@@ -22,9 +24,6 @@ const GAMES = {
 const COMING_SOON = [
   { id: "spy", name: "誰是臥底", icon: "🕵️", description: "大家拿到同一個詞，只有臥底不一樣，投票抓出臥底",
     tag: "🌙 推理類", minPlayers: 4, maxPlayers: 12, minutes: 15, level: 3, color: ["#131b2e", "#5c0002"], theme: "dark" },
-  // 殺三國：規則引擎在 server/games/sansha/（S1），畫面做好（S2）才改成正式登記
-  { id: "sansha", name: "殺三國", icon: "⚔️", description: "兩人各領兩員武將，手機出牌、iPad 看戰場的三國卡牌對戰",
-    tag: "🃏 卡牌類", minPlayers: 2, maxPlayers: 2, minutes: 30, level: 5, color: ["#9e2a22", "#274c77"] },
   // 12-11 使用者要的「即將推出」入口（規劃見 編修.md 遊戲候選清單、格鬥遊戲/）
   { id: "moonvillage", name: "月夜村", icon: "🌙", description: "不用主持人：天黑後每個人在手機秘密行動，天亮討論、投票找出狼人",
     tag: "🌙 推理類", minPlayers: 5, maxPlayers: 12, minutes: 15, level: 4, color: ["#1b1f4b", "#6b3fa0"], theme: "dark" },

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三國卡牌對戰示意</title>
+<meta name="claude:search" content="A low-detail landscape tablet mockup of a turn-based Three Kingdoms card battle screen. The left side shows each team's two general cards stacked diagonally with hearts, hand count and an action log; the right side is a low-angle 3D scene of four chibi figures on blue and red wooden tiles. Each turn the camera moves behind the acting general, who steps forward when mounted, while defending enemies step back, and attack, hit and block animations play.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm wooden tabletop, playful toy figures
+   IDEA: a game box lid — 2D card tray on the left, 3D diorama on the right
+   PICTURE: the low-angle 3D tile strip with four chibi figures
+   COLOUR and TYPE: walnut wood, blue vs red teams, gold trim; Noto Serif TC for names
+   LAYOUT: landscape tablet, 34% card column | 66% 3D view, turn badge top centre */
+:root{color-scheme:light dark;--wood:light-dark(#7a5232,#3b2716);--wood2:light-dark(#5e3d22,#2a1b0f);--ink:#fff7e8;--blue:#3d6fb6;--red:#b4433a;--gold:#e9c46a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wood2);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(290px,34%) 1fr;gap:14px;padding:14px;
+ background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.06) 46px 48px),linear-gradient(180deg,var(--wood),var(--wood2))}
+.turn{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:5;background:#2c5a4c;border:2px solid var(--gold);border-top:0;
+ border-radius:0 0 18px 18px;padding:6px 30px 8px;text-align:center;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.35);font:inherit;color:var(--ink);min-width:150px}
+.turn b{display:block;font:900 22px/1.1 "Noto Serif TC",serif;letter-spacing:.1em}
+.turn small{font-size:13px;opacity:.85}
+.turn:disabled{cursor:wait}
+.turn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.side{display:flex;flex-direction:column;justify-content:space-between;padding:34px 4px 4px;gap:6px}
+.lbl{font-size:13px;margin:0 0 2px;font-weight:700}
+.lbl.blue{color:#9cc3ff}.lbl.red{color:#ffaaa2}
+.stack{position:relative;height:clamp(200px,33vh,290px);width:100%}
+.card{position:absolute;height:64%;aspect-ratio:5/7;border-radius:12px;border:3px solid var(--gold);cursor:pointer;
+ box-shadow:0 8px 18px rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.card.c1{left:2%;top:0;z-index:2}.card.c2{left:30%;top:22%;z-index:1}
+.card.act{transform:translateY(-6px);box-shadow:0 0 0 3px #fff6b0,0 0 22px 6px rgba(255,240,150,.55);z-index:3}
+.card .face{flex:1;display:grid;place-items:center;position:relative}
+.card .face span{width:54%;aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.6)}
+.card .face .wpn{width:auto;aspect-ratio:auto;border:0;position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.5);border-radius:6px;padding:0 6px;white-space:nowrap}
+.card .face .row{width:auto;aspect-ratio:auto;border:0;position:absolute;top:5px;left:6px;font-size:12px;background:rgba(0,0,0,.45);border-radius:6px;padding:0 6px}
+.card .nm{background:#f3e6c8;color:#2b1a0d;text-align:center;font:900 clamp(15px,2vw,21px)/1.6 "Noto Serif TC",serif;border-top:2px solid var(--gold)}
+.info{position:absolute;display:flex;flex-direction:column;gap:2px}
+.i1{left:47%;top:2%}.i2{left:36%;top:88%;flex-direction:row;align-items:center;gap:10px}
+.hearts{display:flex;gap:3px;font-size:clamp(19px,2.4vw,26px);line-height:1;color:#e63946;text-shadow:0 2px 3px rgba(0,0,0,.4)}
+.hearts i{font-style:normal}.hearts i.off{color:rgba(255,255,255,.22)}
+.meta{font-size:13px;display:flex;gap:5px;flex-wrap:wrap;white-space:nowrap}
+.tag{border-radius:6px;padding:0 6px;background:rgba(0,0,0,.4)}
+.tag.atk{background:#8a5a2b}.tag.def{background:#5b6b7a}
+.log{background:rgba(20,12,6,.55);border:1px solid rgba(233,196,106,.45);border-radius:12px;padding:8px 12px;min-height:88px}
+.log h3{margin:0 0 2px;font:700 13px/1.4 "Noto Sans TC",sans-serif;color:var(--gold)}
+.log p{margin:0;font-size:13px;opacity:.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log p:first-of-type{font-size:17px;font-weight:700;opacity:1}
+.stage{position:relative;border-radius:18px;border:3px solid #a7783f;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.4);background:#9cc27a}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;transform:translate(-50%,-100%);font:900 26px "Noto Serif TC",serif;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.6);white-space:nowrap}
+.pop.dmg{color:#ff5a5a}.pop.blk{color:#cfe6ff}
+.dist{position:absolute;transform:translate(-50%,-100%);font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap;background:rgba(40,40,40,.75)}
+.dist.in{background:#e9c46a;color:#2b1a0d}
+.note{position:absolute;left:10px;bottom:10px;font-size:13px;background:rgba(20,12,6,.6);padding:4px 10px;border-radius:8px}
+.dev{position:absolute;right:10px;bottom:10px;background:rgba(20,12,6,.82);border-radius:10px;font-size:13px;max-width:340px}
+.dev summary{cursor:pointer;padding:8px 12px;list-style:none;font-weight:700}
+.dev summary::after{content:" ▾"}
+.dev .in{padding:0 12px 10px;display:grid;gap:6px}
+.dev table{border-collapse:collapse}.dev td{padding:2px 6px 2px 0}
+.dev input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold);vertical-align:middle}
+.dev select{font:inherit;font-size:13px;padding:2px;border-radius:6px;max-width:110px}
+.dev input[type=range]{width:130px;accent-color:var(--gold)}
+.load{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:#2b3a1c}
+</style>
+
+<button class="turn" id="turn" type="button" aria-label="下一回合"><b id="turnN">回合 1</b><small id="turnE">劉備 行動</small></button>
+
+<div class="app">
+ <section class="side" id="side"></section>
+ <section class="stage" id="stage">
+  <div class="load" id="load">載入 3D 場景中…</div>
+  <div class="ov" id="ov"></div>
+  <div class="note">示意版：武將、數值皆為範例</div>
+  <details class="dev" id="dev"><summary>測試面板</summary><div class="in" id="devIn"></div></details>
+ </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// ---------- data (sample) ----------
+// tiles 0..5 = [藍退][藍後][藍前][紅前][紅後][紅退]
+// 武器牌：類型決定模型與動作；攻擊距離取代空手的 1（同三國殺）
+const WEAPONS={
+ none:   {name:'空手',     type:'fist', range:1},
+ sword:  {name:'雙股劍',   type:'blade',range:2},
+ guandao:{name:'青龍偃月刀',type:'blade',range:3},
+ spear:  {name:'丈八蛇矛', type:'spear',range:3},
+ bow:    {name:'麒麟弓',   type:'bow',  range:5},
+ fan:    {name:'朱雀羽扇', type:'fan',  range:4}
+};
+const W=g=>WEAPONS[g.weapon];
+const G=[
+ {id:'liubei', name:'劉備', team:'blue',row:'back', base:1,weapon:'sword',hp:3,max:3,hand:4,atk:false,def:false,bg:'linear-gradient(160deg,#c99a2e,#7a5a14)',body:0xc99a2e,face:0xf1c9a0,hat:0x3a2a14,beard:false},
+ {id:'guanyu', name:'關羽', team:'blue',row:'front',base:2,weapon:'guandao',hp:4,max:4,hand:3,atk:true, def:false,bg:'linear-gradient(160deg,#2f7d68,#164a3c)',body:0x2f7d68,face:0xb8322a,hat:0x2f7d68,beard:true},
+ {id:'caocao', name:'曹操', team:'red', row:'back', base:4,weapon:'bow',hp:3,max:3,hand:4,atk:false,def:true, bg:'linear-gradient(160deg,#a8322b,#5a1612)',body:0x8f2a24,face:0xf1c9a0,hat:0xd8b04a,beard:true},
+ {id:'xiahou', name:'夏侯惇',team:'red', row:'front',base:3,weapon:'none',hp:4,max:4,hand:2,atk:true, def:true, bg:'linear-gradient(160deg,#3d5a8a,#1d2d4a)',body:0x3d5a8a,face:0xf1c9a0,hat:0x22222a,beard:false}
+];
+const byId=id=>G.find(g=>g.id===id);
+const ORDER=['liubei','caocao','guanyu','xiahou'];
+const fwd=g=>g.team==='blue'?1:-1;
+let turn=1,actor=byId(ORDER[0]),busy=false;
+const logs=['對戰開始'];
+
+// ---------- left panel ----------
+const side=document.getElementById('side');
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+const hearts=g=>Array.from({length:g.max},(_,i)=>`<i class="${i<g.hp?'':'off'}">♥</i>`).join('');
+const meta=g=>`<span class="tag">手牌 ${g.hand}</span>${g.atk?'<span class="tag atk">馬 攻+1</span>':''}${g.def?'<span class="tag def">防</span>':''}`;
+const team=t=>{const back=G.find(g=>g.team===t&&g.row==='back'),front=G.find(g=>g.team===t&&g.row==='front');
+ return `<div><p class="lbl ${t}">${t==='blue'?'藍隊':'紅隊'}</p><div class="stack">
+ ${[back,front].map((g,i)=>`<div class="card c${i+1}${g===actor?' act':''}" data-id="${g.id}" style="background:${g.bg}">
+  <div class="face"><span class="row">${g.row==='back'?'後排':'前排'}</span><span style="background:${hex(g.face)}"></span><span class="wpn">${W(g).name}・距${W(g).range}</span></div><div class="nm">${g.name}</div></div>
+  <div class="info i${i+1}"><div class="hearts">${hearts(g)}</div><div class="meta">${meta(g)}</div></div>`).join('')}</div></div>`};
+const renderSide=()=>{side.innerHTML=team('blue')+`<div class="log"><h3>最近動作</h3>${logs.slice(0,3).map(l=>`<p>${l}</p>`).join('')}</div>`+team('red')};
+const addLog=s=>{logs.unshift(s);renderSide()};
+renderSide();
+
+// ---------- dev panel ----------
+const devIn=document.getElementById('devIn');
+const wOpts=g=>Object.entries(WEAPONS).map(([k,w])=>`<option value="${k}" ${g.weapon===k?'selected':''}>${w.name}(${w.range})</option>`).join('');
+devIn.innerHTML=`<table><tr><td></td><td>武器</td><td>馬</td><td>防</td></tr>${G.map(g=>`<tr><td>${g.name}</td><td><select data-w="${g.id}" aria-label="${g.name} 武器">${wOpts(g)}</select></td>
+ <td><input type="checkbox" data-k="atk" data-id="${g.id}" ${g.atk?'checked':''} aria-label="${g.name} 攻擊+1"></td>
+ <td><input type="checkbox" data-k="def" data-id="${g.id}" ${g.def?'checked':''} aria-label="${g.name} 防禦"></td></tr>`).join('')}</table>
+ <label>鏡頭高度 <input id="camH" type="range" min="0.8" max="7" step="0.1" value="2.4"></label>`;
+
+const stage=document.getElementById('stage'),ov=document.getElementById('ov');
+if(!window.THREE){document.getElementById('load').textContent='3D 函式庫載入失敗';}
+else{
+ document.getElementById('load').remove();
+ const T=THREE;
+ const renderer=new T.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ stage.prepend(renderer.domElement);
+ const scene=new T.Scene();
+ scene.background=new T.Color(0xbfdcef);scene.fog=new T.Fog(0xbfdcef,18,36);
+ const cam=new T.PerspectiveCamera(40,1,0.1,100);
+ scene.add(new T.HemisphereLight(0xfff4dd,0x6a8a4a,0.7));
+ const sun=new T.DirectionalLight(0xffffff,0.7);sun.position.set(-3,10,7);sun.castShadow=true;
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.02;
+ Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10});scene.add(sun);
+
+ const M=c=>new T.MeshLambertMaterial({color:c});
+ const box=(w,h,d,c)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c));m.castShadow=m.receiveShadow=true;return m};
+
+ // ground
+ const ground=new T.Mesh(new T.PlaneGeometry(70,70),M(0x8fb866));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const dirt=new T.Mesh(new T.PlaneGeometry(17,3.4),M(0xb08a5a));dirt.rotation.x=-Math.PI/2;dirt.position.y=0.01;dirt.receiveShadow=true;scene.add(dirt);
+
+ // 6 tiles, blue 0-2, red 3-5; ends faded until used
+ const TILE=1.9,STEP=TILE+0.12,tileX=i=>(i-2.5)*STEP,tiles=[];
+ for(let i=0;i<6;i++){
+  const blue=i<3,g=new T.Group(),mats=[];
+  const base=box(TILE+.1,.1,TILE+.1,blue?0x23395e:0x5e2420);base.position.y=.04;base.castShadow=false;g.add(base);mats.push(base.material);
+  for(let p=0;p<4;p++){const pl=box(TILE,0.16,TILE/4-0.04,blue?(p%2?0x6f93c8:0x5f84bb):(p%2?0xc8776f:0xbb665f));
+   pl.castShadow=false;pl.receiveShadow=false;pl.position.set(0,0.08,(p-1.5)*TILE/4);g.add(pl);mats.push(pl.material)}
+  mats.forEach(m=>{m.transparent=true});
+  g.position.x=tileX(i);g.userData={mats,end:i===0||i===5};scene.add(g);tiles.push(g);
+ }
+ const setTileGlow=(i,on)=>tiles[i].userData.mats.forEach(m=>m.emissive.setHex(on?0x5a4a10:0));
+
+ // props
+ const tree=(x,z,s=1)=>{const g=new T.Group();const t=box(.25*s,.8*s,.25*s,0x6b4a2b);t.position.y=.4*s;g.add(t);
+  const c=new T.Mesh(new T.ConeGeometry(.7*s,1.5*s,6),M(0x4f8a3c));c.position.y=1.4*s;c.castShadow=true;g.add(c);g.position.set(x,0,z);scene.add(g)};
+ const fence=(x,z,n=4,r=0)=>{const g=new T.Group();for(let i=0;i<n;i++){const p=box(.1,.6,.1,0x7a5530);p.position.set(i*.35,.3,0);g.add(p)}
+  const rail=box(n*.35,.07,.06,0x7a5530);rail.position.set((n-1)*.175,.42,0);g.add(rail);g.position.set(x,0,z);g.rotation.y=r;scene.add(g)};
+ const tent=(x,z,c)=>{const t=new T.Mesh(new T.ConeGeometry(1,1.3,4),M(c));t.position.set(x,.65,z);t.rotation.y=Math.PI/4;t.castShadow=true;scene.add(t)};
+ const rock=(x,z,s)=>{const r=new T.Mesh(new T.DodecahedronGeometry(s),M(0x9a9a92));r.position.set(x,s*.6,z);r.castShadow=true;scene.add(r)};
+ const flag=(x,z,c)=>{const p=box(.06,1.6,.06,0x5a3d22);p.position.set(x,.8,z);scene.add(p);const f=box(.5,.35,.03,c);f.position.set(x+.27,1.4,z);scene.add(f)};
+ [[-8,-5],[-6.5,-6.5],[7,-5.5],[8.5,-4],[-9,3.5],[9.5,3],[1,-7.5],[-2,6.5],[3,7]].forEach(([x,z],i)=>tree(x,z,.9+(i%3)*.2));
+ fence(-7,-2.6,5,.2);fence(4.5,-2.7,5,-.15);fence(-7.5,3.5,4);fence(6,3.6,4);
+ tent(-5,-4.6,0xdfe7f2);tent(5.5,-4.4,0xf2dfdc);rock(-1.5,-3.4,.35);rock(1.2,4.6,.3);rock(7.5,1.8,.45);
+ flag(-6.2,-2,0x3d6fb6);flag(6.2,-2,0xb4433a);
+
+ // ---------- figures ----------
+ const F={};
+ const makeFig=g=>{
+  const root=new T.Group(),act=new T.Group(),rider=new T.Group(),horse=new T.Group();
+  root.add(act);act.add(horse,rider);
+  const hb=box(1.05,.42,.46,0x8a5a3a);hb.position.y=.56;horse.add(hb);
+  [[.38,.17],[.38,-.17],[-.38,.17],[-.38,-.17]].forEach(([x,z])=>{const l=box(.13,.42,.13,0x6b4229);l.position.set(x,.21,z);horse.add(l)});
+  const nk=box(.26,.42,.26,0x8a5a3a);nk.position.set(.5,.86,0);nk.rotation.z=-.4;horse.add(nk);
+  const hd=box(.42,.22,.24,0x8a5a3a);hd.position.set(.7,1.02,0);horse.add(hd);
+  const mane=box(.08,.4,.06,0x2b1a10);mane.position.set(.42,.92,0);mane.rotation.z=-.4;horse.add(mane);
+  const tail=box(.08,.35,.08,0x2b1a10);tail.position.set(-.56,.55,0);tail.rotation.z=.5;horse.add(tail);
+  const legs=box(.5,.35,.35,0x2a2a2a);legs.position.y=.2;rider.add(legs);
+  const torso=box(.62,.55,.42,g.body);torso.position.y=.62;rider.add(torso);
+  const head=box(.78,.7,.7,g.face);head.position.y=1.28;rider.add(head);
+  const hat=box(.84,.22,.76,g.hat);hat.position.y=1.7;rider.add(hat);
+  [-.17,.17].forEach(z=>{const e=box(.04,.12,.08,0x111111);e.position.set(.4,1.3,z);rider.add(e)});
+  if(g.beard){const b=box(.12,.45,.5,0x1a1a1a);b.position.set(.38,.95,0);rider.add(b)}
+  const wp=new T.Group();wp.position.set(.1,.62,g.team==='blue'?.34:-.34);rider.add(wp);
+  const arm=box(.16,.4,.16,g.body);wp.add(arm);
+  const held=new T.Group();wp.add(held);
+  const shield=new T.Group();shield.position.set(-.34,.75,0);rider.add(shield);
+  const sb=box(.08,.6,.5,g.team==='blue'?0x2f5590:0x8a2e27);shield.add(sb);
+  const ss=box(.1,.2,.2,0xe9c46a);shield.add(ss);
+  const ring=new T.Mesh(new T.RingGeometry(.72,.86,32),new T.MeshBasicMaterial({color:0xfff3a0,transparent:true,opacity:.9,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=.19;ring.visible=false;root.add(ring);
+  root.rotation.y=g.team==='blue'?0:Math.PI;
+  root.userData={g,act,rider,horse,shield,wp,held,ring,mats:[],phase:Math.random()*6,seat:0};
+  scene.add(root);F[g.id]=root;buildWeapon(root);return root;
+ };
+ // 依武器類型換手上的模型
+ const add=(grp,m,x,y,z)=>{m.position.set(x,y,z);grp.add(m);return m};
+ const buildWeapon=fig=>{const u=fig.userData,h=u.held,type=W(u.g).type;
+  while(h.children.length)h.remove(h.children[0]);
+  if(type==='fist'){add(h,box(.21,.13,.21,0x8b5a2b),0,-.12,0);add(h,box(.19,.17,.19,0xf1c9a0),0,-.27,0)}
+  if(type==='blade'){add(h,box(.06,.25,.06,0x3a2a14),.04,-.22,.1);add(h,box(.07,.05,.24,0xe9c46a),.04,-.08,.1);
+   add(h,box(.04,.95,.15,0xd8dde2),.04,.42,.1);if(u.g.weapon==='guandao'){add(h,box(.04,.5,.05,0x2f7d68),.04,-.55,.1)}}
+  if(type==='spear'){add(h,box(.06,1.8,.06,0x6b4a2b),.06,.4,.1);add(h,box(.08,.32,.12,0xcfd6dc),.06,1.45,.1)}
+  if(type==='bow'){const arc=new T.Mesh(new T.TorusGeometry(.5,.035,6,16,Math.PI),M(0x6b3f1f));arc.rotation.z=-Math.PI/2;arc.castShadow=true;add(h,arc,.12,.15,.12);
+   add(h,box(.015,1,.015,0xeeeeee),.12,.15,.12)}
+  if(type==='fan'){add(h,box(.05,.3,.05,0x6b4a2b),.04,-.25,.1);
+   const f=new T.Mesh(new T.CircleGeometry(.4,12,0,Math.PI),new T.MeshLambertMaterial({color:0xf4ead2,side:T.DoubleSide}));f.rotation.y=Math.PI/2;add(h,f,.04,-.1,.1)}
+  u.mats=[];u.rider.traverse(o=>{if(o.material)u.mats.push(o.material)});
+  fig.traverse(o=>{o.userData.fig=fig});
+ };
+ G.forEach(makeFig);
+
+ // ---------- tween ----------
+ const tweens=[];
+ const tween=(d,f)=>new Promise(r=>tweens.push({t:0,d,f,r}));
+ const wait=d=>tween(d,()=>{});
+ const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+ const lerp=(a,b,t)=>a+(b-a)*t;
+
+ // ---------- overlay labels ----------
+ const v3=new T.Vector3(),labels=[];
+ const label=(cls,text,obj,yOff,life)=>{const el=document.createElement('div');el.className=cls;el.textContent=text;ov.appendChild(el);
+  const L={el,obj,yOff,life,age:0};labels.push(L);return L};
+ const clearDist=()=>{for(let i=labels.length-1;i>=0;i--)if(labels[i].el.classList.contains('dist')){labels[i].el.remove();labels.splice(i,1)}};
+
+ // ---------- layout per turn ----------
+ const posOf=g=>{let p=g.base;
+  if(g===actor&&g.atk)p+=fwd(g);                 // 輪到我攻擊：攻+1 前進一格
+  if(g.team!==actor.team&&g.def)p-=fwd(g);       // 別人攻擊我：防 退一格
+  return Math.max(0,Math.min(5,p))};
+ const layout=(instant)=>{
+  const pos={};G.forEach(g=>pos[g.id]=posOf(g));
+  const used=new Set(Object.values(pos));
+  tiles.forEach((t,i)=>{const o=t.userData.end&&!used.has(i)?.35:1;t.userData.mats.forEach(m=>m.opacity=o);setTileGlow(i,false)});
+  const jobs=G.map(g=>{const fig=F[g.id],u=fig.userData;
+   const mates=G.filter(o=>pos[o.id]===pos[g.id]);
+   const z=mates.length>1?(mates.indexOf(g)===0?-.5:.5):0;
+   const tx=tileX(pos[g.id]),fx=fig.position.x,fz=fig.position.z;
+   u.horse.visible=g.atk;u.seat=g.atk?.55:0;u.shield.visible=g.def;u.ring.visible=g===actor;
+   if(instant){fig.position.set(tx,.16,z);return Promise.resolve()}
+   return tween(.6,t=>{const e=ease(t);fig.position.set(lerp(fx,tx,e),.16+Math.sin(t*Math.PI)*.25*(fx!==tx),lerp(fz,z,e))});
+  });
+  return Promise.all(jobs).then(()=>pos);
+ };
+ const showRange=pos=>{clearDist();
+  const foes=G.filter(g=>g.team!==actor.team);
+  return foes.map(g=>{const d=Math.abs(pos[g.id]-pos[actor.id]),ok=d<=W(actor).range;
+   if(ok)setTileGlow(pos[g.id],true);
+   label('dist'+(ok?' in':''),`距離 ${d}${ok?' 可攻擊':''}`,F[g.id],2.35,Infinity);
+   return {g,d,ok}})};
+
+ // ---------- camera ----------
+ const camH=document.getElementById('camH');
+ const camPos=new T.Vector3(),camLook=new T.Vector3(),wantPos=new T.Vector3(),wantLook=new T.Vector3();
+ const aimCam=()=>{const s=fwd(actor),x=F[actor.id].position.x,h=+camH.value;
+  wantPos.set(x-s*5.2,h,5);wantLook.set(x+s*2.4,.9,-.2)};
+ const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
+  cam.fov=w/h<1.1?50:40;cam.updateProjectionMatrix()};
+ const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+ // ---------- actions ----------
+ const flash=(fig,on)=>fig.userData.mats.forEach(m=>m.emissive&&m.emissive.setHex(on?0x991111:0));
+ const react=target=>{const tf=F[target.id],tu=tf.userData;
+  const block=target.def?Math.random()<.5:Math.random()<.25;
+  if(block){
+   tu.shield.visible=true;label('pop blk','格擋',tf,2.2,1.1);
+   tween(.35,t=>{tu.act.position.x=-.18*Math.sin(t*Math.PI);tu.rider.rotation.z=.25*Math.sin(t*Math.PI)}).then(()=>{tu.shield.visible=target.def});
+   addLog(`${actor.name} → ${target.name}　殺（${W(actor).name}）　格擋`);
+  }else{
+   flash(tf,true);setTimeout(()=>flash(tf,false),220);target.hp=Math.max(0,target.hp-1);
+   label('pop dmg','-1',tf,2.2,1.1);
+   tween(.45,t=>{tu.act.position.x=-.6*Math.sin(t*Math.PI)});
+   addLog(`${actor.name} → ${target.name}　殺（${W(actor).name}）　-1♥`);
+  }
+  actor.hand=Math.max(0,actor.hand-1);renderSide();
+ };
+ // 遠程：箭或光球，鏡頭跟著飛
+ const fly=async(type,target,dist)=>{
+  let m;
+  if(type==='bow'){m=new T.Group();add(m,box(.7,.035,.035,0x6b4a2b),0,0,0);add(m,box(.13,.08,.08,0xcfd6dc),.38,0,0);add(m,box(.14,.1,.02,0xffffff),-.32,0,0)}
+  else{m=new T.Group();m.add(new T.Mesh(new T.SphereGeometry(.15,12,8),new T.MeshBasicMaterial({color:0xfff1b0})));
+   m.add(new T.Mesh(new T.SphereGeometry(.28,12,8),new T.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.35,depthWrite:false})))}
+  const af=F[actor.id],from=new T.Vector3(),to=new T.Vector3(),p=new T.Vector3(),q=new T.Vector3(),X=new T.Vector3(1,0,0);
+  af.getWorldPosition(from);from.x+=fwd(actor)*.5;from.y+=1.1+af.userData.seat;
+  F[target.id].getWorldPosition(to);to.y+=1+F[target.id].userData.seat;
+  const peak=type==='bow'?.8+dist*.25:.35,at=t=>(v=>{v.lerpVectors(from,to,t);v.y+=Math.sin(t*Math.PI)*peak;return v});
+  scene.add(m);
+  await tween(.35+dist*.12,t=>{at(t)(p);at(Math.min(1,t+.02))(q);m.position.copy(p);
+   if(type==='bow'){q.sub(p);if(q.lengthSq()>1e-6)m.quaternion.setFromUnitVectors(X,q.normalize())}
+   wantLook.copy(p)});
+  scene.remove(m);aimCam();
+ };
+ const doAttack=async(target,dist)=>{
+  const type=W(actor).type,a=F[actor.id].userData,wp=a.wp;
+  if(type==='bow'||type==='fan'){
+   if(type==='bow')await tween(.4,t=>{a.rider.rotation.z=.12*t;wp.position.x=.1+.15*t});
+   else await tween(.45,t=>{wp.rotation.z=-.9*Math.sin(t*Math.PI*2)});
+   await fly(type,target,dist);
+   react(target);
+   await tween(.25,t=>{a.rider.rotation.z*=1-t;wp.position.x=lerp(wp.position.x,.1,t);wp.rotation.z*=1-t});
+   await wait(.3);return;
+  }
+  const dash=Math.max(.2,dist*STEP-({fist:.8,blade:1.1,spear:1.7})[type]);
+  await tween(.25,t=>{a.act.position.x=dash*ease(t)});
+  if(type==='fist')await tween(.12,t=>{wp.position.x=.1+.35*t});
+  if(type==='blade')await tween(.18,t=>{wp.rotation.z=-1.5*t});
+  if(type==='spear'){await tween(.15,t=>{wp.rotation.z=-1.57*t});await tween(.12,t=>{wp.position.x=.1+.6*t})}
+  react(target);
+  await tween(.2,t=>{wp.rotation.z=lerp(wp.rotation.z,0,t);wp.position.x=lerp(wp.position.x,.1,t)});
+  wp.rotation.z=0;wp.position.x=.1;
+  await wait(.2);
+  await tween(.3,t=>{a.act.position.x=dash*(1-ease(t))});
+ };
+ const runTurn=async(first)=>{
+  busy=true;turnBtn.disabled=true;
+  turnN.textContent='回合 '+turn;turnE.textContent=actor.name+' 行動';
+  if(!first){actor.hand=Math.min(9,actor.hand+2);}
+  renderSide();
+  const pos=await layout(first);aimCam();if(first){camPos.copy(wantPos);camLook.copy(wantLook)}
+  const opts=showRange(pos);
+  await wait(1.1);
+  const tgt=opts.filter(o=>o.ok).sort((a,b)=>a.d-b.d||a.g.hp-b.g.hp)[0];
+  if(tgt)await doAttack(tgt.g,tgt.d);
+  else addLog(`${actor.name}　距離不足，無法出殺`);
+  busy=false;turnBtn.disabled=false;
+ };
+ const turnBtn=document.getElementById('turn');
+ turnBtn.addEventListener('click',()=>{if(busy)return;turn++;actor=byId(ORDER[(turn-1)%ORDER.length]);runTurn(false)});
+ devIn.addEventListener('change',async e=>{const k=e.target.dataset.k,w=e.target.dataset.w;
+  if(w){byId(w).weapon=e.target.value;buildWeapon(F[w])}else if(k){byId(e.target.dataset.id)[k]=e.target.checked}else return;
+  renderSide();if(busy)return;
+  const pos=await layout(false);aimCam();showRange(pos)});
+ camH.addEventListener('input',aimCam);
+
+ // ---------- loop ----------
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const clock=new T.Clock();
+ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;const p=still?1:Math.min(1,w.t/w.d);w.f(p);if(p>=1){tweens.splice(i,1);w.r()}}
+  G.forEach(g=>{const u=F[g.id].userData;u.rider.position.y=u.seat+(still?0:Math.abs(Math.sin(t*2+u.phase))*.05)});
+  const k=1-Math.exp(-dt*3);camPos.lerp(wantPos,k);camLook.lerp(wantLook,k);cam.position.copy(camPos);cam.lookAt(camLook);
+  renderer.render(scene,cam);
+  const W=stage.clientWidth,H=stage.clientHeight;
+  for(let i=labels.length-1;i>=0;i--){const L=labels[i];L.age+=dt;
+   L.obj.getWorldPosition(v3);v3.y+=L.yOff+(L.life<Infinity?L.age*.6:0);v3.project(cam);
+   L.el.style.left=((v3.x+1)/2*W)+'px';L.el.style.top=((1-v3.y)/2*H)+'px';
+   if(L.life<Infinity){L.el.style.opacity=Math.max(0,1-L.age/L.life);if(L.age>L.life){L.el.remove();labels.splice(i,1)}}}
+ });
+ runTurn(true);
+}
+}
+</script>
+</body>
+</html>

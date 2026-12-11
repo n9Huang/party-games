@@ -1,0 +1,677 @@
+// 殺三國：手機畫面（橫拿）。由 play.js 在遊戲開始時才載入，登記到 PG.games["sansha:play"]。
+// 版面照 殺三國/設計檔/：選主副將＝1.html，戰鬥＝手機.html（水墨兵法卷軸）。先後手、輪選在 iPad 上點（12-11 決定），手機只顯示。
+// 12-11 使用者決定只做中文：這個檔案不走 i18n（test/i18n.test.js 放行 sansha-*.js）。
+// 伺服器送來的詢問（ask）已經算好「哪些牌、哪些目標能選」，這裡只負責選取和送出：player:action { type: "answer", data: { askId, ... } }
+(function () {
+  const { esc } = PG;
+
+  // ================= 共用小工具（與 sansha-screen.js 相同的一段）=================
+  const KD = { wei: "魏", shu: "蜀", wu: "吳", qun: "群" };
+  const SUIT = { spade: "♠", heart: "♥", club: "♣", diamond: "♦" };
+  const RANK = { 1: "A", 11: "J", 12: "Q", 13: "K" };
+  const TYPE_NAME = { basic: "基本牌", trick: "錦囊牌", delay: "延時錦囊", weapon: "武器", armor: "防具", offHorse: "進攻馬", defHorse: "防禦馬", treasure: "寶物" };
+  const PHASES = [["prepare", "準備"], ["judge", "判定"], ["draw", "抽牌"], ["play", "出牌"], ["discard", "棄牌"], ["finish", "結束"]];
+  const sideName = (s) => (s === "red" ? "紅方" : "藍方");
+  const heroDef = (g, key) => (g.defs && g.defs.heroes[key]) || { name: key, kingdom: "qun", hp: 0, skills: [] };
+  const heroName = (g, key) => heroDef(g, key).name;
+  const firstChar = (g, key) => heroName(g, key).slice(0, 1);
+  const pic = (g, key, cls) => {
+    const d = heroDef(g, key);
+    return d.img ? `<img src="${esc(d.img)}" alt="${esc(d.name)}" draggable="false">` : `<span class="${cls || "ch"}">${esc(d.name.slice(0, 1))}</span>`;
+  };
+  const kd = (g, key) => {
+    const k = heroDef(g, key).kingdom;
+    return `<span class="sx-kd ${k}">${KD[k] || ""}</span>`;
+  };
+  const skillName = (g, s) => (g.defs.skills[s] ? g.defs.skills[s].name : s);
+  const cardDef = (g, key) => (g.defs && g.defs.cards[key]) || { name: key, type: "basic" };
+  const isRed = (c) => c.suit === "heart" || c.suit === "diamond";
+  function cardKind(g, c) {
+    const d = cardDef(g, c.key);
+    if (d.type === "basic") return c.key === "shan" ? "k-basic-b" : c.key === "tao" || c.key === "jiu" ? "k-basic-g" : "k-basic-r";
+    if (["weapon", "armor", "offHorse", "defHorse", "treasure"].includes(d.type)) return "k-equip";
+    return "k-trick";
+  }
+  function cardHtml(g, c, extra) {
+    const d = cardDef(g, c.key);
+    const o = extra || {};
+    const name = d.name;
+    const ic = c.key === "sha_fire" ? "火" : c.key === "sha_thunder" ? "雷" : name.slice(0, 1);
+    return `<button class="sx-card ${cardKind(g, c)} ${o.cls || ""}" data-card="${esc(c.id)}" data-lp="card:${esc(c.key)}" type="button">
+      <div class="t"><b class="${name.length > 2 ? "long" : ""}">${esc(name)}</b><span class="st ${isRed(c) ? "r" : "b"}">${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}</span></div>
+      <div class="ic">${esc(ic)}</div>${o.chip ? `<div class="chip">${esc(o.chip)}</div>` : ""}
+      <div class="ft">${TYPE_NAME[d.type] || ""}${d.range ? `・距${d.range}` : ""}</div></button>`;
+  }
+  // 長按說明：武將（技能全文）／牌（效果）
+  function popHero(g, key, extra) {
+    const d = heroDef(g, key);
+    const skills = (extra && extra.skills) || d.skills;
+    const sk = skills
+      .map((s) => {
+        const x = g.defs.skills[s] || { name: s, desc: "", tags: [] };
+        return `<div class="skl"><b>${esc(x.name)}</b>${(x.tags || []).map((t) => `<span class="tg">${esc(t)}</span>`).join("")}<div>${esc(x.desc)}</div></div>`;
+      })
+      .join("");
+    openPop(`<h3>${kd(g, key)}${esc(d.name)}<span class="sx-muted" style="font-size:.8rem">體力 ${d.hp}・${d.gender === "f" ? "女" : "男"}</span></h3>${sk}`);
+  }
+  function popCard(g, key) {
+    const d = cardDef(g, key);
+    openPop(`<h3>${esc(d.name)}<span class="sx-muted" style="font-size:.8rem">${TYPE_NAME[d.type] || ""}${d.range ? `・攻擊距離 ${d.range}` : ""}</span></h3><div class="skl">${esc(d.desc || "")}</div>`);
+  }
+  function openPop(inner) {
+    closePop();
+    const el = document.createElement("div");
+    el.className = "sx sx-pop";
+    el.innerHTML = `<div class="box">${inner}<button class="sx-btn close" data-sxp="close" type="button">關閉</button></div>`;
+    el.addEventListener("click", (e) => {
+      if (e.target === el || e.target.closest("[data-sxp=close]")) closePop();
+    });
+    document.body.appendChild(el);
+  }
+  function closePop() {
+    document.querySelectorAll(".sx-pop").forEach((x) => x.remove());
+  }
+  // ================= 共用小工具（結束）=================
+
+  // ---- 這支手機的狀態 ----
+  let ctxRef = null;
+  let gRef = null;
+  let ver = 0; // 本機選取變了就 +1（讓 key 改變、重畫）
+  let sel = null; // { askId, opt, cards:[], targets:[], fire, zhangba, bottom:[] }
+  let view = null; // 現在看的武將（主將／副將切換）
+  let viewAsk = null; // 自動切換過的詢問
+  let assignPick = { main: null, sub: null };
+  let handScroll = 0;
+  let sending = false;
+
+  const meId = () => ctxRef && ctxRef.state && ctxRef.state.me && ctxRef.state.me.id;
+  const myHeroes = (g) => (g.heroes || []).filter((h) => h.owner === meId());
+  const heroById = (g, id) => (g.heroes || []).find((h) => h.id === id);
+  const handOf = (g, hid) => {
+    const x = (g.hands || []).find((h) => h.hero === hid);
+    return x ? x.cards : [];
+  };
+  const allMyCards = (g) => (g.hands || []).flatMap((h) => h.cards.map((c) => ({ ...c, hero: h.hero })));
+  const bump = () => {
+    ver++;
+    if (ctxRef) ctxRef.rerender();
+  };
+  function resetSel(g) {
+    const id = g.ask ? g.ask.askId : null;
+    if (!sel || sel.askId !== id) sel = { askId: id, opt: null, cards: [], targets: [], fire: false, zhangba: false, bottom: [] };
+  }
+  function send(data) {
+    if (!gRef || !gRef.ask || sending) return;
+    sending = true;
+    setTimeout(() => (sending = false), 400);
+    PG.fx && PG.fx.vibrate && PG.fx.vibrate(20);
+    ctxRef.send("answer", Object.assign({ askId: gRef.ask.askId }, data));
+  }
+
+  // ================= key／view／update =================
+  function key(g) {
+    const hs = (g.heroes || []).map((h) => [h.id, h.hp, h.maxHp, h.alive, h.handCount, h.cell, h.chained, h.flipped, Object.values(h.equip).map((c) => (c ? c.id : "")).join(","), h.judge.length].join(".")).join("|");
+    const hand = (g.hands || []).map((h) => h.hero + ":" + h.cards.map((c) => c.id).join(",")).join("|");
+    const w = g.waiting ? g.waiting.askId + ":" + g.waiting.answered.join(",") : "";
+    const turn = g.turn ? g.turn.hero + g.turn.phase : "";
+    return [g.phase, g.paused, g.ask ? g.ask.askId : "", w, turn, hs, hand, (g.pool || []).map((p) => (p.by ? 1 : 0) + (p.key || "")).join(""), (g.drafted || []).join(","), ver, g.winner || ""].join("#");
+  }
+
+  function wrap(inner, land) {
+    return `<div class="sx sx-ph ${land ? "land" : ""}"><div class="sx-scroll">${inner}</div>
+      <div class="sx-rotate"><div class="ic">📱</div><div>請把手機<b>橫拿</b></div><div style="opacity:.7;font-size:.85rem">殺三國的手機畫面是橫向的</div></div></div>`;
+  }
+  function headBar(g, title, sub) {
+    const side = g.me;
+    return `<div class="bar"><span class="sx-badge ${side}">${side ? sideName(side) : "觀戰"}</span>
+      <div class="grow"><h1 class="serif">${esc(title)}</h1>${sub ? `<div class="sx-muted" style="font-size:.75rem">${sub}</div>` : ""}</div>
+      <button class="sx-btn" data-howto type="button" style="min-height:32px;padding:.2em .8em">?</button></div>`;
+  }
+
+  function viewFn(g, ctx) {
+    ctxRef = ctx;
+    gRef = g;
+    if (g.spectator) return wrap(`${headBar(g, "殺三國", "這局只有兩位玩家，你在觀戰")}<div class="msg"><div class="big">⚔️ 觀戰中</div><div class="sx-muted">戰況請看 iPad</div></div>`);
+    if (g.phase === "toss") return wrap(tossView(g), true);
+    if (g.phase === "draft") return wrap(draftView(g), true);
+    if (g.phase === "assign") return wrap(assignView(g), true);
+    if (g.phase === "ready") return wrap(readyView(g), true);
+    if (g.phase === "final") return wrap(finalView(g), true) + ctx.pausedHtml(g);
+    return wrap(battleView(g), true) + ctx.pausedHtml(g);
+  }
+
+  // ---- 開局：先後手（iPad 上抽）----
+  function tossView(g) {
+    return `${headBar(g, "第一幕・先後手抽牌")}
+      <div class="msg"><div style="font-size:48px">🎴</div><div class="big">請到 iPad 上抽兵符</div>
+      <div class="sx-muted">把任一張暗牌拖到紅區或藍區，翻開決定誰先選將、誰先攻</div>
+      <div class="sx-muted" style="font-size:.8rem">抽到「選將」：先選人、戰鬥後攻；抽到「先攻」：後選人、戰鬥先攻</div></div>`;
+  }
+
+  // ---- 開局：輪選（iPad 上點，手機顯示自己選到誰、暗將揭曉）----
+  function draftView(g) {
+    const me = meId();
+    const step = g.draft.seq[g.draft.step];
+    const myTurn = step && step.pid === me;
+    const role = g.picker === me ? "你抽到「選將」：先選人、戰鬥後攻" : "你抽到「先攻」：後選人、戰鬥先攻";
+    const mine = (g.pool || []).filter((p) => p.by === me);
+    const cards = mine
+      .map((p) => {
+        if (!p.key) return "";
+        return `<div class="sx-hero" data-lp="hero:${esc(p.key)}" data-hero="${esc(p.key)}"><div class="hd">${kd(g, p.key)}<span>${heroDef(g, p.key).hp}血</span></div>
+          <div class="pic">${pic(g, p.key)}</div><div class="nm">${esc(heroName(g, p.key))}</div>${p.dark ? `<div class="sk" style="color:var(--sx-red)">暗將・只有你看得到</div>` : `<div class="sk">點一下看技能</div>`}</div>`;
+      })
+      .join("");
+    return `${headBar(g, "第二幕・十將輪選", role)}
+      <div class="msg"><div class="big ${myTurn ? "sx-red" : ""}">${myTurn ? `輪到你：到 iPad 上選 ${step.n} 位武將` : step ? "對手正在 iPad 上選將…" : "選將完成"}</div>
+      <div class="sx-muted" style="font-size:.8rem">已選 ${mine.length}／5 位${mine.some((p) => p.dark) ? "，暗將在這裡揭曉" : ""}</div>
+      <div class="mine">${cards || `<span class="sx-muted">還沒選</span>`}</div></div>`;
+  }
+
+  // ---- 選主副將（照 1.html）----
+  function assignView(g) {
+    const me = meId();
+    const asked = g.ask && g.ask.kind === "assign";
+    const mine = g.drafted || [];
+    const oppDone = g.waiting && g.waiting.answered.some((p) => p !== me);
+    if (!asked) {
+      return `${headBar(g, "五將進場・設定主副將")}
+        <div class="msg"><div style="font-size:44px">✅</div><div class="big">已確定出戰</div><div class="sx-muted">等待對手設定主副將…雙方都確定後一起公開</div></div>`;
+    }
+    if (assignPick.main && !mine.includes(assignPick.main)) assignPick = { main: null, sub: null };
+    const cards = mine
+      .map((k) => {
+        const tag = assignPick.main === k ? `<span class="tag main">主將・後排</span>` : assignPick.sub === k ? `<span class="tag sub">副將・前排</span>` : "";
+        const selCls = assignPick.main === k || assignPick.sub === k ? "sel" : "";
+        return `<div class="sx-hero ${selCls}" data-assign="${esc(k)}" data-lp="hero:${esc(k)}"><div class="hd">${kd(g, k)}<span>${heroDef(g, k).hp}血</span></div>
+          <div class="pic">${pic(g, k)}</div><div class="nm">${esc(heroName(g, k))}</div><div class="sk">${heroDef(g, k).skills.map((s) => esc(skillName(g, s))).join("・")}</div>${tag}</div>`;
+      })
+      .join("");
+    const nm = (k) => (k ? esc(heroName(g, k)) : `<span class="sx-muted">尚未選擇</span>`);
+    return `${headBar(g, "五將進場・設定主副將", "點武將：第一下設主將、第二位設副將，再點一次取消；長按看技能。其餘 3 位作廢")}
+      <div class="sx-assign">${cards}</div>
+      <div class="sx-foot2"><div class="sx-slots"><span class="sx-badge red">主將・後排</span>${nm(assignPick.main)}<span class="sx-muted">｜</span><span class="sx-badge blue">副將・前排</span>${nm(assignPick.sub)}</div>
+      <div class="grow sx-waitmsg">${oppDone ? "對手已確定" : ""}</div>
+      <button class="sx-btn main" data-sx="assign" type="button" ${assignPick.main && assignPick.sub ? "" : "disabled"}>確定出戰</button></div>`;
+  }
+
+  // ---- 開戰展示 ----
+  function readyView(g) {
+    const asked = g.ask && g.ask.kind === "ready";
+    const cols = (g.heroes || [])
+      .map((h) => {
+        const mine = h.owner === meId();
+        return `<div class="sx-hero" data-lp="hero:${esc(h.key)}" data-hero="${esc(h.key)}" style="width:20%;font-size:11px;border-color:${h.side === "red" ? "var(--sx-red)" : "var(--sx-blue)"}">
+          <div class="hd">${kd(g, h.key)}<span>${sideName(h.side)}${h.role === "main" ? "主將" : "副將"}</span></div><div class="pic">${pic(g, h.key)}</div>
+          <div class="nm">${esc(heroName(g, h.key))}${mine ? "" : ""}</div><div class="sk">${h.skills.map((s) => esc(skillName(g, s))).join("・")}</div></div>`;
+      })
+      .join("");
+    return `${headBar(g, "開戰展示", "四將上場！點武將看技能全文，看完按「開始」")}
+      <div class="sx-assign" style="gap:12px">${cols}</div>
+      <div class="sx-foot2"><div class="grow sx-waitmsg">${asked ? "雙方都按「開始」才開打" : "已按開始，等待對手…"}</div>
+      ${asked ? `<button class="sx-btn main" data-sx="ready" type="button">開始</button>` : ""}</div>`;
+  }
+
+  // ---- 結束 ----
+  function finalView(g) {
+    const me = meId();
+    const win = g.winner === me;
+    const side = (g.sides || []).find((s) => s.id === g.winner);
+    return `${headBar(g, "對戰結束")}
+      <div class="sx-done ph-main"><div><div style="font-size:56px">${win ? "🏆" : "🏳️"}</div><h2 class="${win ? "sx-red" : "sx-blue"}">${win ? "勝利！" : "敗北"}</h2>
+      <div class="sx-muted">${side ? sideName(side.side) : ""}獲勝・共 ${g.round || 0} 輪</div></div></div>`;
+  }
+
+  // ================= 戰鬥 =================
+  function pickView(g) {
+    const mine = myHeroes(g);
+    const ask = g.ask;
+    const want = ask && ask.data && ask.data.hero && mine.some((h) => h.id === ask.data.hero) ? ask.data.hero : null;
+    // 新的詢問指定了某位武將（出牌、回應、棄牌）→ 自動切過去
+    if (ask && want && viewAsk !== ask.askId) {
+      viewAsk = ask.askId;
+      view = want;
+    }
+    if (!view || !mine.some((h) => h.id === view)) {
+      const t = g.turn && mine.find((h) => h.id === g.turn.hero);
+      view = (t || mine.find((h) => h.role === "main") || mine[0] || {}).id || null;
+    }
+    return view;
+  }
+
+  function hpHtml(h) {
+    return `<span class="sx-hp">${Array.from({ length: h.maxHp }, (_, i) => `<i class="${i < h.hp ? "" : "off"}">♥</i>`).join("")}</span>`;
+  }
+
+  function battleView(g) {
+    const mine = myHeroes(g);
+    if (!mine.length) return `${headBar(g, "殺三國")}<div class="msg">…</div>`;
+    resetSel(g);
+    const vid = pickView(g);
+    const h = heroById(g, vid);
+    const other = mine.find((x) => x.id !== vid);
+    const opp = (g.heroes || []).filter((x) => x.owner !== meId());
+    const ask = g.ask;
+    const wpn = h.equip.weapon ? cardDef(g, h.equip.weapon.key).name : "空手";
+    const playOpt = ask && ask.data.type === "play" ? ask.data.options : [];
+    const skillChips = h.skills
+      .map((s) => {
+        const can = playOpt.some((o) => o.type === "skill" && o.skill === s) && ask.data.hero === h.id;
+        const on = sel.opt && sel.opt.type === "skill" && sel.opt.skill === s;
+        const rule = s === "buji" || s === "gujun";
+        return `<button class="sx-chip ${rule ? "rule" : ""} ${can ? "act" : ""} ${on ? "on" : ""}" data-skill="${esc(s)}" data-lp="skill:${esc(s)}" type="button">${esc(skillName(g, s))}</button>`;
+      })
+      .join("");
+    // 其他可發動的技能（激將、丈八、黃天：不是自己的技能名）
+    const extra = playOpt
+      .filter((o) => o.type === "skill" && !h.skills.includes(o.skill) && ask.data.hero === h.id)
+      .map((o) => `<button class="sx-chip act ${sel.opt && sel.opt.skill === o.skill ? "on" : ""}" data-skill="${esc(o.skill)}" type="button">${esc(o.label || o.skill)}</button>`)
+      .join("");
+    const tags = [];
+    if (h.equip.armor) tags.push(cardDef(g, h.equip.armor.key).name);
+    if (h.equip.offHorse) tags.push("進攻馬");
+    if (h.equip.defHorse) tags.push("防禦馬");
+    if (h.chained) tags.push("橫置");
+    if (h.flipped) tags.push("蓋牌");
+    h.judge.forEach((c) => tags.push(cardDef(g, c.key).name));
+    if (h.onCard.length) tags.push(`武將牌上 ${h.onCard.length} 張`);
+    const top = `<div class="sx-top">
+      <div class="sx-me">
+        <button class="sx-av big ${h.alive ? "" : "dead"}" data-lp="hero:${esc(h.key)}" type="button">${pic(g, h.key)}</button>
+        ${other ? `<button class="sx-av small ${other.alive ? "" : "dead"}" data-view="${esc(other.id)}" type="button">${pic(g, other.key)}</button>` : ""}
+        <span class="sx-cnt ${g.me}">${esc(firstChar(g, h.key))}・${h.handCount}張</span>
+      </div>
+      <div class="sx-who">
+        <div class="l1"><span class="sx-badge ${g.me}">${sideName(g.me)}・${h.role === "main" ? "主將" : "副將"}</span><b>${esc(heroName(g, h.key))}</b>${hpHtml(h)}
+          <span class="wpn">${esc(wpn)}・距${h.range}</span>${tags.map((t) => `<span class="wpn">${esc(t)}</span>`).join("")}</div>
+        <div class="l2">武將技 ${skillChips}${extra}${other ? `<button class="sx-chip" data-view="${esc(other.id)}" type="button" style="background:var(--sx-gold);color:var(--sx-ink)">⇄ 看${other.role === "main" ? "主將" : "副將"}（${other.handCount}）</button>` : ""}</div>
+      </div>
+      <div class="sx-opp"><span class="lbl">對手</span>${opp
+        .map((o) => `<button class="sx-oa ${o.alive ? "" : "dead"}" data-lp="hero:${esc(o.key)}" type="button">${pic(g, o.key)}<span class="hp">${o.hp}</span>
+          <span class="sx-cnt ${o.side}">${esc(firstChar(g, o.key))}・${o.handCount}張</span></button>`)
+        .join("")}</div></div>`;
+    return `${top}${handHtml(g, h)}${askHtml(g, h)}${footHtml(g)}`;
+  }
+
+  // ---- 手牌區：依詢問決定哪些牌能點 ----
+  function cardState(g, c) {
+    const ask = g.ask;
+    if (!ask) return { ok: false };
+    const d = ask.data;
+    const t = d.type;
+    if (t === "play") {
+      if (sel.opt && sel.opt.type === "skill") return { ok: (sel.opt.cards || []).includes(c.id), on: sel.cards.includes(c.id) };
+      const o = d.options.find((x) => x.type === "card" && x.cardId === c.id);
+      return { ok: !!o, on: sel.opt && sel.opt.cardId === c.id };
+    }
+    if (t === "respond") {
+      if (sel.zhangba) {
+        const z = d.ways.find((w) => w.way === "zhangba");
+        return { ok: !!z && z.cards.includes(c.id), on: sel.cards.includes(c.id) };
+      }
+      return { ok: d.ways.some((w) => w.cardId === c.id), on: sel.cards[0] === c.id };
+    }
+    if (t === "wuxie" || t === "rescue") return { ok: d.options.some((o) => o.cardId === c.id), on: sel.cards[0] === c.id };
+    if (t === "pickCards" || t === "cardAndTarget") return { ok: d.cards.includes(c.id), on: sel.cards.includes(c.id) };
+    return { ok: false };
+  }
+  // 詢問的牌不在自己手上（五穀豐登、觀星、火攻展示…）→ 手牌區改顯示那幾張
+  function askShowsOthers(g) {
+    const d = g.ask && g.ask.data;
+    if (!d) return null;
+    if (d.type === "guanxing") return d.cards;
+    if (d.type === "pickCards") {
+      const mineIds = new Set(allMyCards(g).map((c) => c.id));
+      if (!d.cards.every((id) => mineIds.has(id))) return d.cards;
+    }
+    return null;
+  }
+  function handHtml(g, h) {
+    const others = askShowsOthers(g);
+    if (others) {
+      const cs = others.map((id) => (g.cards && g.cards[id]) || { id, key: "?" });
+      const d = g.ask.data;
+      return `<div class="sx-hand center">${cs
+        .map((c) => {
+          if (d.type === "guanxing") {
+            const bot = sel.bottom.includes(c.id);
+            return cardHtml(g, c, { cls: bot ? "off" : "", chip: bot ? "放牌堆底" : "牌堆頂" });
+          }
+          const on = sel.cards.includes(c.id);
+          return cardHtml(g, c, { cls: on ? "sel" : "", chip: on ? "已選取" : "" });
+        })
+        .join("")}</div>`;
+    }
+    const cards = handOf(g, h.id);
+    if (!cards.length) return `<div class="sx-hand"><div class="empty">${h.alive ? "沒有手牌" : "已陣亡"}</div></div>`;
+    return `<div class="sx-hand" id="sxHand">${cards
+      .map((c) => {
+        const st = cardState(g, c);
+        const cls = [st.on ? "sel" : "", g.ask && !st.ok ? "off" : ""].join(" ");
+        return cardHtml(g, c, { cls, chip: st.on ? "已選取" : "" });
+      })
+      .join("")}</div>`;
+  }
+
+  // ---- 目標按鈕 ----
+  function targetChips(g, ids, chosen) {
+    return `<div class="tg">${ids
+      .map((id) => {
+        const x = heroById(g, id);
+        if (!x) return "";
+        const mine = x.owner === meId();
+        return `<button class="sx-tg ${x.side} ${chosen.includes(id) ? "on" : ""}" data-target="${esc(id)}" type="button">${mine ? "我方" : "敵"}${x.role === "main" ? "主" : "副"}・${esc(heroName(g, x.key))}</button>`;
+      })
+      .join("")}</div>`;
+  }
+
+  // ---- 詢問列 ----
+  function askHtml(g, h) {
+    const ask = g.ask;
+    if (!ask) {
+      const w = g.waiting;
+      let txt = "";
+      if (w && g.turn) {
+        const th = heroById(g, g.turn.hero);
+        const mineTurn = th && th.owner === meId();
+        txt = w.to.includes(meId()) && w.answered.includes(meId()) ? "已回答，等待對手…" : mineTurn ? `我方 ${esc(heroName(g, th.key))} 的回合` : `對手 ${esc(th ? heroName(g, th.key) : "")} 行動中…`;
+      }
+      return `<div class="sx-ask"><div class="q sx-waitmsg">${txt}</div></div>`;
+    }
+    const d = ask.data;
+    const t = d.type;
+    const prompt = esc(ask.prompt || "");
+    const btn = (k, label, cls, dis) => `<button class="sx-btn ${cls || ""}" data-sx="${k}" type="button" ${dis ? "disabled" : ""}>${label}</button>`;
+    if (t === "play") {
+      const o = sel.opt;
+      if (!o) return `<div class="sx-ask"><div class="q">出牌階段：點一張亮的牌或紅色技能${d.shaLeft ? `<small>這回合還能出殺 ${d.shaLeft} 次・攻擊距離 ${d.range}</small>` : `<small>攻擊距離 ${d.range}</small>`}</div></div>`;
+      const needT = o.maxT > 0 && !(o.targets.length === 1 && o.targets[0] === d.hero && o.minT === 1);
+      const tOk = !needT || (sel.targets.length >= o.minT && sel.targets.length <= o.maxT);
+      const cOk = o.type !== "skill" || !o.cards || (sel.cards.length >= o.minC && sel.cards.length <= o.maxC);
+      const title = o.type === "skill" ? `發動【${esc(o.label || skillName(g, o.skill))}】` : `使用 ${esc(o.label || "")}`;
+      const need = [];
+      if (o.type === "skill" && o.cards) need.push(`選 ${o.minC === o.maxC ? o.minC : `${o.minC}～${o.maxC}`} 張牌（已選 ${sel.cards.length}）`);
+      if (needT) need.push(`選 ${o.minT === o.maxT ? o.minT : `${o.minT}～${o.maxT}`} 個目標`);
+      return `<div class="sx-ask"><div class="q">${title}<small>${need.join("，")}${o.hint ? `｜${esc(o.hint)}` : ""}</small></div>
+        ${needT ? targetChips(g, o.targets, sel.targets) : ""}
+        ${o.fireOk ? `<button class="sx-tg ${sel.fire ? "on" : ""}" data-sx="fire" type="button">🔥 當火殺</button>` : ""}
+        ${o.recastOk ? btn("recast", "重鑄", "") : ""}
+        ${btn("cancel", "取消", "")}</div>`;
+    }
+    if (t === "respond") {
+      const need = d.need === "shan" ? "閃" : "殺";
+      const src = d.source ? heroById(g, d.source) : null;
+      const ctxTxt = src ? `${esc(heroName(g, src.key))}${d.card ? ` 的【${esc(d.card)}】` : ""}` : d.card ? `【${esc(d.card)}】` : "";
+      const bagua = d.ways.some((w) => w.way === "bagua");
+      const zb = d.ways.some((w) => w.way === "zhangba");
+      return `<div class="sx-ask"><div class="q sx-red">需要打出【${need}】${ctxTxt ? `<small>${ctxTxt}・${esc(heroName(g, heroById(g, d.hero).key))} 回應</small>` : ""}</div>
+        ${bagua ? btn("bagua", "八卦陣判定", "jade") : ""}${zb ? `<button class="sx-tg ${sel.zhangba ? "on" : ""}" data-sx="zhangba" type="button">丈八：兩張當殺</button>` : ""}
+        ${d.ways.length ? "" : `<span class="sx-waitmsg">沒有能出的牌</span>`}</div>`;
+    }
+    if (t === "wuxie" || t === "rescue") {
+      const has = d.options.length;
+      return `<div class="sx-ask"><div class="q ${t === "rescue" ? "sx-red" : ""}">${prompt}<small>${has ? "點亮的牌再按確認" : "你沒有能出的牌"}</small></div></div>`;
+    }
+    if (t === "yesNo") return `<div class="sx-ask"><div class="q">${prompt}</div>${btn("yes", "發動", "main")}${btn("no", "不發動", "")}</div>`;
+    if (t === "pickOne")
+      return `<div class="sx-ask"><div class="q">${prompt}</div><div class="tg">${d.choices.map((c) => `<button class="sx-tg" data-choice="${esc(c.v)}" type="button">${esc(c.label)}</button>`).join("")}</div></div>`;
+    if (t === "pickTargets") return `<div class="sx-ask"><div class="q">${prompt}<small>選 ${d.min === d.max ? d.max : `${d.min}～${d.max}`} 個</small></div>${targetChips(g, d.targets, sel.targets)}</div>`;
+    if (t === "pickCards") return `<div class="sx-ask"><div class="q">${prompt}<small>選 ${d.min === d.max ? d.max : `${d.min}～${d.max}`} 張（已選 ${sel.cards.length}）</small></div></div>`;
+    if (t === "cardAndTarget") return `<div class="sx-ask"><div class="q">${prompt}<small>選一張牌和一個目標</small></div>${targetChips(g, d.targets, sel.targets)}</div>`;
+    if (t === "guanxing") return `<div class="sx-ask"><div class="q">${prompt}<small>點牌切換「牌堆頂／放牌堆底」，牌堆頂照左到右的順序</small></div></div>`;
+    return `<div class="sx-ask"><div class="q">${prompt}</div></div>`;
+  }
+
+  // ---- 底列：階段、倒數、主要按鈕 ----
+  function footHtml(g) {
+    const ask = g.ask;
+    const ph = g.turn ? g.turn.phase : "";
+    const steps = `<div class="sx-steps">${PHASES.map(([k, n]) => `<span class="${ph === k ? "on" : ""}">${n}</span>`).join("")}</div>`;
+    const timer = g.timerDue || g.paused ? `<div class="sx-timer">⏱ <b class="num" id="sxDue"></b>秒</div>` : "";
+    let btns = "";
+    if (ask) {
+      const d = ask.data;
+      const t = d.type;
+      const b = (k, label, cls, dis) => `<button class="sx-btn ${cls || ""}" data-sx="${k}" type="button" ${dis ? "disabled" : ""}>${label}</button>`;
+      if (t === "play") {
+        const o = sel.opt;
+        let ok = false;
+        if (o) {
+          const needT = o.maxT > 0 && !(o.targets.length === 1 && o.targets[0] === d.hero && o.minT === 1);
+          const tOk = !needT || (sel.targets.length >= o.minT && sel.targets.length <= o.maxT);
+          const cOk = o.type !== "skill" || !o.cards || (sel.cards.length >= o.minC && sel.cards.length <= o.maxC);
+          ok = tOk && cOk;
+        }
+        btns = b("end", "結束出牌", "") + b("confirm", "確認出牌", "main", !ok);
+      } else if (t === "respond") {
+        const ok = sel.zhangba ? sel.cards.length === 2 : !!sel.cards[0];
+        btns = b("pass", "不出", "") + b("confirm", "打出", "main", !ok);
+      } else if (t === "wuxie" || t === "rescue") btns = b("pass", "不出", "") + b("confirm", "打出", "main", !sel.cards[0]);
+      else if (t === "pickCards") btns = (d.min === 0 ? b("none", "不用", "") : "") + b("confirm", "確認", "main", sel.cards.length < d.min || sel.cards.length > d.max);
+      else if (t === "pickTargets") btns = (d.min === 0 ? b("none", "不發動", "") : "") + b("confirm", "確認", "main", sel.targets.length < d.min || sel.targets.length > d.max);
+      else if (t === "cardAndTarget") btns = b("pass", "不發動", "") + b("confirm", "確認", "main", !(sel.cards[0] && sel.targets[0]));
+      else if (t === "guanxing") btns = b("confirm", "放好了", "main");
+    }
+    return `<div class="sx-foot2">${steps}${timer}<div class="grow"></div>${btns}</div>`;
+  }
+
+  function update(g, changed, ctx) {
+    ctxRef = ctx;
+    gRef = g;
+    const due = document.getElementById("sxDue");
+    if (due) ctx.setDue(due, g);
+    if (changed) {
+      const hand = document.getElementById("sxHand");
+      if (hand) {
+        hand.scrollLeft = handScroll;
+        hand.addEventListener("scroll", () => (handScroll = hand.scrollLeft), { passive: true });
+      }
+    }
+    if (g.phase !== "assign") assignPick = { main: null, sub: null };
+  }
+
+  // ================= 點擊 =================
+  let lpFired = 0;
+  function onClick(e, ctx) {
+    ctxRef = ctx;
+    const g = gRef;
+    if (!g || !e.target.closest(".sx-ph")) return false;
+    if (Date.now() - lpFired < 500) return true; // 剛剛長按跳出說明：這次點擊不算
+    const el = (s) => e.target.closest(s);
+    let x;
+    if ((x = el("[data-view]"))) {
+      view = x.dataset.view;
+      bump();
+      return true;
+    }
+    if ((x = el("[data-assign]"))) {
+      const k = x.dataset.assign;
+      if (assignPick.main === k) assignPick.main = null;
+      else if (assignPick.sub === k) assignPick.sub = null;
+      else if (!assignPick.main) assignPick.main = k;
+      else if (!assignPick.sub) assignPick.sub = k;
+      else assignPick.sub = k;
+      bump();
+      return true;
+    }
+    if ((x = el("[data-hero]"))) {
+      popHero(g, x.dataset.hero);
+      return true;
+    }
+    if ((x = el("[data-sx]"))) return action(g, x.dataset.sx);
+    if ((x = el("[data-choice]"))) {
+      send({ v: x.dataset.choice });
+      return true;
+    }
+    if ((x = el("[data-target]"))) return toggleTarget(g, x.dataset.target);
+    if ((x = el("[data-skill]"))) return pickSkill(g, x.dataset.skill);
+    if ((x = el("[data-card]"))) return pickCard(g, x.dataset.card);
+    return false;
+  }
+
+  function maxTargets(g) {
+    const d = g.ask && g.ask.data;
+    if (!d) return 0;
+    if (d.type === "play") return sel.opt ? sel.opt.maxT : 0;
+    if (d.type === "pickTargets") return d.max;
+    if (d.type === "cardAndTarget") return 1;
+    return 0;
+  }
+  function toggleTarget(g, id) {
+    const max = maxTargets(g);
+    if (!max) return true;
+    const i = sel.targets.indexOf(id);
+    if (i >= 0) sel.targets.splice(i, 1);
+    else {
+      if (max === 1) sel.targets = [];
+      if (sel.targets.length < max) sel.targets.push(id);
+    }
+    bump();
+    return true;
+  }
+  function pickSkill(g, s) {
+    const d = g.ask && g.ask.data;
+    if (!d || d.type !== "play") {
+      showSkill(g, s);
+      return true;
+    }
+    const o = d.options.find((x) => x.type === "skill" && x.skill === s);
+    if (!o) {
+      showSkill(g, s);
+      return true;
+    }
+    sel.opt = sel.opt === o || (sel.opt && sel.opt.skill === s) ? null : o;
+    sel.cards = [];
+    sel.targets = sel.opt && sel.opt.targets.length === 1 && sel.opt.minT === 1 ? [...sel.opt.targets] : [];
+    // 要選的牌在隊友手上（激將）→ 切過去看
+    if (sel.opt && sel.opt.cards && sel.opt.cards.length) {
+      const holder = (g.hands || []).find((h) => h.cards.some((c) => c.id === sel.opt.cards[0]));
+      if (holder) view = holder.hero;
+    }
+    bump();
+    return true;
+  }
+  function showSkill(g, s) {
+    const x = g.defs.skills[s];
+    if (x) openPop(`<h3>${esc(x.name)}${(x.tags || []).map((t) => `<span class="tg">${esc(t)}</span>`).join("")}</h3><div class="skl">${esc(x.desc)}</div>`);
+  }
+  function pickCard(g, id) {
+    const d = g.ask && g.ask.data;
+    if (!d) return true;
+    const t = d.type;
+    if (t === "guanxing") {
+      const i = sel.bottom.indexOf(id);
+      if (i >= 0) sel.bottom.splice(i, 1);
+      else sel.bottom.push(id);
+      bump();
+      return true;
+    }
+    const c = allMyCards(g).find((x) => x.id === id) || (g.cards && g.cards[id]);
+    if (!c) return true;
+    const st = askShowsOthers(g) ? { ok: d.cards.includes(id) } : cardState(g, c);
+    if (!st.ok) {
+      PG.toast("這張牌現在不能用（長按可以看說明）");
+      return true;
+    }
+    if (t === "play") {
+      if (sel.opt && sel.opt.type === "skill") {
+        toggleCard(id, sel.opt.maxC);
+      } else {
+        const o = d.options.find((x) => x.type === "card" && x.cardId === id);
+        if (sel.opt === o || (sel.opt && sel.opt.cardId === id)) sel.opt = null;
+        else {
+          sel.opt = o;
+          sel.fire = false;
+          sel.targets = o.targets.length === 1 && o.minT >= 1 ? [...o.targets] : [];
+        }
+      }
+    } else if (t === "respond") {
+      if (sel.zhangba) toggleCard(id, 2);
+      else sel.cards = sel.cards[0] === id ? [] : [id];
+    } else if (t === "wuxie" || t === "rescue" || t === "cardAndTarget") sel.cards = sel.cards[0] === id ? [] : [id];
+    else if (t === "pickCards") toggleCard(id, d.max);
+    bump();
+    return true;
+  }
+  function toggleCard(id, max) {
+    const i = sel.cards.indexOf(id);
+    if (i >= 0) sel.cards.splice(i, 1);
+    else {
+      if (max === 1) sel.cards = [];
+      if (sel.cards.length < max) sel.cards.push(id);
+    }
+  }
+
+  function action(g, k) {
+    const ask = g.ask;
+    if (k === "assign") {
+      if (assignPick.main && assignPick.sub) send({ main: assignPick.main, sub: assignPick.sub });
+      return true;
+    }
+    if (k === "ready") {
+      send({});
+      return true;
+    }
+    if (!ask) return true;
+    const d = ask.data;
+    const t = d.type;
+    if (k === "cancel") sel.opt = null;
+    else if (k === "fire") sel.fire = !sel.fire;
+    else if (k === "zhangba") {
+      sel.zhangba = !sel.zhangba;
+      sel.cards = [];
+    } else if (k === "end") send({ type: "end" });
+    else if (k === "recast" && sel.opt) send({ type: "card", cardId: sel.opt.cardId, recast: true });
+    else if (k === "bagua") send({ way: "bagua" });
+    else if (k === "pass") send(t === "respond" ? { way: "pass" } : { pass: true });
+    else if (k === "yes") send({ yes: true });
+    else if (k === "no") send({ yes: false });
+    else if (k === "none") send(t === "pickTargets" ? { targets: [] } : { cards: [] });
+    else if (k === "confirm") {
+      if (t === "play" && sel.opt) {
+        const o = sel.opt;
+        if (o.type === "skill") send({ type: "skill", skill: o.skill, cards: sel.cards, targets: sel.targets });
+        else send({ type: "card", cardId: o.cardId, targets: sel.targets, fire: sel.fire || undefined });
+        sel.opt = null;
+      } else if (t === "respond") {
+        if (sel.zhangba) send({ way: "zhangba", cards: sel.cards });
+        else {
+          const w = d.ways.find((x) => x.cardId === sel.cards[0]);
+          if (w) send({ way: w.way, cardId: w.cardId });
+        }
+      } else if (t === "wuxie" || t === "rescue") send({ cardId: sel.cards[0] });
+      else if (t === "pickCards") send({ cards: sel.cards });
+      else if (t === "pickTargets") send({ targets: sel.targets });
+      else if (t === "cardAndTarget") send({ card: sel.cards[0], target: sel.targets[0] });
+      else if (t === "guanxing") send({ top: d.cards.filter((id) => !sel.bottom.includes(id)), bottom: [...sel.bottom] });
+    }
+    bump();
+    return true;
+  }
+
+  // ---- 長按說明（武將、牌、技能）----
+  let lpTimer = null;
+  document.addEventListener("pointerdown", (e) => {
+    const x = e.target.closest && e.target.closest(".sx-ph [data-lp]");
+    if (!x || !gRef) return;
+    clearTimeout(lpTimer);
+    lpTimer = setTimeout(() => {
+      const [kind, k] = x.dataset.lp.split(":");
+      lpFired = Date.now();
+      if (kind === "hero") popHero(gRef, k);
+      else if (kind === "card") popCard(gRef, k);
+      else if (kind === "skill") showSkill(gRef, k);
+    }, 480);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => document.addEventListener(ev, () => clearTimeout(lpTimer)));
+  document.addEventListener("scroll", () => clearTimeout(lpTimer), true);
+  // 大頭像點一下也看技能
+  document.addEventListener("click", (e) => {
+    const x = e.target.closest && e.target.closest(".sx-ph .sx-av.big, .sx-ph .sx-oa");
+    if (!x || !gRef || Date.now() - lpFired < 500) return;
+    const k = x.dataset.lp && x.dataset.lp.split(":")[1];
+    if (k) popHero(gRef, k);
+  });
+
+  PG.games["sansha:play"] = { key, view: viewFn, update, onClick };
+})();
