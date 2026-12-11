@@ -20,7 +20,6 @@
   const TEAM_LETTER = ["A", "B", "C", "D"];
 
   const TEAM_KEYS = ["curling.team.0", "curling.team.1", "curling.team.2", "curling.team.3"];
-  const HOWTO_KEYS = ["curling.howto.1", "curling.howto.2", "curling.howto.3", "curling.howto.4"];
   const teamName = (id) => t(TEAM_KEYS[id]);
   const pName = (p) => (p && p.left ? t("common.leftPlayer") : (p && p.name) || "");
   const ringScore = (s) => {
@@ -724,7 +723,7 @@
   function teamsHtml(g) {
     return `<div class="card stage-card cu-teamcard pop">
       <h1 class="title">🥌 ${t("curling.title")}${ctxRef.t2("curling.title")}</h1>
-      <div class="cu-howto">${HOWTO_KEYS.map((k) => `<div>${t(k)}</div>`).join("")}</div>
+      <div class="cu-howto">${PG.howtoKeys("curling", "screen").map((k) => `<div>${t(k)}</div>`).join("")}</div>
       <div class="cu-tl">${g.teamList
         .map((tm) => `<div class="card inner cu-tcol" style="--tc:${TEAM_CSS[tm.id]}"><div class="cu-h">${dot(tm.id)} ${teamName(tm.id)}</div>
           ${tm.members.map((p) => `<div class="cu-row"><span class="avatar">${esc(p.avatar)}</span><b>${esc(pName(p))}</b>${p.ready ? "✅" : `<span class="muted">${t("curling.notReady")}</span>`}</div>`).join("")}</div>`)

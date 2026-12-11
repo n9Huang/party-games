@@ -344,3 +344,26 @@ html:lang(en) .title-art-tt { font-size: 9.5cqw; letter-spacing: 0; }
   outline: none; box-shadow: inset 0 3px 0 rgba(0,0,0,.06);
 }
 .code-input:focus { outline: 3px solid var(--secondary); outline-offset: 0; }
+
+/* ---------- 玩法說明卡（12-11，共用：PG.howtoCard） ---------- */
+.howto-card { display: grid; gap: 8px; padding: 14px 18px; text-align: left; }
+.howto-card .hc-title { font-weight: 900; font-size: 1.1em; }
+.howto-card .hc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-weight: 700; }
+.howto-card .hc-list li { background: var(--surface-2); border-radius: var(--r-md); padding: 8px 12px; }
+.howto-card .hc-list .t2 { display: block; }
+/* 大螢幕：開始前全螢幕 */
+.howto-stage { gap: 2vh; }
+.howto-card.hc-big { width: min(900px, 94%); font-size: clamp(1rem, 2.6vh, 1.45rem); }
+.howto-card.hc-big .hc-title { display: none; } /* 標題已經在上面 */
+.howto-hint { font-weight: 700; }
+/* 大螢幕大廳：選中的遊戲下方一條 */
+.howto-strip { flex-shrink: 0; }
+.howto-strip .howto-card { padding: 10px 16px; font-size: clamp(.85rem, 1.9vh, 1.05rem); }
+.howto-strip .hc-list { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.howto-strip .hc-list li { padding: 6px 10px; }
+/* 手機 */
+.howto-card.is-play { font-size: .95rem; }
+.help-btn { min-width: 2.6em; font-weight: 900; margin-left: 8px; flex: none; }
+.howto-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; gap: 14px; padding: 20px calc(16px + var(--safe-right, 0px)) 20px calc(16px + var(--safe-left, 0px));
+  background: rgba(0, 0, 0, .55); }
+.howto-modal .howto-card { max-width: 480px; }

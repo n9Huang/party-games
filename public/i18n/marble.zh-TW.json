@@ -1,9 +1,5 @@
 {
   "marble.title": "冰上滾球",
-  "marble.howto.1": "📱 <b>瞄準</b>：手機左右拖曳，預設直直對準中心，最多偏 45°",
-  "marble.howto.2": "🫧 <b>發射</b>：按住按鈕再<b>輕甩</b>一下，放開就發射；倒數完沒發射的人 20% 力道自動出發",
-  "marble.howto.3": "🛞 <b>滑行</b>：手機橫拿像方向盤，左右轉可以微調方向",
-  "marble.howto.4": "🎯 停在越中心分數越高（最高 50），金幣每枚 +10；三局總分最高的人贏",
   "marble.item.boost": "加速",
   "marble.item.wave": "撞開",
   "marble.item.ghost": "穿透",
@@ -85,9 +81,5 @@
   "marble.ph.winner": "冠軍：{name}",
   "marble.ph.dbgSkip": "（除錯）跳過",
   "marble.ph.dbgPower": "（除錯）力道",
-  "marble.ph.dbgGo": "發射",
-  "marble.ph.howtoTitle": "怎麼玩",
-  "marble.ph.howto.1": "🎯 左右拖曳瞄準，再按住大按鈕<b>輕甩</b>一下，放開就發射",
-  "marble.ph.howto.2": "🛞 滑行時手機橫拿，像方向盤左右轉，可以微調方向",
-  "marble.ph.howto.3": "👀 遊戲畫面在大螢幕，停在越中心分數越高"
+  "marble.ph.dbgGo": "發射"
 }

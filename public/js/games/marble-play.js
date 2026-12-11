@@ -92,7 +92,7 @@
     const sensorState = secure ? (ready() ? "ok" : sensor.on ? "wait" : "off") : "no";
     if (g.phase !== "aim") lockedFor = 0;
     return [g.phase, g.round, g.seated, g.paused, sensorState, mode, g.phase === "ready" ? calStep + ":" + g.calibrated : "",
-      g.phase === "aim" ? g.locked || lockedFor === g.round : "", g.phase === "result" ? JSON.stringify(g.myRound) : "", g.autoFired, howtoOpen].join("|");
+      g.phase === "aim" ? g.locked || lockedFor === g.round : "", g.phase === "result" ? JSON.stringify(g.myRound) : "", g.autoFired].join("|");
   }
 
   // 需要感應器的畫面先擋：沒允許 → 大按鈕（觸控模式不用）
@@ -109,8 +109,7 @@
 
   function view(g, ctx) {
     ctxRef = ctx;
-    const help = g.phase !== "ready" && g.phase !== "final" ? `<button class="btn small secondary mb-help" data-mb="help" aria-label="${esc(t("marble.ph.howtoTitle"))}">?</button>` : "";
-    const top = ctx.meBar((g.round ? `<span class="mb-tbadge num">${t("marble.roundOf", { n: g.round, total: g.rounds })}</span>` : "") + help);
+    const top = ctx.meBar(g.round ? `<span class="mb-tbadge num">${t("marble.roundOf", { n: g.round, total: g.rounds })}</span>` : "");
     let body = "";
     if (g.phase === "ready") body = readyView(g, ctx);
     else if (g.phase === "final") body = finalView(g, ctx);
@@ -118,19 +117,13 @@
     else if (g.phase === "aim") body = aimView(g);
     else if (g.phase === "roll") body = rollView(g);
     else if (g.phase === "result") body = resultView(g);
-    if (howtoOpen && g.phase !== "ready" && g.phase !== "final") body = howtoCard() + body;
     return `${top}<div class="ph-main mb-ph">${body}</div>${ctx.pausedHtml(g)}`;
   }
 
   // ---- 準備＋校正 ----
-  // 玩法說明卡（手機版只寫「你要做什麼」）：準備時一直顯示，遊戲中按右上「?」打開
-  const HOWTO_KEYS = ["marble.ph.howto.1", "marble.ph.howto.2", "marble.ph.howto.3"];
-  let howtoOpen = false;
-  const howtoCard = () =>
-    `<div class="card mb-howtoph"><div class="mb-h">${t("marble.ph.howtoTitle")}</div>${HOWTO_KEYS.map((k) => `<div>${t(k)}</div>`).join("")}</div>`;
-
+  // 玩法說明卡（共用 PG.howtoCard，手機版只寫「你要做什麼」）：準備時一直顯示；遊戲中按右上「?」（play.js 共用）
   function readyView(g, ctx) {
-    return howtoCard() + readyBody(g, ctx);
+    return PG.howtoCard("marble", "play") + readyBody(g, ctx);
   }
   function readyBody(g, ctx) {
     const modeBtn = `<button class="btn small secondary" data-mb="${useTouch() ? "sensorMode" : "touch"}">${useTouch() ? t("marble.ph.useSensor") : t("marble.ph.useTouch")}</button>`;
@@ -424,10 +417,7 @@
     const el = e.target.closest("[data-mb]");
     if (!el) return !!e.target.closest("[data-hold],[data-flick]");
     const a = el.dataset.mb;
-    if (a === "help") {
-      howtoOpen = !howtoOpen;
-      ctx.rerender();
-    } else if (a === "sensor") startSensor(ctx);
+    if (a === "sensor") startSensor(ctx);
     else if (a === "touch") {
       mode = "touch";
       PG.store("pg:mb:mode", mode);

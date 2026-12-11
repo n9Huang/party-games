@@ -1,9 +1,5 @@
 {
   "marble.title": "Ice Marbles",
-  "marble.howto.1": "📱 <b>Aim</b>: drag left/right on your phone. Default is straight at the center, up to 45° off",
-  "marble.howto.2": "🫧 <b>Launch</b>: hold the button, <b>flick gently</b>, release. Anyone not ready when time runs out launches at 20%",
-  "marble.howto.3": "🛞 <b>Steer</b>: hold the phone sideways like a steering wheel and turn to nudge your marble",
-  "marble.howto.4": "🎯 Closer to the center scores more (max 50), coins +10 each. Best total after 3 rounds wins",
   "marble.item.boost": "Boost",
   "marble.item.wave": "Blast",
   "marble.item.ghost": "Ghost",
@@ -85,9 +81,5 @@
   "marble.ph.winner": "Winner: {name}",
   "marble.ph.dbgSkip": "(debug) skip",
   "marble.ph.dbgPower": "(debug) power",
-  "marble.ph.dbgGo": "Launch",
-  "marble.ph.howtoTitle": "How to play",
-  "marble.ph.howto.1": "🎯 Drag left/right to aim, then hold the big button and <b>flick gently</b>. Release to launch",
-  "marble.ph.howto.2": "🛞 While rolling, hold the phone sideways and turn it like a steering wheel to nudge",
-  "marble.ph.howto.3": "👀 Watch the big screen. Stop closer to the center for more points"
+  "marble.ph.dbgGo": "Launch"
 }

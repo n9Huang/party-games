@@ -118,8 +118,23 @@
       <div class="me-bar">
         <span class="avatar">${esc(me.avatar)}</span>
         <div class="who"><div class="nm">${esc(me.name)}</div><div class="sub">${t("play.roomSub", { code: esc(state.room.code) })}</div></div>
-        ${right || ""}
+        ${right || ""}${helpBtn()}
       </div>`;
+  }
+  // 玩法說明「?」（12-11）：遊戲中任何時候都能打開自己的那份（說明階段和結算不顯示）
+  function helpBtn() {
+    const g = state && state.game;
+    if (!g || g.phase === "howto" || g.phase === "final" || !PG.howtoKeys(g.id, "play").length) return "";
+    return `<button type="button" class="btn small secondary help-btn" data-howto aria-label="${esc(t("common.howtoTitle"))}">?</button>`;
+  }
+  function openHowto() {
+    const g = state && state.game;
+    if (!g || document.querySelector(".howto-modal")) return;
+    const m = document.createElement("div");
+    m.className = "howto-modal";
+    m.innerHTML = `${PG.howtoCard(g.id, "play", { cls: "pop" })}<button type="button" class="btn big">${t("common.close")}</button>`;
+    m.addEventListener("click", () => m.remove());
+    document.body.appendChild(m);
   }
   const ptsPill = (v) => `<span class="pts" id="pts">${v}</span>`;
   const reactCard = (poke) => `
@@ -298,6 +313,18 @@
     const g = state.game;
     const choice = g && g.myChoice != null ? g.myChoice : pending && g && pending.q === g.qIndex ? pending.choice : null;
     const lb = state.room.lobby || { step: 1 };
+    // 開始前的玩法說明（伺服器 HowtoGate）：手機顯示「你要做什麼」，等主持人開始
+    if (g && g.phase === "howto") {
+      if (lastKey !== "howto:" + g.id) {
+        lastKey = "howto:" + g.id;
+        clearAnims();
+        app.innerHTML = `${meBar()}<div class="ph-main">${PG.howtoCard(g.id, "play", { cls: "pop" })}
+          <div class="card stage-card wait-card"><div class="huge">⏳</div><div class="big-text">${t("play.howtoWait")}</div></div></div>`;
+        if (g.id !== "quiz") PG.loadGame(g.id, "play").catch(() => {});
+      }
+      freshConnect = false;
+      return;
+    }
     // 搶答寫在這個檔案裡；其他遊戲的畫面放在 js/games/<遊戲>-play.js，用到才載入（見 頁面架構規範.md 第五章）
     const mod = g && g.id !== "quiz" ? PG.games[g.id + ":play"] : null;
     if (g && g.id !== "quiz" && !mod) {
@@ -568,6 +595,7 @@
   // ---------- 按鈕 ----------
   let lastReact = 0;
   app.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-howto]")) return openHowto();
     if (e.target.closest("[data-lang]")) {
       // 換語言會重新整理：先把正在打的暱稱存起來
       const nm = document.getElementById("name");

@@ -51,7 +51,7 @@ const MarblePhysics = (function () {
     const r = ballRadius(n);
     const w = { n, rnd: o.rnd || Math.random, t: 0, refillT: 0, rolling: false, balls: [], items: [], waves: [], events: [] };
     w.balls = seats.map((s, k) => {
-      const ang = (k / n) * Math.PI * 2 - Math.PI / 2;
+      const ang = ((k + 0.5) / n) * Math.PI * 2 - Math.PI / 2; // 錯開半格：正上方（大螢幕訊息條的位置）不會剛好有球
       const d = 0.94 - r;
       return { id: s.id, seat: k, r, x: Math.cos(ang) * d, y: Math.sin(ang) * d, vx: 0, vy: 0, coins: 0, steer: 0,
         fx: { boost: 0, ghost: 0, spin: 0, shield: 0, flash: 0 }, trail: [] };
@@ -248,7 +248,6 @@ if (typeof window !== "undefined" && window.PG) (function () {
   const DT = 1 / 120; // 物理每秒 120 次
   const STALE_MS = 400; // 轉向資料多久沒更新就當作 0
   const ITEM = { boost: ["#ff8a00", "»"], wave: ["#7b5cff", "◎"], ghost: ["#7f949e", "◌"], spin: ["#00a88f", "↻"], shield: ["#1f6fd1", "◆"], swap: ["#d62839", "⇄"], coin: ["#e0a800", "10"] };
-  const HOWTO_KEYS = ["marble.howto.1", "marble.howto.2", "marble.howto.3", "marble.howto.4"];
   const ITEM_KEYS = ["boost", "wave", "ghost", "spin", "shield", "swap", "coin"];
   const ITEM_NAME = { boost: "marble.item.boost", wave: "marble.item.wave", ghost: "marble.item.ghost", spin: "marble.item.spin", shield: "marble.item.shield", swap: "marble.item.swap", coin: "marble.item.coin" };
   const ITEM_LOG = { boost: "marble.log.boost", wave: "marble.log.wave", ghost: "marble.log.ghost", spin: "marble.log.spin", shield: "marble.log.shield", coin: "marble.log.coin" };
@@ -741,7 +740,7 @@ if (typeof window !== "undefined" && window.PG) (function () {
     const ps = g.players || [];
     return `<div class="card stage-card mb-readycard pop">
       <h1 class="title">🫧 ${t("marble.title")}${ctxRef.t2("marble.title")}</h1>
-      <div class="mb-howto">${HOWTO_KEYS.map((k) => `<div>${t(k)}</div>`).join("")}</div>
+      <div class="mb-howto">${PG.howtoKeys("marble", "screen").map((k) => `<div>${t(k)}</div>`).join("")}</div>
       <div class="mb-items">${ITEM_KEYS.map((k) => `<span><i style="background:${ITEM[k][0]}">${ITEM[k][1]}</i>${t(ITEM_NAME[k])}</span>`).join("")}</div>
       <div class="mb-plist">${ps.map((p) => `<span class="pill">${esc(p.avatar)} ${esc(pName(p))} ${p.ready ? "✅" : `<span class="muted">${t("marble.notReady")}</span>`}</span>`).join("")}</div>
     </div>`;

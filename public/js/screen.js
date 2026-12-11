@@ -340,6 +340,20 @@
       if (lb.gameId) selectedGame = lb.gameId;
     }
     renderTopbar();
+    // 開始前的玩法說明卡（伺服器 games/index.js 的 HowtoGate）：主持人講解完按「開始遊戲」
+    if (g && g.phase === "howto") {
+      if (lastKey !== "howto:" + g.id) {
+        lastKey = "howto:" + g.id;
+        clearAnims();
+        rv = null;
+        main.innerHTML = howtoStageHtml(g);
+        if (g.id !== "quiz") PG.loadGame(g.id, "screen").catch(() => {}); // 先載好，開始時不用等
+      }
+      renderHostBar(g, { nextLabel: () => t("screen.howtoStart") });
+      feedbackQr(g);
+      screenFresh = false;
+      return;
+    }
     // 搶答寫在這個檔案裡；其他遊戲的畫面放在 js/games/<遊戲>-screen.js，用到才載入（見 頁面架構規範.md 第五章）
     const mod = g && g.id !== "quiz" ? PG.games[g.id + ":screen"] : null;
     if (g && g.id !== "quiz" && !mod) {
@@ -498,12 +512,27 @@
   }
 
   // ----- 大廳 STAGE 2：選擇遊戲 -----
+  function gameIcon(id) {
+    const gm = ((info && info.games) || []).find((x) => x.id === id);
+    return gm ? gm.icon : "";
+  }
+  function howtoStageHtml(g) {
+    return `
+      <section class="stage center howto-stage">
+        <div class="big-icon pop">${gameIcon(g.id)}</div>
+        <h1 class="title">${esc(tOr(`game.${g.id}.name`, g.name))}${t2(`game.${g.id}.name`)}</h1>
+        ${PG.howtoCard(g.id, "screen", { cls: "fade-up hc-big", t2 })}
+        <div class="muted howto-hint">${t("screen.howtoHint")}</div>
+      </section>`;
+  }
+
   function lobbyStage2Html() {
     return `
       <section class="lobby-wrap">
         <div class="s2-title"><span class="sticker">STAGE 2</span><h1>${t("screen.pickTitle")}${t2("screen.pickTitle")}</h1>
           <button class="btn small secondary reset-btn" data-action="reset-scores">${t("screen.resetScores")}</button></div>
         <div class="g-area"><div class="g-grid" id="gameCards"></div></div>
+        <div class="howto-strip hidden" id="gameHowto"></div>
         <div class="card host-strip">
           <div class="opts" id="gameOptions"></div>
           <div class="acts">
@@ -543,6 +572,14 @@
       .join("");
 
     const gm = games.find((x) => x.id === selectedGame);
+    // 選中的遊戲：下面顯示玩法說明卡（開始前就能先講解）
+    const hw = document.getElementById("gameHowto");
+    const hwHtml = gm && gm.available ? PG.howtoCard(gm.id, "screen", { icon: gm.icon }) : "";
+    if (hw.dataset.k !== (gm ? gm.id : "") + PG.lang) {
+      hw.dataset.k = (gm ? gm.id : "") + PG.lang;
+      hw.innerHTML = hwHtml;
+    }
+    hw.classList.toggle("hidden", !hwHtml);
     const opts = (gameOptions[selectedGame] = gameOptions[selectedGame] || {});
     document.getElementById("gameOptions").innerHTML =
       gm && gm.options
@@ -582,7 +619,7 @@
           <div class="big-icon pop">⚡</div>
           <h1 class="title">${t("game.quiz.name")}${t2("game.quiz.name")}</h1>
           <ul class="rules fade-up">
-            ${["quiz.rule1", "quiz.rule2", "quiz.rule3"].map((k) => `<li>${t(k)}${t2(k)}</li>`).join("")}
+            ${PG.howtoKeys("quiz", "screen").map((k) => `<li>${t(k)}${t2(k)}</li>`).join("")}
           </ul>
           <div class="muted" style="font-size:1.3rem">${t("quiz.introMeta", { total: g.total, sec: g.answerMs / 1000 })}</div>
           <div class="count-big" id="cd"></div>

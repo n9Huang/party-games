@@ -213,6 +213,25 @@
     },
   };
 
+  // ---------- 玩法說明卡（12-11，共用）：文字放主語言檔 game.<遊戲>.howto.1…5（大螢幕）、game.<遊戲>.phHowto.1…3（手機） ----------
+  function howtoKeys(id, role) {
+    const pre = role === "play" ? `game.${id}.phHowto.` : `game.${id}.howto.`;
+    const keys = [];
+    for (let i = 1; i <= 5 && PG.tOr(pre + i, ""); i++) keys.push(pre + i);
+    return keys;
+  }
+  // opts：icon（遊戲圖示）、cls（額外 class）、t2（大螢幕第二語言小字函式）
+  function howtoCard(id, role, opts) {
+    const o = opts || {};
+    const keys = howtoKeys(id, role);
+    if (!keys.length) return "";
+    const name = PG.tOr(`game.${id}.name`, id);
+    const title = role === "play" ? t("common.howtoTitle") : `${o.icon ? o.icon + " " : ""}${esc(name)}`;
+    return `<div class="card howto-card ${role === "play" ? "is-play" : "is-screen"} ${o.cls || ""}">
+      <div class="hc-title">${title}</div>
+      <ul class="hc-list">${keys.map((k) => `<li>${t(k)}${o.t2 ? o.t2(k) : ""}</li>`).join("")}</ul></div>`;
+  }
+
   // ---------- 遊戲畫面模組：用到哪款遊戲才載入那款的 js／css／語言檔（首頁、大廳不會變肥）----------
   // 檔案：js/games/<遊戲>-<screen|play>.js、css/games/<遊戲>.css、i18n/<遊戲>.<語言>.json；
   // 模組載入後自己登記到 PG.games["<遊戲>:<角色>"]
@@ -250,5 +269,5 @@
     extraLangs = list || [];
   }
 
-  Object.assign(PG, { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame, setExtraLangs });
+  Object.assign(PG, { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame, setExtraLangs, howtoKeys, howtoCard });
 })();

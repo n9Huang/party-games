@@ -61,6 +61,9 @@
 
 大螢幕大廳 STAGE 2 的遊戲卡用這些欄位（之後預計做後台調整）。`listGames()` 送給大螢幕時另外加 `available`（false＝即將推出：卡片灰階、不能選）。
 
+**玩法說明卡（12-11）**：文字放主語言檔 `game.<遊戲>.howto.1…5`（大螢幕，3–5 條）、`game.<遊戲>.phHowto.1…3`（手機，2–3 條），繁中＋英文；前端 `PG.howtoCard(id, "screen"|"play")`、`PG.howtoKeys(id, role)`（`common.js`）。出現在大廳選遊戲時、開始前、手機右上「?」。
+- **開始前的說明關卡**（`games/index.js` 的 `HowtoGate`）：`createGame` 先回傳關卡，畫面資料 `{ id, name, phase:"howto", paused:false }`；主持人 `screen:cmd game {type:"next"}` 才建立真正的遊戲並 `start()`（`room.game` 換成它；說明時加入的人也算）。搶答、派對冰壺、冰上滾球自己有說明畫面（`OWN_INTRO`），不經過關卡。
+
 | 欄位 | 型別 | 說明 |
 |---|---|---|
 | `id` / `name` / `icon` / `description` | string | 代號、名稱、卡片大圖示（emoji）、說明（卡片最多 2 行） |

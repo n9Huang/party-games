@@ -11,7 +11,7 @@
   white-space: nowrap; pointer-events: none; background: var(--accent); color: var(--accent-ink); }
 .mb-center { position: absolute; inset: 0; display: grid; place-items: center; padding: 2vh 2vw; pointer-events: none; }
 .mb-center > * { pointer-events: auto; }
-.mb-rail { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.mb-rail { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding-bottom: 64px; } /* 下面留給主持人按鈕列 */
 .mb-info { padding: 10px 16px; display: flex; gap: 12px; align-items: baseline; justify-content: space-between; font-size: clamp(1rem, 2.4vh, 1.4rem); }
 .mb-board { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; display: grid; align-content: start; gap: 2px; font-size: clamp(.8rem, 1.9vh, 1.05rem); }
 .mb-bh, .mb-br { display: grid; grid-template-columns: 2ch minmax(0, 1fr) 3.5ch 3.5ch; gap: 6px; align-items: center; text-align: right; }
@@ -77,6 +77,3 @@
   touch-action: none; -webkit-user-select: none; user-select: none; }
 .mb-lrbtn.on { background: var(--tertiary); color: var(--on-color); transform: translateY(4px); }
 .mb-dbg { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: .8rem; color: var(--muted); }
-.mb-howtoph { display: grid; gap: 6px; padding: 12px 16px; text-align: left; font-weight: 700; }
-.mb-howtoph .mb-h { justify-content: flex-start; }
-.mb-help { min-width: 2.4em; font-weight: 900; }
