@@ -263,7 +263,18 @@ const SKILLS = {
     },
   },
   huangtian: { name: "黃天" },
-  zhangba: { name: "丈八蛇矛" }, // 出牌階段把兩張手牌當殺（cards.js）
+  // 12-11 S5 新增（暫照三國殺，公開前換）
+  paoxiao: {
+    name: "咆哮",
+    mod: {
+      killLimit(h, v, ctx) {
+        return ctx.hero === h ? Infinity : v;
+      },
+    },
+  },
+  qiangxi: { name: "強襲" }, // 出牌階段限一次：失去 1 點體力或棄一張武器牌，對攻擊範圍內一名角色造成 1 點傷害（cards.js）
+  zhangba: { name: "丈八蛇矛" },
+  muniu: { name: "木牛流馬" }, // 出牌階段一次：手牌蓋到下面、可交給別人（cards.js） // 出牌階段把兩張手牌當殺（cards.js）
 
   // ================= 裝備技 =================
   "eq:zhuge": {
@@ -364,5 +375,8 @@ const SKILLS = {
     },
   },
 };
+
+// 12-11 加的 44 位武將
+Object.assign(SKILLS, require("./skills-more").SKILLS);
 
 module.exports = { SKILLS };

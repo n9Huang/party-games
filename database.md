@@ -159,12 +159,12 @@
 - 測試：`test/curling.test.js`。
 
 ## 三之六、殺三國 SanshaGame（`server/games/sansha/`；12-11 S2＋S3：正式登記，畫面 `public/js/games/sansha-screen.js`／`sansha-play.js`、`css/games/sansha.css`）
-- **檔案**：`engine.js`（局面、牌區、詢問、時機觸發、查詢修正、紀錄）、`flow.js`（開局與回合）、`combat.js`（回應、無懈、傷害、瀕死、判定、殺、決鬥）、`cards.js`（出牌選項與錦囊、主動技）、`skills.js`（武將技能、補給、孤軍、裝備技）、`asks.js`（詢問格式與秒數）、`engine-errors.js`、`index.js`（平台介面、計時器、畫面資料）。資料：`data/sansha/cards.json`（157 張）、`data/sansha/heroes.json`（11 位，`img` 有圖才填，圖在 `public/img/sansha/`）、`data/sansha/skill-text.json`（技能說明，畫面用）、`data/sansha/card-text.json`（牌的說明，畫面用）。規則文件在 `殺三國/`。只做中文（12-11 決定）：`sansha-*.js` 不受 `npm test` 中文檢查。
+- **檔案**：`engine.js`（局面、牌區、詢問、時機觸發、查詢修正、紀錄）、`flow.js`（開局與回合）、`combat.js`（回應、無懈、傷害、瀕死、判定、殺、決鬥）、`cards.js`（出牌選項與錦囊、主動技）、`skills.js`（武將技能、補給、孤軍、裝備技）、`skills-more.js`（12-11 加的 44 位武將技能，併進 skills.js）、`more.js`（拼點、翻面、減體力上限、移動場上的牌、被迫出殺、化身、傷逝）、`asks.js`（詢問格式與秒數）、`engine-errors.js`、`index.js`（平台介面、計時器、畫面資料）。資料：`data/sansha/cards.json`（158 張，12-11 加回木牛流馬）、`data/sansha/heroes.json`（57 位，照 `殺三國/資料/` 的 xlsx 武將總覽；`look`＝3D Q 版外觀；頭像不寫在 JSON：伺服器啟動時找 `public/img/sansha/<key>.webp／jpg／png`，有就給 `img`＝網址＋`?v=檔案時間`）、`data/sansha/skill-text.json`（技能說明，畫面用）、`data/sansha/card-text.json`（牌的說明，畫面用）。規則文件在 `殺三國/`，補資料說明 `殺三國/補資料.md`；資料檢查 `node tools/sansha-check.js`。只做中文（12-11 決定）：`sansha-*.js` 不受 `npm test` 中文檢查。
 - **meta**：`minPlayers 2`、`maxPlayers 2`、`strictMax: true`（`rooms.js` 開局時擋超過人數；沒有 strictMax 的遊戲 maxPlayers 只是建議）。
 - **寫法**：整局流程是 generator，需要玩家回答就停在「詢問」上；`index.js` 照詢問的 `timeout` 倒數，到了用預設答案。引擎不含計時器、不碰 Socket，亂數從外面傳入（測試、模擬固定種子）。
 - **phase**：`toss`（先後手，不限時）→ `draft`（十將輪選 1-2-2-2-2-1，六明四暗，不限時）→ `assign`（主副將，雙方同時）→ `ready`（開戰展示，雙方按開始）→ `battle` → `final`（主將陣亡）。
-- **武將**（hid＝武將代號）：`owner`、`role`（main／sub）、`hp`、`maxHp`、`alive`、`hand`、`equip {weapon, armor, offHorse, defHorse, treasure}`、`judge`（判定區）、`onCard`（武將牌上，不屈）、`chained`（橫置）、`flipped`（蓋牌）、`cell`（基本格 0–5）、`adv`／`ret`（進攻馬前進、防禦馬後退，回合結束歸 0）、`skills`、`awakened`。
-- **牌**：`{ id:"c1"…, key, suit(spade/heart/club/diamond), rank(1–13), zone(deck/hand/equip/judge/onCard/process/discard), owner, as? }`；`as`＝當成別的牌（國色的樂不思蜀）。
+- **武將**（hid＝武將代號）：`owner`、`role`（main／sub）、`hp`、`maxHp`、`alive`、`hand`、`equip {weapon, armor, offHorse, defHorse, treasure}`、`judge`（判定區）、`onCard`（武將牌上，不屈）、`muniu`（木牛流馬下面的牌，只有自己看得到；出牌階段可當手牌用，木牛流馬離開裝備區時棄掉，交給別人時跟著走）、`tian`（鄧艾的田，公開）、`used1`（限定技、覺醒技用過的記號）、`huashen`／`hsSkill`／`hsHero`（左慈的化身武將與目前化身技能）、`chained`（橫置）、`flipped`（蓋牌）、`cell`（基本格 0–5）、`adv`／`ret`（進攻馬前進、防禦馬後退，回合結束歸 0）、`skills`、`awakened`。
+- **牌**：`{ id:"c1"…, key, suit(spade/heart/club/diamond), rank(1–13), zone(deck/hand/equip/judge/onCard/muniu/tian/process/discard), owner, as? }`；`as`＝當成別的牌（國色的樂不思蜀）。
 - **詢問 kind**：`toss`、`draft`、`assign`、`ready`、`play`（出牌階段）、`discard`、`respond`（出閃／殺）、`wuxie`（雙方都問）、`rescue`（瀕死求桃，雙方都問）、`chooseCard`、`skill`、`guanxing`。
 - **秒數**：回應窗口 6 秒（閃、無懈、桃）、出牌階段整段 60 秒（中間的回應窗口不扣）、棄牌 15 秒、其他選擇 15 秒；先後手、輪選、主副將、開戰展示不限時。主持「下一步」＝目前詢問用預設答案。
 - **主持動作**（`screen:cmd game`）：`pause`、`resume`、`next`（目前詢問用預設答案）、`answer {askId, ...答案}`（**只限 toss、draft**：先後手、輪選照設計稿在 iPad 上點，伺服器代替被問的玩家回答）。
@@ -174,8 +174,8 @@
   - respond `{way:"pass"|"card"|"bagua"|"zhangba"|"jijiang", cardId?, cards?}`；wuxie／rescue `{cardId}` 或 `{pass:true}`
   - 一般選擇：yesNo `{yes}`、pickOne `{v}`、pickCards `{cards:[id]}`、pickTargets `{targets:[hid]}`、cardAndTarget `{card, target}` 或 `{pass:true}`、guanxing `{top:[id], bottom:[id]}`
   - 不合法回 `GameError("err.sansha.invalid", 繁中說明)`
-- **共用畫面欄位**：`phase`、`paused`、`timerDue`、`pausedRemaining`、`sides [{id,name,avatar,side}]`、`picker`、`first`、`order`、`heroes [{id,key,owner,side,role,hp,maxHp,alive,handCount,equip,judge,onCard,chained,flipped,cell,skills,range}]`（`cell`、`range` 是算好的最終值）、`deckCount`、`discardTop`、`round`、`turn {hero, phase, extra}`、`waiting {askId, kind, to, answered}`、`winner`、`log`（最近 60 筆，摸牌不公開是哪些）、`pool`（輪選池；暗將 `key:null`）、`toss {by, card, side, pickCard, picker, first}`（抽完才有，iPad 翻牌用）、`draft {step, seq:[{pid, n}]}`（輪選第幾步、每步誰選幾位）、`defs {heroes, skills, cards}`（武將、技能說明、牌名與說明，靜態資料）。
-- **手機另有**：`me`（red／blue）、`drafted`、`pool`（自己選到的暗將有 key）、`hands [{hero, cards}]`（只有自己的）、`ask {askId, kind, prompt, data}`（問自己的才有；`data.options` 列出能用的牌、目標、次數）、`cards`（詢問裡提到的牌內容）。
+- **共用畫面欄位**：`phase`、`paused`、`timerDue`、`pausedRemaining`、`sides [{id,name,avatar,side}]`、`picker`、`first`、`order`、`heroes [{id,key,owner,side,role,hp,maxHp,alive,handCount,equip,judge,onCard,tian,muniuCount,chained,flipped,cell,skills,range}]`（`cell`、`range` 是算好的最終值）、`deckCount`、`discardTop`、`round`、`turn {hero, phase, extra}`、`waiting {askId, kind, to, answered}`、`winner`、`log`（最近 60 筆，摸牌不公開是哪些）、`pool`（輪選池；暗將 `key:null`）、`toss {by, card, side, pickCard, picker, first}`（抽完才有，iPad 翻牌用）、`draft {step, seq:[{pid, n}]}`（輪選第幾步、每步誰選幾位）、`defs {heroes, skills, cards}`（武將含 `img`、`look`；技能說明含 `draft`＝暫用三國殺；牌名與說明，靜態資料）。
+- **手機另有**：`me`（red／blue）、`drafted`、`pool`（自己選到的暗將有 key）、`hands [{hero, cards}]`（只有自己的；木牛流馬下面的牌也在這裡，帶 `muniu:true`）、`ask {askId, kind, prompt, data}`（問自己的才有；`data.options` 列出能用的牌、目標、次數）、`cards`（詢問裡提到的牌內容）。
 - 測試：`test/sansha-flow.test.js`、`sansha-cards.test.js`、`sansha-skills.test.js`、`sansha-ui.test.js`（登記、iPad 代答、資料不外洩、透過平台介面打完整局；工具 `test/sansha-kit.js`）；模擬：`node tools/sansha-sim.js [局數] [種子]`。
 
 ## 三之七、冰上滾球 MarbleGame（`server/games/marble.js`，即時遊戲：物理在大螢幕跑）

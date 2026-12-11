@@ -118,3 +118,9 @@ test("透過平台介面（iPad 代答＋手機 answer）用機器人打完 5 �
     g.dispose();
   }
 });
+
+test("殺三國資料檢查工具沒有錯誤（武將、技能、外觀、頭像）", () => {
+  const { execFileSync } = require("child_process");
+  const out = execFileSync(process.execPath, [require("path").join(__dirname, "../tools/sansha-check.js")], { encoding: "utf8" });
+  assert.match(out, /沒有錯誤/);
+});

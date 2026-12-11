@@ -131,6 +131,8 @@ module.exports = {
           equip: { weapon: null, armor: null, offHorse: null, defHorse: null, treasure: null },
           judge: [],
           onCard: [],
+          muniu: [], // 木牛流馬下面的牌（只有自己看得到）
+          tian: [], // 鄧艾的「田」
           chained: false,
           flipped: false,
           cell: role === "main" ? CELLS[side].back : CELLS[side].front,
@@ -203,6 +205,12 @@ module.exports = {
     for (const ph of PHASES) {
       if (this.turn.ended || !h.alive) break;
       this.turn.phase = ph;
+      // 階段開始前（巧變可以跳過）
+      if (ph !== "prepare" && ph !== "finish" && !this.turn.skip[ph]) {
+        const bc = yield* this.trigger("phase.before", { hero: h, phase: ph, skip: false });
+        if (bc.skip) this.turn.skip[ph] = true;
+      }
+      if (this.turn.ended || !h.alive) break;
       yield* this["phase_" + ph](h);
     }
     yield* this.endTurn(h);
@@ -230,6 +238,7 @@ module.exports = {
   },
 
   *phase_judge(h) {
+    if (this.turn.skip.judge) return yield* this.phaseSkipped(h, "judge");
     if (!h.judge.length) return;
     // 後放的先判
     for (const card of [...h.judge].reverse()) {
@@ -264,8 +273,9 @@ module.exports = {
     if (this.turn.skip.discard) return yield* this.phaseSkipped(h, "discard");
     const ctx = yield* this.trigger("phase.discard.before", { hero: h, skip: false });
     if (ctx.skip) return yield* this.phaseSkipped(h, "discard");
-    const limit = Math.max(0, h.hp);
+    const limit = Math.max(0, this.query("handLimit", h.hp, { hero: h }));
     const n = h.hand.length - limit;
+    let discarded = [];
     if (n > 0) {
       const ans = yield this.ask(
         h.owner,
@@ -278,9 +288,10 @@ module.exports = {
           data: { hero: h.id },
         })
       );
-      yield* this.discardFrom(h, ans.cards.map((id) => this.cards[id]), "棄牌階段");
+      discarded = ans.cards.map((id) => this.cards[id]);
+      yield* this.discardFrom(h, discarded, "棄牌階段");
     }
-    yield* this.trigger("phase.discard.after", { hero: h });
+    yield* this.trigger("phase.discard.after", { hero: h, cards: discarded });
   },
 
   *phase_finish(h) {

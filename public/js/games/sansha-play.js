@@ -92,6 +92,19 @@
     return x ? x.cards : [];
   };
   const allMyCards = (g) => (g.hands || []).flatMap((h) => h.cards.map((c) => ({ ...c, hero: h.hero })));
+  const myEquipCards = (g) => (g.heroes || []).filter((h) => h.owner === meId()).flatMap((h) => Object.values(h.equip || {}).filter(Boolean).map((c) => ({ ...c, hero: h.id })));
+  // 鄧艾的「田」（公開）
+  const myTianCards = (g) => (g.heroes || []).filter((h) => h.owner === meId()).flatMap((h) => (h.tian || []).map((c) => ({ ...c, hero: h.id, tian: true })));
+  // 這次詢問可以用到的牌 id（技能選項、回應方式、無懈／救人、選牌）：裝備區、田的牌也要排進手牌區
+  function usableIds(g) {
+    const d = g.ask && g.ask.data;
+    if (!d) return [];
+    if (d.type === "play") return sel.opt && sel.opt.type === "skill" ? sel.opt.cards || [] : [];
+    if (d.type === "respond") return d.ways.map((w) => w.cardId).filter(Boolean);
+    if (d.type === "wuxie" || d.type === "rescue") return d.options.map((o) => o.cardId);
+    if (d.type === "pickCards" || d.type === "cardAndTarget") return d.cards || [];
+    return [];
+  }
   const bump = () => {
     ver++;
     if (ctxRef) ctxRef.rerender();
@@ -275,6 +288,7 @@
     if (h.flipped) tags.push("蓋牌");
     h.judge.forEach((c) => tags.push(cardDef(g, c.key).name));
     if (h.onCard.length) tags.push(`武將牌上 ${h.onCard.length} 張`);
+    if (h.tian && h.tian.length) tags.push(`田 ${h.tian.length} 張`);
     const top = `<div class="sx-top">
       <div class="sx-me">
         <button class="sx-av big ${h.alive ? "" : "dead"}" data-lp="hero:${esc(h.key)}" type="button">${pic(g, h.key)}</button>
@@ -321,7 +335,7 @@
     if (!d) return null;
     if (d.type === "guanxing") return d.cards;
     if (d.type === "pickCards") {
-      const mineIds = new Set(allMyCards(g).map((c) => c.id));
+      const mineIds = new Set([...allMyCards(g), ...myEquipCards(g), ...myTianCards(g)].map((c) => c.id));
       if (!d.cards.every((id) => mineIds.has(id))) return d.cards;
     }
     return null;
@@ -342,13 +356,17 @@
         })
         .join("")}</div>`;
     }
-    const cards = handOf(g, h.id);
+    // 技能、回應可以用裝備區或「田」的牌（強襲棄武器、武聖、急救、急襲…）：這次能用的也排進來
+    const eqIds = usableIds(g);
+    const eqs = Object.values(h.equip || {}).filter((c) => c && eqIds.includes(c.id));
+    const tians = (h.tian || []).filter((c) => eqIds.includes(c.id));
+    const cards = [...handOf(g, h.id), ...eqs, ...tians];
     if (!cards.length) return `<div class="sx-hand"><div class="empty">${h.alive ? "沒有手牌" : "已陣亡"}</div></div>`;
     return `<div class="sx-hand" id="sxHand">${cards
       .map((c) => {
         const st = cardState(g, c);
         const cls = [st.on ? "sel" : "", g.ask && !st.ok ? "off" : ""].join(" ");
-        return cardHtml(g, c, { cls, chip: st.on ? "已選取" : "" });
+        return cardHtml(g, c, { cls, chip: st.on ? "已選取" : eqs.includes(c) ? "裝備中" : tians.includes(c) ? "田" : c.muniu ? "木牛" : "" });
       })
       .join("")}</div>`;
   }
@@ -566,7 +584,7 @@
       bump();
       return true;
     }
-    const c = allMyCards(g).find((x) => x.id === id) || (g.cards && g.cards[id]);
+    const c = allMyCards(g).find((x) => x.id === id) || myEquipCards(g).find((x) => x.id === id) || myTianCards(g).find((x) => x.id === id) || (g.cards && g.cards[id]);
     if (!c) return true;
     const st = askShowsOthers(g) ? { ok: d.cards.includes(id) } : cardState(g, c);
     if (!st.ok) {

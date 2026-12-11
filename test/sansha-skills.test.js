@@ -371,3 +371,37 @@ test("補給：主將出牌階段限一次，把一張手牌交給副將（不�
   K.play(e, "liubei");
   assert.ok(!K.opt(e, (o) => o.skill === "buji"));
 });
+
+// ---------- 12-11 S5 新增：張飛、典韋 ----------
+test("張飛・咆哮：殺不限次數", () => {
+  const e = K.battle({ red: ["liubei", "zhangfei"], blue: ["lvmeng", "zhoutai"] });
+  const s1 = K.give(e, "zhangfei", "sha");
+  const s2 = K.give(e, "zhangfei", "sha");
+  K.play(e, "zhangfei");
+  K.act(e, { type: "card", cardId: s1.id, targets: ["zhoutai"] });
+  K.skipUntil(e, "play");
+  assert.ok(K.opt(e, (o) => o.cardId === s2.id));
+});
+
+test("典韋・強襲：失去 1 點體力，對攻擊範圍內一人造成 1 點傷害，一回合一次", () => {
+  const e = K.battle({ red: ["liubei", "dianwei"], blue: ["lvmeng", "zhoutai"] });
+  K.play(e, "dianwei");
+  const o = K.opt(e, (x) => x.skill === "qiangxi");
+  assert.ok(o.targets.includes("zhoutai") && !o.targets.includes("lvmeng")); // 空手距離 1：打得到藍副、打不到藍主
+  K.act(e, { type: "skill", skill: "qiangxi", cards: [], targets: ["zhoutai"] });
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "dianwei"), 3);
+  assert.equal(K.hp(e, "zhoutai"), 3);
+  assert.ok(!K.opt(e, (x) => x.skill === "qiangxi"));
+});
+
+test("典韋・強襲：棄裝備區的武器牌代替失去體力", () => {
+  const e = K.battle({ red: ["liubei", "dianwei"], blue: ["lvmeng", "zhoutai"] });
+  const w = K.equip(e, "dianwei", "qinggang");
+  K.play(e, "dianwei");
+  K.act(e, { type: "skill", skill: "qiangxi", cards: [w.id], targets: ["lvmeng"] });
+  K.skipUntil(e, "play");
+  assert.equal(w.zone, "discard");
+  assert.equal(K.hp(e, "dianwei"), 4);
+  assert.equal(K.hp(e, "lvmeng"), 3);
+});

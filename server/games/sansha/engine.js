@@ -236,6 +236,29 @@ class Engine {
   hasSkill(h, sk) {
     return h.skills.includes(sk);
   }
+  // 轉化技（把牌當成另一張牌）：when＝play（出牌階段使用）／sha、shan（打出回應）／wuxie／tao（救人）
+  // 規則寫在 skills.js 的 view：[{ as, when:[…], n（張數，預設 1）, zone（"hand"＝只有手牌；"all"＝手牌＋裝備）, filter(h, c), cond(h, when), check(cards) }]
+  // 有八卦陣效果：裝備八卦陣，或臥龍諸葛亮的八陣（沒有防具時）
+  hasBagua(h) {
+    if (h.equip.armor) return h.equip.armor.key === "bagua";
+    return this.hasSkill(h, "bazhen");
+  }
+  viewRules(h, when) {
+    const SK = require("./skills").SKILLS;
+    const out = [];
+    if (!h.alive) return out;
+    for (const src of this.sourcesOf(h)) {
+      const d = SK[src];
+      if (!d || !d.view) continue;
+      for (const r of d.view) if (r.when.includes(when) && (!r.cond || r.cond.call(this, h, when))) out.push({ skill: src, rule: r });
+    }
+    return out;
+  }
+  viewCands(h, rule, when) {
+    let pool = rule.zone === "all" ? this.cardsOf(h) : rule.zone === "tian" ? h.tian : h.hand;
+    if (when === "play" && rule.zone !== "tian") pool = [...pool, ...(h.muniu || [])];
+    return pool.filter((c) => !rule.filter || rule.filter.call(this, h, c));
+  }
   injured(h) {
     return h.hp < h.maxHp;
   }
@@ -302,6 +325,10 @@ class Engine {
     return out;
   }
   // 把牌從目前位置拿出來（不觸發時機）；回傳原本位置
+  // 可以「當手牌用」的牌：手牌＋木牛流馬下面的牌
+  usable(h) {
+    return h.muniu && h.muniu.length ? [...h.hand, ...h.muniu] : h.hand;
+  }
   _take(card) {
     const from = { zone: card.zone, owner: card.owner };
     const h = card.owner ? this.heroes[card.owner] : null;
@@ -315,8 +342,20 @@ class Engine {
     else if (h && card.zone === "hand") rm(h.hand);
     else if (h && card.zone === "judge") rm(h.judge);
     else if (h && card.zone === "onCard") rm(h.onCard);
+    else if (h && card.zone === "muniu") rm(h.muniu);
+    else if (h && card.zone === "tian") rm(h.tian);
     else if (h && card.zone === "equip") {
       for (const s of EQUIP_SLOTS) if (h.equip[s] === card) h.equip[s] = null;
+      // 木牛流馬離開裝備區：下面的牌全部棄掉（交給別人時 muniuGive 自己搬，不走這裡）
+      if (card.key === "muniu" && !this._muniuMoving && h.muniu.length) {
+        const under = h.muniu.splice(0);
+        under.forEach((c) => {
+          c.zone = "discard";
+          c.owner = null;
+          this.discardPile.push(c);
+        });
+        this.log(`木牛流馬離開 ${this.heroName(h)} 的裝備區，下面的 ${under.length} 張牌棄掉`, { type: "info", hero: h.id });
+      }
     }
     card.zone = null;
     card.owner = null;
@@ -336,6 +375,8 @@ class Engine {
       this.deck.unshift(card);
     } else if (zone === "hand") h.hand.push(card);
     else if (zone === "onCard") h.onCard.push(card);
+    else if (zone === "muniu") h.muniu.push(card);
+    else if (zone === "tian") h.tian.push(card);
     else if (zone === "judge") h.judge.push(card);
   }
   // 牌堆頂（陣列尾端）抽一張；牌堆空了把棄牌堆洗回來；全都沒有回傳 null
@@ -395,6 +436,7 @@ class Engine {
   // 失去牌（棄置、被拆、被拿走…）之後統一觸發：失去裝備（梟姬、白銀獅子）、手牌變 0
   *afterLose(h, lost) {
     if (!lost.length) return;
+    yield* this.trigger("cards.lose", { hero: h, lost });
     const equips = lost.filter((x) => x.from.zone === "equip");
     for (const x of equips) {
       // 白銀獅子：失去時回復 1 點體力
@@ -434,7 +476,7 @@ class Engine {
       cards: hidden ? null : lost.map((x) => x.card.id),
     });
     yield* this.afterLose(from, lost);
-    yield* this.trigger("hand.gain", { hero: to, cards });
+    yield* this.trigger("hand.gain", { hero: to, cards, from });
   }
   // 裝上裝備：同欄的舊裝備進棄牌堆
   *equipCard(h, card) {
@@ -497,8 +539,12 @@ class Engine {
     return v;
   }
   // 能不能成為這張牌的目標（空城）
-  canTarget(user, target, cardKey) {
-    return this.query("canTarget", true, { user, target, key: cardKey });
+  canTarget(user, target, cardKey, card) {
+    return this.query("canTarget", true, { user, target, key: cardKey, card });
+  }
+  // 錦囊的距離 1 限制（順手牽羊、兵糧寸斷）；奇才無距離
+  trickReach(h, x) {
+    return this.hasSkill(h, "qicai") || this.distance(h, x, true) <= 1;
   }
   killLimit(h) {
     return this.query("killLimit", 1, { hero: h });
@@ -508,4 +554,4 @@ class Engine {
 module.exports = { Engine, GameOver, CELLS, EQUIP_SLOTS, SUIT_NAME, RANK_NAME, shuffle, bad };
 
 // 流程、結算、牌、技能掛到 Engine 上（generator 方法）
-Object.assign(Engine.prototype, require("./flow"), require("./combat"), require("./cards"));
+Object.assign(Engine.prototype, require("./flow"), require("./combat"), require("./cards"), require("./more"));

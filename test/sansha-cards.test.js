@@ -461,8 +461,44 @@ test("白銀獅子：一次最多受 1 點傷害；失去時回復 1 點", () =>
   assert.equal(K.hp(e, "zhoutai"), 4);
 });
 
-test("牌數守恆：157 張", () => {
+test("牌數守恆：158 張（12-11 加回木牛流馬）", () => {
   const e = K.battle(B1);
-  assert.equal(Object.keys(e.cards).length, 157);
-  assert.equal(e.deck.length, 157);
+  assert.equal(Object.keys(e.cards).length, 158);
+  assert.equal(e.deck.length, 158);
+});
+
+// ---------- 12-11 S5：木牛流馬 ----------
+test("木牛流馬：手牌蓋到下面，出牌階段可以當手牌用，一回合只能放一次", () => {
+  const e = K.battle(B1);
+  K.equip(e, "lvmeng", "muniu");
+  const a = K.give(e, "lvmeng", "tao");
+  const b = K.give(e, "lvmeng", "shan");
+  e.heroes.lvmeng.hp = 3;
+  K.play(e, "lvmeng");
+  K.act(e, { type: "skill", skill: "muniu", cards: [a.id], targets: ["lvmeng"] });
+  assert.equal(a.zone, "muniu");
+  assert.equal(e.heroes.lvmeng.hand.length, 1);
+  assert.ok(!K.opt(e, (o) => o.skill === "muniu"));
+  assert.ok(K.opt(e, (o) => o.cardId === a.id)); // 木牛下的桃可以吃
+  K.act(e, { type: "card", cardId: a.id, targets: ["lvmeng"] });
+  assert.equal(K.hp(e, "lvmeng"), 4);
+  void b;
+});
+
+test("木牛流馬：連同下面的牌交給寶物欄空著的角色；離開裝備區時下面的牌棄掉", () => {
+  const e = K.battle(B1);
+  const mn = K.equip(e, "lvmeng", "muniu");
+  const a = K.give(e, "lvmeng", "tao");
+  K.play(e, "lvmeng");
+  const o = K.opt(e, (x) => x.skill === "muniu");
+  assert.ok(o.targets.includes("diaochan"));
+  K.act(e, { type: "skill", skill: "muniu", cards: [a.id], targets: ["diaochan"] });
+  const d = e.heroes.diaochan;
+  assert.equal(d.equip.treasure, mn);
+  assert.equal(e.heroes.lvmeng.equip.treasure, null);
+  assert.deepEqual(d.muniu, [a]);
+  assert.equal(a.owner, "diaochan");
+  K.run(e, e.discardFrom(d, [mn], "測試"));
+  assert.equal(a.zone, "discard");
+  assert.equal(d.muniu.length, 0);
 });

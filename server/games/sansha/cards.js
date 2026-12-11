@@ -16,61 +16,27 @@ module.exports = {
     const opts = [];
     const others = this.others(h);
     const canSha = t.shaCount < this.killLimit(h);
-    const shaTargets = () => others.filter((x) => this.inAttackRange(h, x, true) && this.canTarget(h, x, "sha")).map((x) => x.id);
+    const shaTargets = () => others.filter((x) => (this.inAttackRange(h, x, true) || this.query("shaNoRange", false, { hero: h })) && this.canTarget(h, x, "sha")).map((x) => x.id);
     const push = (o) => {
       if (o.minT > 0 && (!o.targets || o.targets.length < o.minT) && !o.recastOk) return;
       opts.push(o);
     };
-    for (const c of h.hand) {
-      const k = c.key;
-      const def = this.cardDefs[k];
-      const base = { type: "card", cardId: c.id, key: k, label: this.cardText(c) };
-      if (this.isSha(c)) {
-        if (!canSha) continue;
-        const last = h.hand.length === 1 && h.equip.weapon && h.equip.weapon.key === "fangtian";
-        push(Object.assign(base, { targets: shaTargets(), minT: 1, maxT: last ? 3 : 1, fireOk: k === "sha" && !!(h.equip.weapon && h.equip.weapon.key === "zhuque") }));
-      } else if (k === "tao") {
-        if (this.injured(h)) push(Object.assign(base, { targets: [h.id], minT: 1, maxT: 1 }));
-      } else if (k === "jiu") {
-        if (!t.jiuUsed) push(Object.assign(base, { targets: [h.id], minT: 1, maxT: 1 }));
-      } else if (k === "juedou") {
-        push(Object.assign(base, { targets: others.filter((x) => this.canTarget(h, x, "juedou")).map((x) => x.id), minT: 1, maxT: 1 }));
-      } else if (k === "chai") {
-        push(Object.assign(base, { targets: others.filter((x) => this.cardsOf(x, { judge: true }).length).map((x) => x.id), minT: 1, maxT: 1 }));
-      } else if (k === "shun") {
-        push(Object.assign(base, { targets: others.filter((x) => this.distance(h, x, true) <= 1 && this.cardsOf(x, { judge: true }).length).map((x) => x.id), minT: 1, maxT: 1 }));
-      } else if (k === "wuzhong" || k === "nanman" || k === "wanjian" || k === "taoyuan" || k === "wugu") {
-        push(Object.assign(base, { targets: [], minT: 0, maxT: 0 }));
-      } else if (k === "jiedao") {
-        const holders = others.filter((x) => x.equip.weapon && this.alive().some((y) => y !== x && this.inAttackRange(x, y)));
-        push(
-          Object.assign(base, {
-            targets: this.alive().map((x) => x.id),
-            minT: 2,
-            maxT: 2,
-            hint: "第一個選有武器的角色，第二個選他要殺的人",
-            check: (ts) => {
-              const a = this.heroes[ts[0]];
-              const b = this.heroes[ts[1]];
-              return holders.includes(a) && b !== a && this.inAttackRange(a, b);
-            },
-          })
-        );
-        if (!holders.length) opts.pop();
-      } else if (k === "huogong") {
-        push(Object.assign(base, { targets: this.alive().filter((x) => (x === h ? h.hand.length > 1 : x.hand.length > 0)).map((x) => x.id), minT: 1, maxT: 1 }));
-      } else if (k === "tiesuo") {
-        push(Object.assign(base, { targets: this.alive().map((x) => x.id), minT: 1, maxT: 2, recastOk: true }));
-      } else if (k === "lebu") {
-        push(Object.assign(base, { targets: others.filter((x) => !this.hasDelayed(x, "lebu")).map((x) => x.id), minT: 1, maxT: 1 }));
-      } else if (k === "bingliang") {
-        push(Object.assign(base, { targets: others.filter((x) => this.distance(h, x, true) <= 1 && !this.hasDelayed(x, "bingliang")).map((x) => x.id), minT: 1, maxT: 1 }));
-      } else if (k === "shandian") {
-        if (!this.hasDelayed(h, "shandian")) push(Object.assign(base, { targets: [h.id], minT: 1, maxT: 1 }));
-      } else if (def && ["weapon", "armor", "offHorse", "defHorse", "treasure"].includes(def.type)) {
-        push(Object.assign(base, { targets: [h.id], minT: 1, maxT: 1 }));
-      }
-      // 閃、無懈可擊不能主動使用
+    for (const c of this.usable(h)) {
+      const o = this.cardOption(h, c);
+      if (o) push(o);
+    }
+    // ---- 轉化技：把牌當成別的牌使用（武聖、奇襲、連環…）----
+    const SKS = require("./skills").SKILLS;
+    for (const { skill, rule } of this.viewRules(h, "play")) {
+      const n = rule.n || 1;
+      const cands = this.viewCands(h, rule, "play");
+      if (cands.length < n) continue;
+      const o = this.cardOption(h, { id: "view", key: rule.as, virtual: true, subs: [] }, rule.as);
+      if (!o) continue;
+      delete o.cardId;
+      delete o.recastOk;
+      const chk = rule.check ? (cs) => rule.check.call(this, cs.map((id) => this.cards[id])) : null;
+      push(Object.assign(o, { type: "skill", skill, as: rule.as, label: `${SKS[skill].name}：當【${this.cardDefs[rule.as].name}】`, cards: cands.map((c) => c.id), minC: n, maxC: n, cardCheck: chk }));
     }
     // ---- 主動技／規則效果／裝備技 ----
     const handIds = h.hand.map((c) => c.id);
@@ -93,7 +59,24 @@ module.exports = {
     }
     if (this.hasSkill(h, "guose")) {
       const dia = this.cardsOf(h).filter((c) => this.suitOf(c, h) === "diamond");
-      if (dia.length) sk("guose", { cards: dia.map((c) => c.id), minC: 1, maxC: 1, targets: others.filter((x) => !this.hasDelayed(x, "lebu")).map((x) => x.id), minT: 1, maxT: 1 });
+      if (dia.length) sk("guose", { cards: dia.map((c) => c.id), minC: 1, maxC: 1, targets: others.filter((x) => !this.hasDelayed(x, "lebu") && this.canTarget(h, x, "lebu", this.virtualCard("lebu", [dia[0]]))).map((x) => x.id), minT: 1, maxT: 1 });
+    }
+    // 木牛流馬：一張手牌蓋到下面（最多 5 張），可以連牌交給寶物欄空著的角色；選自己＝留著
+    if (h.equip.treasure && h.equip.treasure.key === "muniu" && !t.used.muniu && handIds.length && h.muniu.length < 5) {
+      sk("muniu", {
+        label: "木牛流馬",
+        cards: handIds,
+        minC: 1,
+        maxC: 1,
+        targets: [h.id, ...others.filter((x) => !x.equip.treasure).map((x) => x.id)],
+        minT: 1,
+        maxT: 1,
+        hint: "選一張手牌蓋到木牛流馬下面；目標選自己＝留著，選別人＝連木牛一起交給他",
+      });
+    }
+    if (this.hasSkill(h, "qiangxi") && !t.used.qiangxi) {
+      const weapons = this.cardsOf(h).filter((c) => this.cardDefs[c.key] && this.cardDefs[c.key].type === "weapon");
+      sk("qiangxi", { cards: weapons.map((c) => c.id), minC: 0, maxC: 1, targets: others.filter((x) => this.inAttackRange(h, x)).map((x) => x.id), minT: 1, maxT: 1, hint: "選一張武器牌棄掉；不選牌就失去 1 點體力" });
     }
     if (this.hasSkill(h, "fangquan") && !t.used.fangquan && allIds.length) sk("fangquan", { cards: allIds, minC: 1, maxC: 1, targets: others.map((x) => x.id), minT: 1, maxT: 1 });
     if (h.role === "main" && !t.used.buji && handIds.length) {
@@ -111,9 +94,88 @@ module.exports = {
       if (shas.length) sk("jijiang", { cards: shas.map((c) => c.id), minC: 1, maxC: 1, targets: shaTargets(), minT: 1, maxT: 1 });
       if (h.equip.weapon && h.equip.weapon.key === "zhangba" && handIds.length >= 2) sk("zhangba", { cards: handIds, minC: 2, maxC: 2, targets: shaTargets(), minT: 1, maxT: 1 });
     }
+    // ---- 其他主動技（skills-more.js 的 active）：自己的技能；lend＝別人（主將）的主公技借給這位用（頌威、制霸）----
+    for (const src of this.sourcesOf(h)) {
+      const d = SKS[src];
+      if (!d || !d.active) continue;
+      const o = d.active.opt.call(this, h, t);
+      if (o) sk(src, o);
+    }
+    for (const y of this.alive()) {
+      if (y === h) continue;
+      for (const src of y.skills) {
+        const d = SKS[src];
+        if (!d || !d.lend) continue;
+        const o = d.lend.opt.call(this, h, y, t);
+        if (o) sk(src, Object.assign(o, { lender: y.id }));
+      }
+    }
     return opts;
   },
 
+  // 一張牌（實體或轉化）在出牌階段能怎麼用：回傳選項或 null
+  cardOption(h, c, viewKey) {
+    const t = this.turn;
+    const others = this.others(h);
+    const canSha = t.shaCount < this.killLimit(h);
+    const shaTargets = () => others.filter((x) => (this.inAttackRange(h, x, true) || this.query("shaNoRange", false, { hero: h })) && this.canTarget(h, x, "sha")).map((x) => x.id);
+    let out = null;
+    const push = (o) => {
+      if (o.minT > 0 && (!o.targets || o.targets.length < o.minT) && !o.recastOk) return;
+      out = o;
+    };
+    const opts = { pop: () => (out = null) };
+    const k = viewKey || c.key;
+    const def = this.cardDefs[k];
+    const base = { type: "card", cardId: c.id, key: k, label: viewKey ? this.cardDefs[k].name : this.cardText(c) };
+    if (this.isSha(c)) {
+      if (!canSha) return null;
+      const last = h.hand.length === 1 && h.equip.weapon && h.equip.weapon.key === "fangtian";
+      push(Object.assign(base, { targets: shaTargets(), minT: 1, maxT: last ? 3 : 1, fireOk: k === "sha" && !!(h.equip.weapon && h.equip.weapon.key === "zhuque") }));
+    } else if (k === "tao") {
+      if (this.injured(h)) push(Object.assign(base, { targets: [h.id], minT: 1, maxT: 1 }));
+    } else if (k === "jiu") {
+      if (!t.jiuUsed) push(Object.assign(base, { targets: [h.id], minT: 1, maxT: 1 }));
+    } else if (k === "juedou") {
+      push(Object.assign(base, { targets: others.filter((x) => this.canTarget(h, x, "juedou")).map((x) => x.id), minT: 1, maxT: 1 }));
+    } else if (k === "chai") {
+      push(Object.assign(base, { targets: others.filter((x) => this.canTarget(h, x, k, c) && this.cardsOf(x, { judge: true }).length).map((x) => x.id), minT: 1, maxT: 1 }));
+    } else if (k === "shun") {
+      push(Object.assign(base, { targets: others.filter((x) => this.trickReach(h, x) && this.canTarget(h, x, k, c) && this.cardsOf(x, { judge: true }).length).map((x) => x.id), minT: 1, maxT: 1 }));
+    } else if (k === "wuzhong" || k === "nanman" || k === "wanjian" || k === "taoyuan" || k === "wugu") {
+      push(Object.assign(base, { targets: [], minT: 0, maxT: 0 }));
+    } else if (k === "jiedao") {
+      const holders = others.filter((x) => x.equip.weapon && this.alive().some((y) => y !== x && this.inAttackRange(x, y)));
+      push(
+        Object.assign(base, {
+          targets: this.alive().map((x) => x.id),
+          minT: 2,
+          maxT: 2,
+          hint: "第一個選有武器的角色，第二個選他要殺的人",
+          check: (ts) => {
+            const a = this.heroes[ts[0]];
+            const b = this.heroes[ts[1]];
+            return holders.includes(a) && b !== a && this.inAttackRange(a, b);
+          },
+        })
+      );
+      if (!holders.length) opts.pop();
+    } else if (k === "huogong") {
+      push(Object.assign(base, { targets: this.alive().filter((x) => (x === h ? h.hand.length > 1 : x.hand.length > 0)).map((x) => x.id), minT: 1, maxT: 1 }));
+    } else if (k === "tiesuo") {
+      push(Object.assign(base, { targets: this.alive().map((x) => x.id), minT: 1, maxT: 2, recastOk: true }));
+    } else if (k === "lebu") {
+      push(Object.assign(base, { targets: others.filter((x) => !this.hasDelayed(x, "lebu") && this.canTarget(h, x, k, c)).map((x) => x.id), minT: 1, maxT: 1 }));
+    } else if (k === "bingliang") {
+      push(Object.assign(base, { targets: others.filter((x) => this.trickReach(h, x) && this.canTarget(h, x, k, c) && !this.hasDelayed(x, "bingliang")).map((x) => x.id), minT: 1, maxT: 1 }));
+    } else if (k === "shandian") {
+      if (!this.hasDelayed(h, "shandian")) push(Object.assign(base, { targets: [h.id], minT: 1, maxT: 1 }));
+    } else if (def && ["weapon", "armor", "offHorse", "defHorse", "treasure"].includes(def.type)) {
+      push(Object.assign(base, { targets: [h.id], minT: 1, maxT: 1 }));
+    }
+    // 閃、無懈可擊不能主動使用
+    return out;
+  },
   // 給畫面的公開資料（拿掉函式）
   publicOption(o) {
     const out = {};
@@ -142,11 +204,14 @@ module.exports = {
           if (new Set(cs).size !== cs.length || cs.length < o.minC || cs.length > o.maxC || !cs.every((x) => o.cards.includes(x))) throw bad("選的牌不合法");
         }
         if (o.check && !o.check(ts)) throw bad("目標不合規則");
+        if (o.cardCheck && !o.cardCheck(cs)) throw bad("這幾張牌不能這樣用");
         const out = { type: o.type, targets: ts };
         if (o.type === "card") out.cardId = o.cardId;
         else {
           out.skill = o.skill;
           out.cards = cs;
+          if (o.as) out.as = o.as;
+          if (o.lender) out.lender = o.lender;
         }
         if (a.fire && o.fireOk) out.fire = true;
         return out;
@@ -173,6 +238,7 @@ module.exports = {
             const cs = o.cards || [];
             const n = o.cards ? o.minC + Math.floor(rng() * (Math.min(o.maxC, cs.length) - o.minC + 1)) : 0;
             a.cards = A.pickN(cs, o.cards ? Math.max(o.minC, Math.min(n, 3)) : 0, rng);
+            if (o.cardCheck && !o.cardCheck(a.cards)) continue;
           }
           if (o.fireOk && rng() < 0.5) a.fire = true;
           return a;
@@ -185,7 +251,19 @@ module.exports = {
   // ---------- 執行出牌階段的選擇 ----------
   *doPlay(h, ans) {
     const T = (ids) => ids.map((id) => this.heroes[id]);
-    if (ans.type === "skill") return yield* this.doSkill(h, ans.skill, ans.cards.map((id) => this.cards[id]), T(ans.targets));
+    if (ans.type === "skill" && ans.as) {
+      // 轉化技：實體牌當成 as 使用
+      const subs = ans.cards.map((id) => this.cards[id]);
+      const v = this.virtualCard(ans.as, subs);
+      v.skill = ans.skill;
+      this.log(`${require("./skills").SKILLS[ans.skill].name}：${this.heroName(h)} 把 ${subs.map((x) => this.cardText(x)).join("、")} 當【${this.cardDefs[ans.as].name}】使用`, { type: "skill", hero: h.id, skill: ans.skill });
+      yield* this.trigger("skill.view", { hero: h, skill: ans.skill, card: v, subs });
+      return yield* this.playCard(h, v, T(ans.targets), ans);
+    }
+    if (ans.type === "skill") {
+      this.lastLender = ans.lender || null;
+      return yield* this.doSkill(h, ans.skill, ans.cards.map((id) => this.cards[id]), T(ans.targets));
+    }
     const c = this.cards[ans.cardId];
     const k = c.key;
     const targets = T(ans.targets);
@@ -196,8 +274,25 @@ module.exports = {
       yield* this.drawCards(h, 1, "重鑄");
       return;
     }
+    return yield* this.playCard(h, c, targets, ans);
+  },
+  // 使用一張牌（實體或轉化的虛擬牌）
+  *playCard(h, c, targets, ans) {
+    const k = c.key;
     if (DISTANCE_CARDS.has(k)) this.doAdvance(h);
-    yield* this.useCards(h, [c]);
+    yield* this.useCards(h, c.virtual ? c.subs : [c]);
+    // 帷幕、智遲…：結算前再檢查一次目標（轉化牌的顏色這時才知道）
+    if (targets.length && !targets.includes(h)) {
+      // 借刀殺人：只有第一個（拿武器的人）是目標
+      const ok = k === "jiedao" ? (this.canTarget(h, targets[0], k, c) ? targets : []) : targets.filter((x) => this.canTarget(h, x, k, c));
+      for (const x of targets) if (!ok.includes(x)) this.log(`【${this.cardDefs[k].name}】對 ${this.heroName(x)} 無效`, { type: "info", hero: x.id });
+      if (!ok.length) {
+        this.finishCard(c);
+        return;
+      }
+      targets = ok;
+    }
+    yield* this.trigger("card.use", { hero: h, card: c, key: k, targets });
     const def = this.cardDefs[k];
     if (this.isSha(c)) return yield* this.useSha(h, c, targets, { counted: true, fire: !!ans.fire });
     if (["weapon", "armor", "offHorse", "defHorse", "treasure"].includes(def.type)) return yield* this.equipCard(h, c);
@@ -222,15 +317,30 @@ module.exports = {
     } else if (k === "wuzhong") {
       if (!(yield* this.wuxie(k, h, h))) yield* this.drawCards(h, 2, "無中生有");
     } else if (k === "nanman" || k === "wanjian") {
+      // 禍首：南蠻入侵的傷害都算孟獲造成的
+      const hs = k === "nanman" ? this.alive().find((x) => this.hasSkill(x, "huoshou")) : null;
       for (const x of this.fromNext(h)) {
         if (!x.alive || !h.alive) continue;
+        if (k === "nanman" && this.hasSkill(x, "juxiang")) {
+          this.log(`巨象：【南蠻入侵】對 ${this.heroName(x)} 無效`, { type: "info", hero: x.id });
+          continue;
+        }
+        if (!this.canTarget(h, x, k, c)) {
+          this.log(`【${def.name}】對 ${this.heroName(x)} 無效`, { type: "info", hero: x.id });
+          continue;
+        }
         if (x.equip.armor && x.equip.armor.key === "tengjia") {
           this.log(`藤甲：【${def.name}】對 ${this.heroName(x)} 無效`, { type: "info", hero: x.id });
           continue;
         }
         if (yield* this.wuxie(k, x, h)) continue;
         const r = yield* this.needCard(x, k === "nanman" ? "sha" : "shan", { source: h, card: c });
-        if (!r.ok) yield* this.damage({ source: h, target: x, n: 1, element: null, card: c });
+        if (!r.ok) yield* this.damage({ source: hs || h, target: x, n: 1, element: null, card: c });
+      }
+      // 巨象：別人的南蠻入侵結算完，祝融拿走
+      if (k === "nanman") {
+        const zr = this.alive().find((x) => x !== h && this.hasSkill(x, "juxiang"));
+        if (zr) yield* this.gainLoose(zr, this.realCards(c), "巨象");
       }
     } else if (k === "taoyuan") {
       for (const x of this.fromSelf(h)) {
@@ -253,7 +363,8 @@ module.exports = {
         yield* this.trigger("role.chain", { hero: x });
       }
     } else if (k === "lebu" || k === "bingliang" || k === "shandian") {
-      this.placeDelayed(targets[0], c);
+      if (c.virtual) this.placeDelayed(targets[0], c.subs[0], k);
+      else this.placeDelayed(targets[0], c);
       return;
     }
     this.finishCard(c);
@@ -352,6 +463,34 @@ module.exports = {
       c.as = "lebu";
       this.log(`國色：${this.heroName(h)} 把 ${this.cardText(c)} 當【樂不思蜀】放到 ${this.heroName(x)} 的判定區`, { type: "skill", hero: h.id, skill });
       yield* this.afterLose(owner, [{ card: c, from }]);
+    } else if (skill === "muniu") {
+      t.used.muniu = true;
+      const c = cards[0];
+      const from = this._take(c);
+      this._put(c, "muniu", h);
+      this.log(`${this.heroName(h)} 把一張手牌蓋到【木牛流馬】下面（共 ${h.muniu.length} 張）`, { type: "skill", hero: h.id, skill });
+      yield* this.afterLose(h, [{ card: c, from }]);
+      if (x && x !== h && x.alive && !x.equip.treasure && h.equip.treasure && h.equip.treasure.key === "muniu") {
+        const mn = h.equip.treasure;
+        this._muniuMoving = true;
+        this._take(mn);
+        this._muniuMoving = false;
+        mn.zone = "equip";
+        mn.owner = x.id;
+        x.equip.treasure = mn;
+        for (const u of h.muniu.splice(0)) {
+          u.owner = x.id;
+          x.muniu.push(u);
+        }
+        this.log(`${this.heroName(h)} 把【木牛流馬】連同下面 ${x.muniu.length} 張牌交給 ${this.heroName(x)}`, { type: "equip", hero: x.id, text: "【木牛流馬】" });
+      }
+    } else if (skill === "qiangxi") {
+      t.used.qiangxi = true;
+      if (cards.length) yield* this.discardFrom(h, cards, "強襲");
+      else yield* this.loseHp(h, 1, "強襲");
+      if (!h.alive || !x.alive) return;
+      this.log(`強襲：${this.heroName(h)} 對 ${this.heroName(x)} 造成 1 點傷害`, { type: "skill", hero: h.id, skill });
+      yield* this.damage({ source: h, target: x, n: 1 });
     } else if (skill === "fangquan") {
       t.used.fangquan = true;
       yield* this.discardFrom(h, cards, "放權");
@@ -376,6 +515,10 @@ module.exports = {
       yield* this.useCards(h, cards);
       this.log(`丈八蛇矛：${this.heroName(h)} 把兩張手牌當【殺】使用`, { type: "skill", hero: h.id, skill });
       yield* this.useSha(h, this.virtualCard("sha", cards), targets, { counted: true });
+    } else if (SK[skill].active) {
+      yield* SK[skill].active.run.call(this, h, cards, targets);
+    } else if (SK[skill].lend) {
+      yield* SK[skill].lend.run.call(this, h, this.heroes[this.lastLender], cards, targets);
     } else throw bad("沒有這個技能");
     this.log(`（${name}）`, { type: "timing", timing: "phase.play", hero: h.id, skill, debug: true });
   },

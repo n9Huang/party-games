@@ -115,6 +115,81 @@
       tone(220, 0, 0.5, { type: "sawtooth", vol: 0.12, f2: 150 });
       tone(233, 0, 0.5, { type: "square", vol: 0.06, f2: 160 });
     },
+    // ---- 殺三國（12-11，使用者指定五種）：sx_ 開頭 ----
+    sx_draw() { // 抽卡：紙牌刷過
+      noise(0, 0.09, 0.22, 3000);
+      noise(0.1, 0.07, 0.16, 3500);
+    },
+    sx_horse() { // 騎馬：馬蹄 噠噠噠噠
+      [0, 0.11, 0.3, 0.41, 0.6, 0.71].forEach((t, i) => {
+        noise(t, 0.04, i % 2 ? 0.28 : 0.38, 500);
+        tone(i % 2 ? 150 : 120, t, 0.06, { type: "square", vol: 0.08 });
+      });
+    },
+    sx_slash() { // 攻擊（近戰）：揮刀
+      noise(0, 0.18, 0.3, 2200);
+      tone(900, 0, 0.16, { type: "sawtooth", vol: 0.05, f2: 300 });
+    },
+    sx_arrow() { // 攻擊（弓）：拉弦＋咻
+      tone(180, 0, 0.08, { type: "triangle", vol: 0.2, f2: 90 });
+      noise(0.06, 0.32, 0.18, 3500);
+    },
+    sx_magic() { // 攻擊（扇子）：上滑閃亮
+      [523, 784, 1047, 1568].forEach((f, i) => tone(f, i * 0.05, 0.3, { type: "sine", vol: 0.12 }));
+    },
+    sx_block() { // 防：金屬格擋
+      noise(0, 0.06, 0.25, 3000);
+      tone(1760, 0.01, 0.3, { type: "triangle", vol: 0.14 });
+      tone(2350, 0.03, 0.22, { type: "sine", vol: 0.07 });
+    },
+    sx_hurt() { // 受傷：悶擊
+      noise(0, 0.12, 0.45, 200);
+      tone(150, 0, 0.22, { type: "square", vol: 0.12, f2: 70 });
+    },
+    sx_spell() { // 錦囊／技能發動：鑼
+      tone(220, 0, 1.1, { type: "triangle", vol: 0.22 });
+      tone(331, 0, 0.9, { type: "sine", vol: 0.1 });
+      tone(447, 0.01, 0.7, { type: "sine", vol: 0.05 });
+    },
+    sx_heal() { // 回血
+      [659, 784, 988].forEach((f, i) => tone(f, i * 0.09, 0.35, { type: "sine", vol: 0.16 }));
+    },
+    sx_equip() { // 裝備上身
+      noise(0, 0.05, 0.2, 1200);
+      tone(330, 0.03, 0.14, { type: "square", vol: 0.08 });
+      tone(494, 0.12, 0.2, { type: "square", vol: 0.08 });
+    },
+    sx_judge() { // 判定翻牌
+      noise(0, 0.07, 0.25, 1800);
+      tone(740, 0.06, 0.15, { type: "triangle", vol: 0.12 });
+    },
+    sx_turn() { // 輪到誰：戰鼓兩聲
+      [0, 0.22].forEach((t) => {
+        tone(95, t, 0.3, { type: "sine", vol: 0.55, f2: 55 });
+        noise(t, 0.05, 0.25, 300);
+      });
+    },
+    sx_dying() { // 瀕死：心跳
+      [0, 0.18, 0.75, 0.93].forEach((t) => tone(62, t, 0.16, { type: "sine", vol: 0.5 }));
+    },
+    sx_death() { // 陣亡：下沉
+      tone(330, 0, 1, { type: "sawtooth", vol: 0.1, f2: 70 });
+      tone(165, 0.1, 1, { type: "square", vol: 0.06, f2: 50 });
+    },
+    sx_win() { // 勝利號角
+      [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.16, i === 3 ? 1 : 0.2, { type: "sawtooth", vol: 0.08 }));
+      tone(784, 0.48, 1, { type: "triangle", vol: 0.15 });
+    },
+    sx_toss() { // 擲籤：竹籤落桌＋揭曉
+      noise(0, 0.05, 0.3, 1500);
+      noise(0.09, 0.04, 0.2, 1500);
+      tone(523, 0.2, 0.2, { type: "triangle", vol: 0.16 });
+      tone(784, 0.34, 0.4, { type: "triangle", vol: 0.18 });
+    },
+    sx_pick() { // 選將：咚
+      tone(110, 0, 0.35, { type: "sine", vol: 0.5, f2: 70 });
+      noise(0, 0.04, 0.2, 400);
+    },
     // 頒獎：閃閃
     award() {
       [1319, 1568, 2093].forEach((f, i) => tone(f, i * 0.09, 0.3, { type: "sine", vol: 0.15 }));

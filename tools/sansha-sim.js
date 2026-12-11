@@ -30,10 +30,10 @@ function playOne(seed) {
   return { winner: e.winner, turns: e.turnCount, asks };
 }
 
-// 牌的總數不能變（157 張都要在某個區域）
+// 牌的總數不能變（158 張都要在某個區域，含木牛流馬下面的牌、鄧艾的田）
 function checkCards(e) {
   let n = e.deck.length + e.discardPile.length + e.process.length;
-  for (const h of Object.values(e.heroes)) n += e.cardsOf(h, { judge: true }).length + h.onCard.length;
+  for (const h of Object.values(e.heroes)) n += e.cardsOf(h, { judge: true }).length + h.onCard.length + h.muniu.length + h.tian.length;
   if (n !== Object.keys(e.cards).length) throw new Error(`牌數不對：${n}／${Object.keys(e.cards).length}`);
 }
 

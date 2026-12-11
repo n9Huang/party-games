@@ -116,6 +116,7 @@
     const g = gRef;
     if (!g || !g.waiting || g.waiting.kind !== "toss") return;
     ctxRef.cmd("game", { type: "answer", data: { askId: g.waiting.askId, card, side } });
+    sfx("sx_toss");
   }
   function bindToss(root) {
     root.querySelectorAll("[data-token]").forEach((tok) => {
@@ -304,6 +305,7 @@
     if (h.flipped) out.push(`<span class="st">蓋牌</span>`);
     h.judge.forEach((c) => out.push(`<span class="st">${esc(cardDef(g, c.key).name)}</span>`));
     if (h.onCard.length) out.push(`<span class="st">武將牌上 ${h.onCard.length}</span>`);
+    if (h.tian && h.tian.length) out.push(`<span class="st">田 ${h.tian.length}</span>`);
     return `<div class="sx-tags">${out.join("")}</div>`;
   }
   function teamHtml(g, side) {
@@ -328,10 +330,18 @@
     const ls = (g.log || []).filter((l) => !["timing", "pass"].includes(l.type) || l.type === "pass").slice(-4).reverse();
     return `<div class="sx-log"><h3><span>最近動作</span><span>牌堆 ${g.deckCount}</span></h3>${ls.map((l) => `<p>${esc(l.text)}</p>`).join("")}</div>`;
   }
+  let sndTurn = null;
+  let sndWin = false;
   function updateBattle(g, ctx) {
     const left = document.getElementById("sxLeft");
     if (!left) return;
     left.innerHTML = teamHtml(g, "blue") + logHtml(g) + teamHtml(g, "red");
+    // 輪到誰一聲戰鼓、分出勝負吹號角（剛進畫面不響）
+    const turnKey = g.turn ? `${g.round}:${g.turn.hero}` : "";
+    if (sndTurn !== null && turnKey && turnKey !== sndTurn && g.phase === "battle") sfx("sx_turn");
+    if (sndTurn !== null && g.phase === "final" && !sndWin) sfx("sx_win");
+    sndWin = g.phase === "final";
+    sndTurn = turnKey;
     const turn = document.getElementById("sxTurn");
     const th = g.turn ? heroById(g, g.turn.hero) : null;
     if (turn) {
@@ -418,7 +428,7 @@
     field.prepend(renderer.domElement);
     const scene = new T.Scene();
     scene.background = new T.Color(0xbfdcef);
-    scene.fog = new T.Fog(0xbfdcef, 18, 36);
+    scene.fog = new T.Fog(0xbfdcef, 18, 44);
     const cam = new T.PerspectiveCamera(40, 1, 0.1, 100);
     // 0.155 之後燈光改物理單位：強度約 ×π 才跟示意版（r128）差不多亮
     scene.add(new T.HemisphereLight(0xfff4dd, 0x6a8a4a, 2.2));
@@ -528,6 +538,81 @@
     fence(6, 3.6, 4);
     tent(-5, -4.6, 0xdfe7f2);
     tent(5.5, -4.4, 0xf2dfdc);
+    // ---- S4 裝飾：營帳旗、燈籠、戰鼓、兵器架、遠山、草叢 ----
+    const lantern = (x, z) => {
+      add(scene, box(0.06, 1.5, 0.06, 0x5a3d22), x, 0.75, z);
+      add(scene, box(0.4, 0.06, 0.06, 0x5a3d22), x + 0.17, 1.48, z);
+      const l = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.34, 8), new T.MeshLambertMaterial({ color: 0xd8362b, emissive: 0x7a1408 }));
+      l.position.set(x + 0.32, 1.22, z);
+      scene.add(l);
+      add(scene, box(0.2, 0.04, 0.2, 0x2b1d14), x + 0.32, 1.41, z);
+      add(scene, box(0.2, 0.04, 0.2, 0x2b1d14), x + 0.32, 1.03, z);
+    };
+    const drum = (x, z) => {
+      const d = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.5, 14), M(0x9e2a22));
+      d.rotation.z = Math.PI / 2;
+      d.position.set(x, 0.75, z);
+      d.castShadow = true;
+      scene.add(d);
+      [-0.26, 0.26].forEach((dx) => {
+        const f = new T.Mesh(new T.CylinderGeometry(0.43, 0.43, 0.04, 14), M(0xe8d9b0));
+        f.rotation.z = Math.PI / 2;
+        f.position.set(x + dx, 0.75, z);
+        scene.add(f);
+      });
+      [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]].forEach(([dx, dz]) => add(scene, box(0.07, 0.6, 0.07, 0x5a3d22), x + dx, 0.3, z + dz));
+    };
+    const rack = (x, z, r) => {
+      const grp = new T.Group();
+      add(grp, box(0.08, 1.1, 0.08, 0x6b4a2b), -0.6, 0.55, 0);
+      add(grp, box(0.08, 1.1, 0.08, 0x6b4a2b), 0.6, 0.55, 0);
+      add(grp, box(1.3, 0.08, 0.1, 0x6b4a2b), 0, 0.95, 0);
+      add(grp, box(1.3, 0.08, 0.1, 0x6b4a2b), 0, 0.35, 0);
+      [-0.4, -0.1, 0.2, 0.45].forEach((dx, i) => {
+        add(grp, box(0.04, 1.5, 0.04, 0x5a3d22), dx, 0.75, 0.08);
+        add(grp, box(0.08, 0.22, 0.05, i % 2 ? 0xcfd6dc : 0xb03a2e), dx, 1.55, 0.08);
+      });
+      grp.position.set(x, 0, z);
+      grp.rotation.y = r || 0;
+      scene.add(grp);
+    };
+    const mountain = (x, z, s, c) => {
+      const m = new T.Mesh(new T.ConeGeometry(4 * s, 5 * s, 5), M(c));
+      m.position.set(x, 2.4 * s, z);
+      scene.add(m);
+      const cap = new T.Mesh(new T.ConeGeometry(1.25 * s, 1.55 * s, 5), M(0xf2f2ee));
+      cap.position.set(x, 4.2 * s, z);
+      scene.add(cap);
+    };
+    const grass = (x, z) => {
+      for (let i = 0; i < 3; i++) {
+        const b = new T.Mesh(new T.ConeGeometry(0.07, 0.36, 4), M(i % 2 ? 0x5f9a45 : 0x76ad52));
+        b.position.set(x + (i - 1) * 0.1, 0.18, z + ((i * 7) % 3) * 0.05);
+        b.rotation.z = (i - 1) * 0.25;
+        scene.add(b);
+      }
+    };
+    const tentFlag = (x, z, c) => {
+      add(scene, box(0.05, 1.1, 0.05, 0x5a3d22), x, 1.55, z);
+      add(scene, box(0.45, 0.3, 0.03, c), x + 0.24, 1.95, z);
+    };
+    tentFlag(-5, -4.6, 0x3d6fb6);
+    tentFlag(5.5, -4.4, 0xb4433a);
+    tent(-3.4, -5.6, 0xdfe7f2);
+    tent(7.2, -6.2, 0xf2dfdc);
+    lantern(-3.2, -2.3);
+    lantern(2.6, -2.3);
+    lantern(-7.6, -3.3);
+    lantern(7.9, -3.3);
+    drum(-8.2, -1.2);
+    drum(8.4, -1.4);
+    rack(-2.2, -4, 0.1);
+    rack(3.2, -4.1, -0.1);
+    mountain(-12, -20, 1.6, 0x6d8f79);
+    mountain(-3, -23, 2.1, 0x5f816e);
+    mountain(7, -21, 1.8, 0x6d8f79);
+    mountain(15, -18, 1.4, 0x7b9b86);
+    [[-6, 2.6], [-1, 2.9], [3.5, 2.8], [7.4, 2.6], [-8.5, -2], [0.5, -2.3], [-4, 5], [5, 5.5], [-0.5, -5.5], [9, -2.8]].forEach(([x, z]) => grass(x, z));
     rock(-1.5, -3.4, 0.35);
     rock(1.2, 4.6, 0.3);
     rock(7.5, 1.8, 0.45);
@@ -623,6 +708,139 @@
     const m = w ? cardDef(g, w.key).motion : null;
     return { sword: "blade", spear: "spear", bow: "bow", fan: "fan" }[m] || "fist";
   }
+  const hexOf = (v, d) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : d);
+  const shade = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
+  // ---- 臉：canvas 畫眼、眉、嘴（各 2 種樣式）＋表情 normal／hurt／angry／dead ----
+  const FACE_CACHE = {};
+  function faceTex(key, look, female, mood) {
+    const id = key + ":" + mood;
+    if (FACE_CACHE[id]) return FACE_CACHE[id];
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 128;
+    const c = cv.getContext("2d");
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    const ink = "#1b1512";
+    const EY = 62;
+    const eyeX = [40, 88];
+    const eyes = look.eyes || 0;
+    const brows = look.brows || 0;
+    if (look.blush && mood !== "dead") {
+      c.fillStyle = "rgba(240,120,120,.45)";
+      eyeX.forEach((x) => {
+        c.beginPath();
+        c.ellipse(x + (x < 64 ? -6 : 6), EY + 20, 11, 6, 0, 0, Math.PI * 2);
+        c.fill();
+      });
+    }
+    if (look.scar) {
+      c.strokeStyle = "rgba(150,60,50,.8)";
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(94, 40);
+      c.lineTo(104, 74);
+      c.stroke();
+    }
+    // 眼睛
+    c.fillStyle = ink;
+    c.strokeStyle = ink;
+    eyeX.forEach((x, i) => {
+      const s = i ? -1 : 1;
+      if (mood === "dead") {
+        c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(x - 8, EY - 8);
+        c.lineTo(x + 8, EY + 8);
+        c.moveTo(x + 8, EY - 8);
+        c.lineTo(x - 8, EY + 8);
+        c.stroke();
+      } else if (mood === "hurt") {
+        c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(x - 8 * s, EY - 7);
+        c.lineTo(x + 6 * s, EY);
+        c.lineTo(x - 8 * s, EY + 7);
+        c.stroke();
+      } else if (eyes === 0) {
+        c.beginPath();
+        c.ellipse(x, EY, 8, female ? 11 : 10, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = "#fff";
+        c.beginPath();
+        c.arc(x + 3, EY - 4, 3, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = ink;
+      } else {
+        c.beginPath();
+        c.moveTo(x - 11, EY - 1 + (mood === "angry" ? 2 : 0));
+        c.lineTo(x + 11, EY - 4);
+        c.lineTo(x + 9, EY + 5);
+        c.lineTo(x - 9, EY + 5);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "#fff";
+        c.fillRect(x + 2, EY - 2, 4, 3);
+        c.fillStyle = ink;
+      }
+      if (female && mood !== "dead") {
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(x + 9 * s, EY - 8);
+        c.lineTo(x + 14 * s, EY - 12);
+        c.stroke();
+      }
+    });
+    // 眉毛
+    c.lineWidth = brows ? 7 : 4;
+    eyeX.forEach((x, i) => {
+      const s = i ? -1 : 1;
+      const inner = mood === "angry" ? 8 : mood === "hurt" ? -6 : brows ? 3 : 0;
+      c.beginPath();
+      if (brows) {
+        c.moveTo(x - 12 * s, EY - 22);
+        c.lineTo(x + 11 * s, EY - 22 + inner);
+      } else {
+        c.moveTo(x - 11 * s, EY - 20);
+        c.quadraticCurveTo(x, EY - 27 + inner * 0.5, x + 10 * s, EY - 21 + inner);
+      }
+      c.stroke();
+    });
+    // 嘴巴
+    const MY = 96;
+    c.lineWidth = 4;
+    c.beginPath();
+    if (mood === "hurt" || mood === "dead") {
+      c.fillStyle = "#7a2a24";
+      c.ellipse(64, MY, 8, 6, 0, 0, Math.PI * 2);
+      c.fill();
+    } else if (mood === "angry") {
+      c.fillStyle = "#fff";
+      c.rect(52, MY - 5, 24, 10);
+      c.fill();
+      c.stroke();
+    } else if (female) {
+      c.fillStyle = "#c2453c";
+      c.ellipse(64, MY - 2, 6, 3.5, 0, 0, Math.PI * 2);
+      c.fill();
+    } else {
+      c.moveTo(56, MY - 3);
+      c.quadraticCurveTo(64, MY + 4, 72, MY - 3);
+      c.stroke();
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    FACE_CACHE[id] = tex;
+    return tex;
+  }
+  function setFace(fig, mood, ms) {
+    const u = fig && fig.userData;
+    if (!u || !u.face) return;
+    const want = u.alive ? mood : "dead";
+    u.face.map = faceTex(u.key, u.look, u.female, want);
+    u.face.needsUpdate = true;
+    clearTimeout(u.faceT);
+    if (ms && u.alive) u.faceT = setTimeout(() => setFace(fig, "normal"), ms);
+  }
   function makeFig(g, h) {
     const T = THREE;
     const { box, add, M } = W3;
@@ -658,17 +876,88 @@
     add(banner, box(0.03, 0.26, 0.36, h.side === "red" ? 0xb4433a : 0x3d6fb6), -0.4, 1.42, 0.18);
     horse.add(banner);
     const female = def.gender === "f";
-    add(rider, box(0.5, 0.35, 0.35, 0x2a2a2a), 0, 0.2, 0);
-    add(rider, box(0.62, 0.55, 0.42, TEAM_BODY[h.side]), 0, 0.62, 0);
-    add(rider, box(0.78, 0.7, 0.7, 0xf1c9a0), 0, 1.28, 0);
-    add(rider, box(0.84, 0.22, 0.76, KD_HAT[def.kingdom] || 0x3a2a14), 0, 1.7, 0);
-    if (female) add(rider, box(0.3, 0.3, 0.3, 0x1a1a1a), -0.35, 1.75, 0);
-    [-0.17, 0.17].forEach((z) => add(rider, box(0.04, 0.12, 0.08, 0x111111), 0.4, 1.3, z));
-    if (!female && def.hp >= 4) add(rider, box(0.12, 0.45, 0.5, 0x1a1a1a), 0.38, 0.95, 0);
+    const look = def.look || {};
+    const kd = KD_HAT[def.kingdom] || 0x3a2a14;
+    const team = TEAM_BODY[h.side];
+    const accent = hexOf(look.accent, 0xe9c46a);
+    const hair = female ? 0x2a1a14 : 0x1d1712;
+    // ---- Q 版身體（大頭、短身）：正面朝 +x ----
+    [-0.12, 0.12].forEach((z) => add(rider, box(0.2, 0.26, 0.18, 0x2b2622), 0, 0.13, z));
+    add(rider, box(0.64, 0.16, 0.58, shade(team, 0.8)), 0, 0.3, 0); // 下襬
+    add(rider, box(0.56, 0.46, 0.5, team), 0, 0.52, 0);
+    add(rider, box(0.04, 0.38, 0.2, accent), 0.29, 0.53, 0); // 衣襟
+    add(rider, box(0.6, 0.07, 0.54, 0xe0b44c), 0, 0.42, 0); // 腰帶
+    if (!female) add(rider, box(0.05, 0.62, 0.56, shade(accent, 0.75)), -0.3, 0.5, 0); // 披風
+    add(rider, box(0.84, 0.78, 0.8, hexOf(look.skin, 0xf3cfa6)), 0, 1.12, 0); // 頭
+    // 臉：程式畫的貼圖，表情可換
+    const faceMat = new T.MeshLambertMaterial({ map: faceTex(def.key, look, female, "normal"), transparent: true, alphaTest: 0.4 });
+    const face = new T.Mesh(new T.PlaneGeometry(0.8, 0.74), faceMat);
+    face.rotation.y = Math.PI / 2;
+    face.position.set(0.422, 1.12, 0);
+    rider.add(face);
+    // 頭髮
+    add(rider, box(0.88, 0.14, 0.84, hair), -0.02, 1.53, 0);
+    add(rider, box(0.24, female ? 1.0 : 0.72, 0.84, hair), -0.33, female ? 1.0 : 1.16, 0);
+    [-0.42, 0.42].forEach((z) => add(rider, box(0.5, female ? 0.62 : 0.42, 0.04, hair), -0.12, female ? 1.16 : 1.26, z));
+    // 帽子／髮型
+    const hat = look.hat || (female ? "bun" : "crown");
+    const hc = hexOf(look.hatColor, kd);
+    if (hat === "crown") {
+      add(rider, box(0.46, 0.12, 0.46, kd), -0.04, 1.66, 0);
+      add(rider, box(0.3, 0.24, 0.3, kd), -0.04, 1.82, 0);
+      add(rider, box(0.06, 0.06, 0.66, 0xe0b44c), -0.04, 1.84, 0);
+    } else if (hat === "helmet") {
+      add(rider, box(0.92, 0.32, 0.88, 0x9aa4ae), 0, 1.62, 0);
+      add(rider, box(0.98, 0.08, 0.94, kd), 0, 1.47, 0);
+      add(rider, box(0.12, 0.34, 0.12, 0xc0392b), -0.05, 1.94, 0);
+      [-0.47, 0.47].forEach((z) => add(rider, box(0.4, 0.34, 0.05, 0x9aa4ae), -0.1, 1.33, z));
+    } else if (hat === "daoguan") {
+      add(rider, box(0.56, 0.34, 0.54, 0xf1e8d2), -0.06, 1.75, 0);
+      add(rider, box(0.06, 0.24, 0.62, 0x3a3a3a), -0.3, 1.88, 0);
+      add(rider, box(0.06, 0.04, 0.58, 0x3a3a3a), 0.23, 1.62, 0);
+    } else if (hat === "turban") {
+      add(rider, box(0.92, 0.16, 0.88, hc), 0, 1.5, 0);
+      add(rider, box(0.72, 0.18, 0.68, hc), -0.04, 1.65, 0);
+      add(rider, box(0.18, 0.18, 0.18, shade(hc, 0.8)), -0.5, 1.5, 0.18);
+      add(rider, box(0.06, 0.32, 0.12, shade(hc, 0.8)), -0.56, 1.3, 0.24);
+    } else if (hat === "bun") {
+      add(rider, box(0.34, 0.3, 0.34, hair), -0.12, 1.74, 0);
+      add(rider, box(0.04, 0.04, 0.62, 0xe0b44c), -0.12, 1.78, 0);
+      add(rider, box(0.1, 0.1, 0.1, accent), -0.12, 1.78, 0.32);
+    } else if (hat === "twinbun") {
+      [-0.3, 0.3].forEach((z) => {
+        add(rider, box(0.28, 0.28, 0.28, hair), -0.08, 1.66, z);
+        add(rider, box(0.06, 0.3, 0.1, accent), -0.1, 1.42, z * 1.25);
+      });
+    } else if (hat === "pony") {
+      add(rider, box(0.22, 0.22, 0.22, hair), -0.4, 1.56, 0);
+      const tail = box(0.18, 0.7, 0.2, hair);
+      tail.position.set(-0.56, 1.2, 0);
+      tail.rotation.z = -0.3;
+      rider.add(tail);
+      add(rider, box(0.1, 0.1, 0.34, accent), -0.44, 1.56, 0);
+    }
+    // 鬍子
+    const bc = hexOf(look.beardColor, 0x17120e);
+    const beard = look.beard || "none";
+    if (beard === "short") add(rider, box(0.06, 0.14, 0.52, bc), 0.43, 0.8, 0);
+    if (beard === "goatee") {
+      add(rider, box(0.06, 0.3, 0.14, bc), 0.43, 0.72, 0);
+      [-0.11, 0.11].forEach((z) => add(rider, box(0.05, 0.04, 0.16, bc), 0.44, 0.93, z));
+    }
+    if (beard === "long") {
+      add(rider, box(0.07, 0.56, 0.3, bc), 0.44, 0.62, 0);
+      [-0.13, 0.13].forEach((z) => add(rider, box(0.05, 0.05, 0.2, bc), 0.45, 0.93, z));
+    }
+    if (beard === "bushy") {
+      add(rider, box(0.1, 0.32, 0.76, bc), 0.42, 0.8, 0);
+      [-0.38, 0.38].forEach((z) => add(rider, box(0.4, 0.42, 0.06, bc), 0.2, 0.98, z));
+    }
     const wp = new T.Group();
     wp.position.set(0.1, 0.62, h.side === "blue" ? 0.34 : -0.34);
     rider.add(wp);
-    add(wp, box(0.16, 0.4, 0.16, TEAM_BODY[h.side]), 0, 0, 0);
+    add(wp, box(0.18, 0.36, 0.18, team), 0, 0, 0);
+    add(rider, box(0.18, 0.34, 0.18, team), 0.02, 0.6, h.side === "blue" ? -0.34 : 0.34); // 另一隻手
     const held = new T.Group();
     wp.add(held);
     const shield = new T.Group();
@@ -682,7 +971,7 @@
     ring.visible = false;
     root.add(ring);
     root.rotation.y = h.side === "blue" ? 0 : Math.PI;
-    root.userData = { id: h.id, side: h.side, act, rider, horse, barding, banner, shield, wp, held, ring, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true };
+    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, mood: "normal", side: h.side, act, rider, horse, barding, banner, shield, wp, held, ring, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true };
     W3.scene.add(root);
     W3.figs[h.id] = root;
     root.userData.tag = label("nmtag " + h.side, def.name, root, 2.25, Infinity);
@@ -748,6 +1037,8 @@
       const z = mates.length > 1 && h.alive ? (mates.indexOf(h) === 0 ? -0.5 : 0.5) : 0;
       const off = !!h.equip.offHorse;
       const defH = !!h.equip.defHorse;
+      if ((off || defH) && u.hadHorse === false && !instant) horseSfx(); // 剛裝上馬
+      u.hadHorse = off || defH;
       u.horse.visible = off || defH;
       u.barding.visible = defH;
       u.banner.visible = off;
@@ -757,6 +1048,7 @@
       buildWeapon(fig, weaponType(g, h));
       if (!h.alive && u.alive) {
         u.alive = false;
+        setFace(fig, "dead");
         if (u.tag) u.tag.el.style.opacity = ".35";
         // 往後倒在自己的格子上（root 已經依隊伍轉向，所以兩隊都是 +z 軸）
         tween(instant ? 0.01 : 0.8, (t) => {
@@ -772,6 +1064,7 @@
         fig.position.set(tx, 0.16, z);
         u.placed = true;
       } else if (Math.abs(fx - tx) > 0.01 || Math.abs(fz - z) > 0.01) {
+        if (Math.abs(fx - tx) > 0.01 && u.horse.visible) horseSfx();
         tween(0.6, (t) => {
           const e = ease(t);
           fig.position.set(lerp(fx, tx, e), 0.16 + Math.sin(t * Math.PI) * 0.25 * (fx !== tx), lerp(fz, z, e));
@@ -812,6 +1105,16 @@
     });
   }
 
+  function sfx(n) {
+    if (window.PG && PG.sfx) PG.sfx.play(n); // 音效只在 iPad 播（🎵 可關）
+  }
+  let horseAt = 0;
+  function horseSfx() {
+    // 一回合好幾個人同時移動時只響一次
+    if (Date.now() - horseAt < 1500) return;
+    horseAt = Date.now();
+    sfx("sx_horse");
+  }
   const flash = (fig, on) => fig.userData.mats.forEach((m) => m.emissive && m.emissive.setHex(on ? 0x991111 : 0));
   async function playLog(g, l) {
     if (!W3) return;
@@ -823,12 +1126,17 @@
       if (sha && target && F[target]) return attack(g, l.hero, target);
       const name = cardDef(g, l.key).name;
       if (name) label("pop info", name, fig, 2.5, 1.2);
+      const ty = cardDef(g, l.key).type;
+      if (ty === "trick" || ty === "delay") sfx("sx_spell");
       await tween(0.3, (t) => (fig.userData.wp.rotation.z = -0.8 * Math.sin(t * Math.PI)));
       return wait(0.15);
     }
     if (!fig) return;
+    if (l.type === "draw") return void sfx("sx_draw");
     if (l.type === "damage") {
       flash(fig, true);
+      sfx("sx_hurt");
+      setFace(fig, "hurt", 900);
       setTimeout(() => flash(fig, false), 220);
       label("pop dmg", `-${l.n || 1}${l.element === "fire" ? "🔥" : l.element === "thunder" ? "⚡" : ""}`, fig, 2.2, 1.2);
       const u = fig.userData;
@@ -839,6 +1147,8 @@
     }
     if (l.type === "dodged" || (l.type === "respond" && l.need === "shan")) {
       label("pop blk", "閃", fig, 2.2, 1.1);
+      sfx("sx_block");
+      setFace(fig, "angry", 700);
       const u = fig.userData;
       const sv = u.shield.visible;
       u.shield.visible = true;
@@ -850,6 +1160,12 @@
       return;
     }
     if (l.type === "respond" && l.need === "sha") return void label("pop info", "殺", fig, 2.3, 1);
+    if (l.type === "recover") sfx("sx_heal");
+    if (l.type === "equip") sfx("sx_equip");
+    if (l.type === "skill") sfx("sx_spell");
+    if (l.type === "judge") sfx("sx_judge");
+    if (l.type === "dying") sfx("sx_dying");
+    if (l.type === "death") sfx("sx_death");
     if (l.type === "recover") return void label("pop heal", `+${l.n || 1}♥`, fig, 2.2, 1.3);
     if (l.type === "equip") return void label("pop info", "裝備 " + ((l.text.match(/【(.+?)】/) || [])[1] || ""), fig, 2.5, 1.3);
     if (l.type === "skill") return void label("pop info", "【" + ((l.text.match(/^(.+?)：/) || [])[1] || "技能") + "】", fig, 2.6, 1.3);
@@ -871,6 +1187,8 @@
     const s = a.side === "blue" ? 1 : -1;
     const dist = Math.abs((ah ? ah.cell : 0) - (th ? th.cell : 0)) || 1;
     const wp = a.wp;
+    setFace(af, "angry", 1400);
+    sfx(type === "bow" ? "sx_arrow" : type === "fan" ? "sx_magic" : "sx_slash");
     if (type === "bow" || type === "fan") {
       if (type === "bow") await tween(0.4, (t) => {
         a.rider.rotation.z = 0.12 * t;
@@ -951,7 +1269,11 @@
     }
     const rv = root.querySelector(".sx-reveal");
     if (rv) setTimeout(() => rv.remove(), 3600);
-    if (g.phase !== "battle" && g.phase !== "final") disposeScene();
+    if (g.phase !== "battle" && g.phase !== "final") {
+      disposeScene();
+      sndTurn = null;
+      sndWin = false;
+    }
   }
 
   function update(g, ctx) {
@@ -990,7 +1312,10 @@
       if (!cur || !p || p.by) return;
       const i = dsel.indexOf(p.slot);
       if (i >= 0) dsel.splice(i, 1);
-      else if (dsel.length < cur.n) dsel.push(p.slot);
+      else if (dsel.length < cur.n) {
+        dsel.push(p.slot);
+        sfx("sx_pick");
+      }
       else if (cur.n === 1) dsel = [p.slot];
       bump();
       return;
@@ -998,6 +1323,7 @@
     const btn = e.target.closest("[data-sxs=draft]");
     if (btn && !btn.disabled && g.phase === "draft" && g.waiting) {
       ctxRef.cmd("game", { type: "answer", data: { askId: g.waiting.askId, slots: dsel } });
+      sfx("sx_pick");
       dsel = [];
       return;
     }

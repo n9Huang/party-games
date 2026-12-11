@@ -7,6 +7,8 @@
 // S2（12-11）：正式登記。先後手抽牌、十將輪選照設計稿在 iPad 上點 → screen:cmd game { type: "answer", data }，
 // 由伺服器代替「現在被問的那位玩家」回答（只限 toss、draft 兩種詢問）
 const { Engine } = require("./engine");
+const fs = require("fs");
+const path = require("path");
 const { PLAY_MS } = require("./asks");
 const { GameError } = require("../../errors");
 const HERO_DATA = require("../../../data/sansha/heroes.json");
@@ -15,9 +17,20 @@ const SKILL_TEXT = require("../../../data/sansha/skill-text.json").skills;
 const CARD_TEXT = require("../../../data/sansha/card-text.json").cards;
 
 // 畫面用的靜態資料（武將、技能說明、牌名）：每次同步都帶，畫面不用另外載
+// 頭像：放 public/img/sansha/<武將代號>.jpg（或 .webp／.png）就自動使用，沒有圖就顯示名字字卡
+const IMG_DIR = path.join(__dirname, "../../../public/img/sansha");
+function heroImg(key) {
+  for (const ext of ["webp", "jpg", "png"]) {
+    try {
+      const st = fs.statSync(path.join(IMG_DIR, `${key}.${ext}`));
+      return `/img/sansha/${key}.${ext}?v=${Math.round(st.mtimeMs / 1000)}`; // 換圖後網址跟著變，不會吃到舊快取
+    } catch (e) {}
+  }
+  return null;
+}
 const DEFS = (() => {
   const heroes = {};
-  for (const h of HERO_DATA.heroes) heroes[h.key] = { key: h.key, name: h.name, kingdom: h.kingdom, hp: h.hp, gender: h.gender, skills: h.skills, img: h.img || null };
+  for (const h of HERO_DATA.heroes) heroes[h.key] = { key: h.key, name: h.name, kingdom: h.kingdom, hp: h.hp, gender: h.gender, skills: h.skills, img: heroImg(h.key), look: h.look || {} };
   const cards = {};
   for (const [k, d] of Object.entries(CARD_DATA.defs)) cards[k] = { name: d.name, type: d.type, range: d.range || null, motion: d.motion || null, desc: CARD_TEXT[k] || "" };
   return { heroes, skills: SKILL_TEXT, cards };
@@ -192,6 +205,8 @@ class SanshaGame {
       equip: eq,
       judge: h.judge.map((c) => this.cardInfo(c)),
       onCard: h.onCard.map((c) => this.cardInfo(c)),
+      tian: h.tian.map((c) => this.cardInfo(c)), // 鄧艾的田（公開）
+      muniuCount: h.muniu.length, // 木牛流馬下面幾張（牌面只有自己手機看得到）
       chained: h.chained,
       flipped: h.flipped,
       cell: h.alive ? e.pos(h) : null,
@@ -261,7 +276,7 @@ class SanshaGame {
       ...base,
       me: e.P[pid].side,
       drafted: e.setup.drafted[pid] || [],
-      hands: mine.map((h) => ({ hero: h.id, cards: h.hand.map((c) => this.cardInfo(c)) })),
+      hands: mine.map((h) => ({ hero: h.id, cards: [...h.hand.map((c) => this.cardInfo(c)), ...h.muniu.map((c) => Object.assign(this.cardInfo(c), { muniu: true }))] })),
       ask,
       cards: seen,
     };
