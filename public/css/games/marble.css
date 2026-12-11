@@ -1,0 +1,82 @@
+/* 冰上滾球：大螢幕＋手機共用。顏色用 token；冰面、彈珠、道具在 canvas 上畫（顏色照原型）。 */
+
+.mb-h { font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* ---------- 大螢幕 ---------- */
+.mb-stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 26vw, 360px); gap: 14px; padding: 12px;
+  height: 100%; min-height: calc(100vh - 80px); min-height: calc(100dvh - 80px); }
+.mb-rink { position: relative; min-height: 0; min-width: 0; }
+.mb-rink canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mb-banner { position: absolute; left: 0; right: 0; top: 2%; margin: 0 auto; width: max-content; max-width: 90%; font-size: clamp(1.2rem, 3.6vh, 2.2rem);
+  white-space: nowrap; pointer-events: none; background: var(--accent); color: var(--accent-ink); }
+.mb-center { position: absolute; inset: 0; display: grid; place-items: center; padding: 2vh 2vw; pointer-events: none; }
+.mb-center > * { pointer-events: auto; }
+.mb-rail { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.mb-info { padding: 10px 16px; display: flex; gap: 12px; align-items: baseline; justify-content: space-between; font-size: clamp(1rem, 2.4vh, 1.4rem); }
+.mb-board { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; display: grid; align-content: start; gap: 2px; font-size: clamp(.8rem, 1.9vh, 1.05rem); }
+.mb-bh, .mb-br { display: grid; grid-template-columns: 2ch minmax(0, 1fr) 3.5ch 3.5ch; gap: 6px; align-items: center; text-align: right; }
+.mb-bh { color: var(--muted); font-size: .8em; font-weight: 700; }
+.mb-br { padding: 3px 0; border-top: 1px solid var(--edge); font-weight: 700; }
+.mb-br .rk { color: var(--muted); text-align: left; }
+.mb-br .nm { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-br b { font-size: 1.1em; }
+.mb-dot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.mb-log { padding: 8px 12px; font-size: clamp(.8rem, 1.8vh, 1rem); font-weight: 700; display: grid; gap: 2px; min-height: 5.5em; text-align: left; }
+.mb-readycard { width: min(860px, 94%); max-height: 100%; overflow: auto; display: grid; gap: 12px; }
+.mb-howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; text-align: left; font-weight: 700; }
+.mb-howto > div { background: var(--surface-2); border-radius: var(--r-md); padding: 10px 14px; }
+.mb-items { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-weight: 700; }
+.mb-items span { display: inline-flex; align-items: center; gap: 6px; }
+.mb-items i { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; color: #fff; font-style: normal; font-weight: 900; font-size: .85em; }
+.mb-plist { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+@media (max-width: 900px) {
+  .mb-stage { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .mb-rink { aspect-ratio: 1; }
+}
+
+/* 最終排名 */
+.mb-final { gap: 2vh; }
+.mb-flist { display: grid; gap: 6px; width: min(720px, 94%); max-height: 62vh; overflow: auto; padding: 4px; }
+.mb-frow { display: grid; grid-template-columns: 3ch 2em minmax(0, 1fr) auto 4ch; gap: 10px; align-items: center; padding: 8px 16px; font-size: clamp(1rem, 2.4vh, 1.3rem); }
+.mb-frow .rk { color: var(--muted); font-size: 1.2em; }
+.mb-frow .avatar { font-size: 1.5em; }
+.mb-frow .nm { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-frow .tot { font-size: 1.5em; text-align: right; }
+.mb-frow.top { box-shadow: var(--pop-2), inset 6px 0 0 var(--accent); }
+.mb-frow.top1 { font-size: clamp(1.2rem, 3vh, 1.6rem); box-shadow: var(--pop-3), inset 8px 0 0 var(--accent), 0 0 0 3px var(--accent); }
+
+/* ---------- 手機 ---------- */
+.mb-ph { gap: 12px; }
+.mb-tbadge { font-weight: 900; padding: .25em .8em; border-radius: var(--r-pill); background: var(--surface-2); white-space: nowrap; }
+.mb-tip { align-self: center; text-align: center; white-space: normal; background: var(--tertiary); color: var(--on-color); }
+.mb-tipline { font-weight: 700; }
+.mb-turn { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; font-size: 1.1rem; }
+.mb-due { color: var(--primary); font-weight: 900; }
+.mb-pad { position: relative; height: 30vh; min-height: 150px; border-radius: var(--r-lg); background: var(--surface-2); border: 2px dashed var(--edge);
+  touch-action: none; overflow: hidden; display: grid; place-items: end center; padding-bottom: 10px; }
+.mb-center-dot { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font-size: 1.6rem; opacity: .6; }
+.mb-padline { position: absolute; left: 50%; bottom: 14px; width: 6px; height: 78%; margin-left: -3px; border-radius: 3px; transform-origin: 50% 100%;
+  background: repeating-linear-gradient(to top, var(--accent) 0 12px, transparent 12px 22px); }
+.mb-padval { position: absolute; top: 10px; right: 16px; font-size: 1.3rem; color: var(--accent); font-weight: 900; }
+.mb-padtip { position: relative; font-weight: 700; font-size: .85rem; }
+.mb-aimrow { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.mb-flick { border: 0; width: 100%; min-height: 96px; border-radius: var(--r-pill); font: 900 1.4rem var(--font); background: var(--primary); color: var(--primary-ink);
+  box-shadow: var(--pop-3); touch-action: none; -webkit-user-select: none; user-select: none; transition: transform .08s, box-shadow .08s; }
+.mb-flick.hold { transform: translateY(8px); box-shadow: 0 2px 0 0 var(--ink); background: var(--accent); color: var(--accent-ink); }
+.mb-swipe { min-height: 26vh; border-radius: var(--r-lg); background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; align-content: center; gap: 6px;
+  font-weight: 900; font-size: 1.1rem; touch-action: none; -webkit-user-select: none; user-select: none; box-shadow: var(--pop-3); }
+.mb-swipe.on { background: var(--accent); color: var(--accent-ink); }
+.mb-swipearrow { font-size: 4rem; line-height: 1; }
+.mb-steer { display: grid; gap: 10px; padding: 16px; }
+.mb-meter { position: relative; height: 22px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
+.mb-meter i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: var(--tertiary); }
+.mb-meter .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--text); opacity: .4; }
+.mb-wheel { text-align: center; font-size: 7rem; line-height: 1.1; transition: transform .05s linear; }
+.mb-lr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mb-lrbtn { border: 0; min-height: 30vh; border-radius: var(--r-lg); font: 900 3rem var(--font); background: var(--surface-2); color: var(--text); box-shadow: var(--pop-2);
+  touch-action: none; -webkit-user-select: none; user-select: none; }
+.mb-lrbtn.on { background: var(--tertiary); color: var(--on-color); transform: translateY(4px); }
+.mb-dbg { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: .8rem; color: var(--muted); }
+.mb-howtoph { display: grid; gap: 6px; padding: 12px 16px; text-align: left; font-weight: 700; }
+.mb-howtoph .mb-h { justify-content: flex-start; }
+.mb-help { min-width: 2.4em; font-weight: 900; }

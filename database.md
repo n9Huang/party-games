@@ -155,6 +155,20 @@
 - **手機另有**：`myTeam`、`teammates`、`role`（`thrower`／`sweeper`／`off`）、`canPredict`、`myPick`、`myLastPred`、`predStats`、`calibrated`、`soloSweep`（擦冰員只有自己一個 → 不冷卻）。
 - 測試：`test/curling.test.js`。
 
+## 三之七、冰上滾球 MarbleGame（`server/games/marble.js`，即時遊戲：物理在大螢幕跑）
+- 規格：`冰上滾球/冰上滾球-規則與數值.md`。物理、道具、金幣在 `public/js/games/marble-screen.js` 上半部的 `MarblePhysics`（純函式，測試直接 require）。
+- **meta**：`sensor: true`（要手機動作感應；大廳在非 https 網址時提示；12-11 定案只用 Render 網址玩，區網不支援）、`theme: "dark"`、`maxPlayers 20`（建議人數，20 人全部同場）。沒有設定選項（固定 3 局）。
+- **phase**：`ready`（說明＋手機校正，主持按開始）→ `aim`（瞄準，倒數 15 秒 `AIM_MS`；全部在線的人都發射了就提早出發；倒數完沒發射的人用最後的瞄準角度、20% 力道自動發射）→ `roll`（滑行；120 秒大螢幕沒回報＝這局重來）→ `result`（4.5 秒自動下一局）→ … 3 局 → `final`。
+- **位置**：每局開始時把在線的人隨機排成 `seats`（邊框上的順序，大螢幕照這個排）；局中加入的人下一局才上場（手機顯示「在場邊看」，可以按表情）。
+- **計分**：大螢幕回報每顆彈珠的中心位置（場地半徑＝1）和撿到的金幣數，伺服器算：分數圈（6／15／28／45／65% → 50／35／25／15／5）＋金幣每枚 10，每局最高 50（`roundPts`）；金幣數夾在場上放的數量內（每 4 人 1 枚，最少 1）。每局結算時 `room.addScore`。三局總分同分比「三局距離加總」小的贏。
+- **主持動作**（`screen:cmd game`）：`next`（ready → 開始；aim → 立刻發射；result → 下一局／結果）、`pause`、`resume`、`finish`、`result {round, balls:[{pid, x, y, coins}]}`（大螢幕回報）、`redo {round}`（大螢幕滑行中重整 → 這局作廢、同樣位置重新瞄準）。
+- **玩家動作**：`calibrated`、`lock {round, a(弧度 ±π/4，往右為正), power(0–1)}`（只有這局上場、還沒發射的人，aim 時）。
+- **即時通道** `player:stream`：`{kind:"aim", a}`（aim、還沒發射；伺服器記下最後角度給自動發射用）、`{kind:"steer", s(−1…1，以球的行進方向為準，往右為正)}`（roll）。轉給大螢幕時加上 `round`、`pid`。
+- **共用畫面欄位**：`phase`、`paused`、`timerDue`、`pausedRemaining`、`round`、`rounds`、`final {ranking:[{id,name,avatar,total,rounds,dist}]}`。
+- **大螢幕另有**：`seats [{id,name,avatar,locked}]`、`coins`、`shots [{pid,a,power,auto}]`（只有 roll）、`result {round, balls:[{pid,x,y,coins,pts,dist}]}`（只有 result）、`board [{id,total,last}]`、`players [{id,name,avatar,ready}]`（只有 ready）、`reactOK`。
+- **手機另有**：`seated`、`locked`、`autoFired`、`myRound {pts,coins}`、`myTotal`、`myRank`、`calibrated`。
+- 測試：`test/marble.test.js`（伺服器流程＋物理、道具）。
+
 ## 四、Socket 事件
 
 ### 大螢幕 → 伺服器
@@ -182,11 +196,11 @@
 |---|---|---|
 | `player:join` | `{ code, playerId, name, avatar, lang }` | `{ ok, code }` 或錯誤回覆 |
 | `player:resume` | `{ code, playerId, lang }` | `{ ok, code }` |
-| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }`；賓果見「三之二」；按鈴搶答 `type:"buzz"`, `data:{ round }`；我畫你猜見「三之四」 |
+| `player:action` | `{ type, data }` | （不回覆）搶答：`type:"answer"`, `data:{ q, choice }`；賓果見「三之二」；按鈴搶答 `type:"buzz"`, `data:{ round }`；我畫你猜見「三之四」；冰上滾球見「三之七」 |
 | `player:leave` | （無） | `{ ok }` |
 | `presence` | `{ visible }` | （不回覆） |
 | `player:react` | `{ kind:"emoji", emoji }` 或 `{ kind:"poke" }` | （不回覆、不存）互動按鈕。伺服器把關：表情只收 👏😂🔥❤️🎉😱、每人 0.6 秒 1 個；戳一下每人 2 秒 1 次、只在大廳 STAGE 1；只在「沒有遊戲」或遊戲 `final` 時收（遊戲有 `allowReact(playerId)` 就照它，例如賓果觀眾）；大螢幕沒連著就丟掉 |
-| `player:stream` | 冰壺：`{ kind:"aim", a, spin }`（投手、瞄準中，手機每秒最多 15 次）或 `{ kind:"sweep", p(0–1), d(-1…1), cool }`（擦冰員、滑行中，每 50ms） | （不回覆、volatile）即時通道。伺服器用遊戲的 `streamFilter(playerId, data)` 把關（不是該角色或階段就丟掉、數值夾在範圍內），每支手機每秒最多 30 則，轉給大螢幕 `stream` |
+| `player:stream` | 冰壺：`{ kind:"aim", a, spin }`（投手、瞄準中，手機每秒最多 15 次）或 `{ kind:"sweep", p(0–1), d(-1…1), cool }`（擦冰員、滑行中，每 50ms）；冰上滾球：`{ kind:"aim", a }`（瞄準中，每秒最多 15 次）或 `{ kind:"steer", s(-1…1) }`（滑行中，每 50ms） | （不回覆、volatile）即時通道。伺服器用遊戲的 `streamFilter(playerId, data)` 把關（不是該角色或階段就丟掉、數值夾在範圍內），每支手機每秒最多 30 則，轉給大螢幕 `stream` |
 | `room:check` | `{ code }` | `{ ok, exists }`：手動輸入房號時先檢查房間在不在（任何連線都能問） |
 
 ### 共用
@@ -225,6 +239,9 @@
 | `pg:screen:game` | 大螢幕 | 上次選的遊戲 |
 | `pg:curl:cal` | 手機 | 冰壺試揮校正值（揮動峰值 × 0.9，最低 18；沒有就用 35） |
 | `pg:curl:inv` | 手機 | 冰壺傾斜方向是否反過來（往右斜校正時量到負值） |
+| `pg:mb:cal` | 手機 | 冰上滾球試甩校正值（甩動峰值 × 0.9，8～40；沒有就用 14） |
+| `pg:mb:inv` | 手機 | 冰上滾球轉向方向是否反過來（橫拿往右轉校正時量到負值） |
+| `pg:mb:mode` | 手機 | 冰上滾球操作方式：`"sensor"`＝甩手機＋方向盤（預設）、`"touch"`＝往上滑發射＋◀ ▶ 按鈕轉向 |
 | `pg:debug` | 全部 | `"1"` = 除錯面板開啟 |
 | `pg:sfx` | 大螢幕 | `"0"` = 音效關（右上 🎵／🔕；`public/js/sfx.js` 的 `PG.sfx`），沒有或 `"1"` = 開 |
 | `pg:lang` | 全部 | 介面語言（`"zh-TW"`／`"en"`）；沒有就照瀏覽器語言（中文 → 繁中，其他 → 英文）。同一個網址的大螢幕和手機共用（同一台裝置開兩種才會互相影響） |
