@@ -1,7 +1,7 @@
 {
   "name": "party-games",
   "version": "0.1.0",
-  "appVersion": "ZQ.11-2",
+  "appVersion": "ZQ.11-3",
   "private": true,
   "description": "多人派對遊戲平台：大螢幕 + 手機，支援區網與網際網路",
   "main": "server/index.js",
