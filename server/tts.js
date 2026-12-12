@@ -29,6 +29,13 @@ const VOICES = {
   ],
 };
 const primaryDownUntil = { zh: 0, en: 0 };
+// 特別語氣（12-11 山中小屋）：中文換成指定聲線，失敗再退回一般備用聲音；英文照一般聲音
+//   fear ＝鬼魂開場（曉睿 害怕）、story ＝事件／預兆牌（曉睿 預設風格）
+const MOOD_VOICES = {
+  fear: { zh: { lang: "zh-CN", name: "zh-CN-XiaoruiNeural", rate: null, styles: true, style: "fearful" } },
+  story: { zh: { lang: "zh-CN", name: "zh-CN-XiaoruiNeural", rate: null, styles: false } },
+};
+const MOODS = ["calm", "excited", "fear", "story"];
 
 const enabled = () => !!(KEY && REGION);
 
@@ -45,7 +52,8 @@ const xmlEsc = (s) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", 
 function ssml(text, v, mood) {
   let inner = xmlEsc(text);
   if (v.rate) inner = `<prosody rate="${v.rate}">${inner}</prosody>`;
-  if (mood === "excited" && v.styles) inner = `<mstts:express-as style="excited">${inner}</mstts:express-as>`;
+  if (v.style) inner = `<mstts:express-as style="${v.style}">${inner}</mstts:express-as>`;
+  else if (mood === "excited" && v.styles) inner = `<mstts:express-as style="excited">${inner}</mstts:express-as>`;
   return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="${v.lang}"><voice name="${v.name}">${inner}</voice></speak>`;
 }
 
@@ -136,9 +144,10 @@ function createTtsRouter() {
     const text = String((req.body && req.body.text) || "").replace(/\s+/g, " ").trim();
     if (!text || text.length > MAX_CHARS) return res.status(400).json({ error: "bad-text" });
     const lk = langKey(req.body.lang);
-    const mood = req.body.mood === "excited" ? "excited" : "calm";
+    const mood = MOODS.includes(req.body.mood) ? req.body.mood : "calm";
+    const special = MOOD_VOICES[mood] && MOOD_VOICES[mood][lk];
     const [primary, backup] = VOICES[lk];
-    const order = Date.now() < primaryDownUntil[lk] ? [backup] : [primary, backup];
+    const order = special ? [special, backup] : Date.now() < primaryDownUntil[lk] ? [backup] : [primary, backup];
     const send = (b, v, tag) => res.type("audio/mpeg").set("X-TTS-Cache", tag).set("X-TTS-Voice", v.name).send(b);
 
     const hit = cacheGet(keyOf(order[0], mood, text));

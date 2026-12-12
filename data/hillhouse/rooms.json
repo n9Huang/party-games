@@ -1,0 +1,35 @@
+{
+  "_說明": "房間板塊。全部是自寫的占位內容，之後照手上的版本改。欄位說明見 山中小屋/資料填寫說明.md",
+  "rooms": [
+    { "id": "entry", "name": "玄關大廳", "start": "ground", "floors": ["ground"], "doors": [1, 1, 0, 1], "symbol": null, "desc": "厚重的大門在身後關上，再也推不開。" },
+    { "id": "upper-landing", "name": "二樓樓梯口", "start": "upper", "floors": ["upper"], "doors": [1, 1, 1, 1], "symbol": null, "desc": "樓梯扶手冰冷，每一階都會響。" },
+    { "id": "basement-landing", "name": "地下室階梯", "start": "basement", "floors": ["basement"], "doors": [1, 1, 1, 1], "symbol": null, "desc": "潮濕的石階往下延伸，燈泡忽明忽暗。" },
+    { "id": "roof-hatch", "name": "屋頂天窗口", "start": "roof", "floors": ["roof"], "doors": [1, 1, 0, 1], "symbol": null, "desc": "風從破掉的天窗灌進來。" },
+
+    { "id": "dusty-study", "name": "蒙塵書房", "floors": ["ground", "upper"], "doors": [1, 0, 1, 0], "symbol": "event", "desc": "書架上的書全都背對著你。" },
+    { "id": "cold-kitchen", "name": "冷灶廚房", "floors": ["ground", "basement"], "doors": [1, 1, 0, 0], "symbol": "omen", "desc": "爐火早就熄了，鍋裡卻還在冒煙。" },
+    { "id": "mirror-hall", "name": "鏡子走廊", "floors": ["ground", "upper"], "doors": [1, 0, 1, 0], "symbol": null, "desc": "鏡子裡的你慢了半拍。" },
+    { "id": "music-room", "name": "斷弦琴室", "floors": ["ground", "upper"], "doors": [0, 1, 1, 1], "symbol": "event", "desc": "鋼琴自己按下了一個音。" },
+    { "id": "toy-room", "name": "玩具間", "floors": ["upper"], "doors": [1, 0, 0, 1], "symbol": "omen", "desc": "所有玩偶都轉頭看著門口。" },
+    { "id": "specimen-room", "name": "標本室", "floors": ["upper", "basement"], "doors": [1, 1, 1, 0], "symbol": "item", "desc": "玻璃罐裡的東西好像動了一下。" },
+    { "id": "chapel", "name": "小禮拜堂", "floors": ["ground", "upper"], "doors": [0, 0, 1, 0], "symbol": "event", "desc": "蠟燭排成一個你看不懂的圖案。" },
+    { "id": "greenhouse", "name": "溫室殘骸", "floors": ["ground"], "doors": [1, 1, 0, 0], "symbol": "item", "desc": "枯萎的藤蔓還在慢慢收緊。" },
+    { "id": "laundry", "name": "洗衣房", "floors": ["basement", "ground"], "doors": [1, 0, 1, 1], "symbol": null, "desc": "滾筒裡有一件還溫熱的外套。" },
+    { "id": "servant-room", "name": "傭人房", "floors": ["upper", "ground"], "doors": [0, 1, 0, 1], "symbol": "item", "desc": "床鋪整整齊齊，好像有人剛離開。" },
+    { "id": "gallery", "name": "肖像畫廊", "floors": ["upper", "ground"], "doors": [1, 1, 1, 1], "symbol": "omen", "desc": "最後一幅畫框是空的。" },
+    { "id": "master-bedroom", "name": "主臥室", "floors": ["upper"], "doors": [1, 1, 0, 0], "symbol": "omen", "desc": "床單底下有東西在呼吸。" },
+    { "id": "bathroom", "name": "老浴室", "floors": ["upper", "basement"], "doors": [1, 0, 0, 0], "symbol": "event", "desc": "浴缸放滿了黑色的水。" },
+    { "id": "nursery", "name": "育嬰房", "floors": ["upper"], "doors": [0, 0, 1, 1], "symbol": "event", "desc": "搖籃還在輕輕晃。" },
+    { "id": "boiler", "name": "鏽鐵鍋爐間", "floors": ["basement"], "doors": [1, 1, 1, 0], "symbol": "event", "desc": "管線裡傳來敲擊聲，一下、兩下。" },
+    { "id": "wine-cellar", "name": "酒窖", "floors": ["basement"], "doors": [1, 0, 1, 0], "symbol": "item", "desc": "有一瓶酒的標籤寫著你的名字。" },
+    { "id": "coal-room", "name": "儲煤間", "floors": ["basement"], "doors": [0, 1, 0, 1], "symbol": "omen", "desc": "煤堆上有一串小小的腳印。" },
+    { "id": "dry-well", "name": "枯井", "floors": ["basement"], "doors": [1, 0, 0, 1], "symbol": "event", "desc": "井底傳來你自己的回聲，晚了三秒。" },
+    { "id": "sewer", "name": "地下水道", "floors": ["basement"], "doors": [1, 1, 1, 1], "symbol": null, "desc": "水流的方向是往上的。" },
+    { "id": "secret-passage", "name": "隱藏通道", "floors": ["basement", "ground", "upper"], "doors": [1, 0, 1, 0], "symbol": "event", "desc": "牆壁後面還有一道牆。" },
+    { "id": "clock-tower", "name": "鐘樓", "floors": ["roof"], "doors": [0, 1, 1, 0], "symbol": "omen", "desc": "指針停在三點零七分。" },
+    { "id": "chimney", "name": "煙囪平台", "floors": ["roof"], "doors": [0, 0, 1, 1], "symbol": "event", "desc": "煙囪裡有人在唱歌。" },
+    { "id": "weathervane", "name": "風向雞屋脊", "floors": ["roof"], "doors": [0, 1, 0, 1], "symbol": "item", "desc": "風向雞指著屋子裡面。" },
+    { "id": "skylight-attic", "name": "天窗閣樓", "floors": ["roof", "upper"], "doors": [1, 0, 1, 1], "symbol": "event", "desc": "月光照不到的角落特別冷。" },
+    { "id": "pigeon-loft", "name": "鴿舍", "floors": ["roof"], "doors": [1, 1, 0, 0], "symbol": null, "desc": "鴿子全都安靜得可怕。" }
+  ]
+}

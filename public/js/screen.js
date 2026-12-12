@@ -6,6 +6,9 @@
   const params = new URLSearchParams(location.search);
 
   let code = (params.get("room") || "").toUpperCase() || null;
+  // 資訊板模式（12-12 山中小屋雙 iPad）：screen.html?room=XXXX&board=一次性密碼。只顯示遊戲模組的 board 畫面、不能主持
+  const boardKey = params.get("board") || null;
+  if (boardKey) document.body.classList.add("is-board");
   let state = null;
   let info = null;
   let lastKey = null;
@@ -85,7 +88,7 @@
       }
     },
     speak(text, done, mood) {
-      mood = mood === "excited" ? "excited" : "calm";
+      mood = ["excited", "fear", "story"].includes(mood) ? mood : "calm"; // fear／story：山中小屋的鬼魂開場、卡牌（伺服器換聲線）
       this.stop();
       let finished = false;
       let timer = null;
@@ -186,6 +189,11 @@
     .catch(() => {});
 
   async function ensureRoom() {
+    if (boardKey) {
+      const r = await emit("board:join", { code, key: boardKey });
+      if (!r.ok) PG.showOverlay(errText(r), true);
+      return;
+    }
     if (code) {
       const hostKey = store("pg:host:" + code);
       if (hostKey) {
@@ -231,7 +239,7 @@
     setTimeout(() => el.remove(), 2600);
   });
   socket.on("state", (s) => {
-    if (s.role !== "screen") return;
+    if (s.role !== (boardKey ? "board" : "screen")) return;
     state = s;
     checkLang2();
     render();
@@ -340,6 +348,7 @@
       if (lb.gameId) selectedGame = lb.gameId;
     }
     renderTopbar();
+    if (boardKey) return renderBoard(g);
     // 開始前的玩法說明卡（伺服器 games/index.js 的 HowtoGate）：主持人講解完按「開始遊戲」
     if (g && g.phase === "howto") {
       if (lastKey !== "howto:" + g.id) {
@@ -389,6 +398,25 @@
     if (mod) mod.speak && mod.speak(g, ctx);
     else if (g) handleSpeech(g);
     feedbackQr(g);
+    screenFresh = false;
+  }
+
+  // 資訊板：遊戲模組有 board 畫面就用它（key／html／enter／update），其他時候顯示等待
+  function renderBoard(g) {
+    hostBar.classList.add("hidden");
+    const mod = g && g.phase !== "howto" ? PG.games[g.id + ":screen"] : null;
+    if (g && g.phase !== "howto" && !mod) {
+      PG.loadGame(g.id, "screen").then(() => { lastKey = null; render(); }).catch((e) => toast(e.message));
+    }
+    const b = mod && mod.board;
+    const key = b ? `board:${g.id}:${b.key(g)}` : "board:wait";
+    if (key !== lastKey) {
+      lastKey = key;
+      clearAnims();
+      main.innerHTML = b ? b.html(g, ctx) : `<section class="stage center"><div class="big-icon pop">📋</div><h1 class="title">${t("screen.boardWait")}</h1><div class="muted">${t("screen.boardWaitDesc")}</div></section>`;
+      if (b && b.enter) b.enter(g, ctx);
+    }
+    if (b) b.update(g, ctx);
     screenFresh = false;
   }
 
@@ -971,6 +999,11 @@
     cmd,
     esc,
     fx,
+    isBoard: !!boardKey,
+    // 資訊板網址（地圖那台秀 QR Code 用）
+    boardUrl(key) {
+      return baseUrl() + "/screen.html?room=" + code + "&board=" + encodeURIComponent(key);
+    },
     toast,
     setDue,
     setBar,

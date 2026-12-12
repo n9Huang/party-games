@@ -1,0 +1,23 @@
+{
+  "_說明": "角色。四項數值是 8 格刻度（由低到高），start 是起始格（0 開始算）；跌到第 0 格以下＝死亡。全部是自寫的占位角色",
+  "characters": [
+    { "id": "lin", "name": "林雨晴", "icon": "🕯️", "color": "#c0392b", "age": 21, "desc": "大學攝影社社員",
+      "stats": { "spd": { "track": [2, 3, 3, 4, 5, 6, 6, 7], "start": 3 }, "mgt": { "track": [1, 2, 2, 3, 4, 4, 5, 6], "start": 3 },
+                 "san": { "track": [2, 3, 4, 4, 5, 6, 7, 7], "start": 3 }, "kno": { "track": [2, 3, 3, 4, 5, 5, 6, 7], "start": 3 } } },
+    { "id": "chen", "name": "陳老伯", "icon": "🎩", "color": "#8e7d5b", "age": 68, "desc": "退休的鐘錶師傅",
+      "stats": { "spd": { "track": [1, 2, 2, 3, 3, 4, 5, 5], "start": 3 }, "mgt": { "track": [2, 2, 3, 3, 4, 5, 5, 6], "start": 3 },
+                 "san": { "track": [3, 4, 4, 5, 6, 6, 7, 8], "start": 3 }, "kno": { "track": [3, 4, 5, 5, 6, 7, 7, 8], "start": 4 } } },
+    { "id": "kai", "name": "阿凱", "icon": "🧢", "color": "#2e86c1", "age": 16, "desc": "愛冒險的高中生",
+      "stats": { "spd": { "track": [3, 4, 4, 5, 6, 6, 7, 8], "start": 4 }, "mgt": { "track": [2, 3, 3, 4, 4, 5, 6, 6], "start": 3 },
+                 "san": { "track": [1, 2, 3, 3, 4, 5, 5, 6], "start": 3 }, "kno": { "track": [1, 2, 3, 3, 4, 4, 5, 6], "start": 3 } } },
+    { "id": "mei", "name": "梅醫師", "icon": "🩺", "color": "#27ae60", "age": 42, "desc": "急診室醫師",
+      "stats": { "spd": { "track": [2, 3, 3, 4, 4, 5, 6, 6], "start": 3 }, "mgt": { "track": [2, 3, 3, 4, 5, 5, 6, 7], "start": 3 },
+                 "san": { "track": [2, 3, 4, 5, 5, 6, 6, 7], "start": 4 }, "kno": { "track": [2, 3, 4, 4, 5, 6, 6, 7], "start": 3 } } },
+    { "id": "hong", "name": "洪師父", "icon": "🥋", "color": "#d68910", "age": 35, "desc": "武館教練",
+      "stats": { "spd": { "track": [2, 3, 4, 4, 5, 5, 6, 7], "start": 3 }, "mgt": { "track": [3, 4, 4, 5, 6, 6, 7, 8], "start": 4 },
+                 "san": { "track": [1, 2, 3, 3, 4, 5, 5, 6], "start": 3 }, "kno": { "track": [1, 1, 2, 3, 3, 4, 5, 5], "start": 3 } } },
+    { "id": "su", "name": "蘇小姐", "icon": "🔮", "color": "#8e44ad", "age": 29, "desc": "自稱看得見的占卜師",
+      "stats": { "spd": { "track": [2, 2, 3, 4, 4, 5, 6, 6], "start": 3 }, "mgt": { "track": [1, 2, 2, 3, 3, 4, 5, 5], "start": 3 },
+                 "san": { "track": [3, 4, 5, 5, 6, 6, 7, 8], "start": 3 }, "kno": { "track": [2, 3, 4, 4, 5, 6, 7, 7], "start": 4 } } }
+  ]
+}

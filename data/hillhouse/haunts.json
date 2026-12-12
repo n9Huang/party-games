@@ -1,0 +1,86 @@
+{
+  "_說明": "鬼魂劇本。全部是自寫的範例；之後照手上的版本補。table＝預兆 × 房間 → 劇本編號（* ＝其他房間）。traitor.rule：trigger 觸發者本人／left 觸發者左手邊（照加入順序的下一位）／highest 某項數值最高／lowest 某項數值最低／none 沒有叛徒（大家同一隊）／solo 各自為戰；hidden: true ＝隱藏叛徒（iPad 不顯示是誰）。sections 的 vis：public 公開（iPad 也會顯示）／team 只有該陣營／reveal 可揭露（持有者按「公開」才推到 iPad）",
+  "hauntRoll": { "dice": 6, "rule": "lessThanOmens" },
+  "table": {
+    "om-watch": { "clock-tower": 1, "*": 2 },
+    "om-feather": { "*": 1 },
+    "om-doll": { "toy-room": 3, "nursery": 3, "*": 2 },
+    "om-footprint": { "*": 3 },
+    "om-photo": { "gallery": 2, "*": 1 },
+    "om-shell": { "*": 2 }
+  },
+  "haunts": [
+    {
+      "no": 1, "name": "停擺的鐘聲",
+      "intro": "整棟屋子的時鐘同時停了。有人開始聽見只有自己聽得到的滴答聲……",
+      "traitor": { "rule": "highest", "stat": "kno" },
+      "setup": [
+        { "text": "在鐘樓（沒翻到就放在屋頂天窗口）放 1 個「時之守衛」", "monster": "clock-guard", "count": 1 },
+        { "text": "在叛徒所在房間放 3 個「齒輪小鬼」", "monster": "gear-imp", "count": 3 },
+        { "text": "找出 2 張物品牌放回牌堆頂" }
+      ],
+      "sides": [
+        { "id": "traitor", "role": "traitor", "name": "鐘的主人", "color": "#b03a2e",
+          "sections": [
+            { "title": "你的目標", "vis": "team", "text": "在第 8 輪結束前讓所有英雄的理智降到最低一格。" },
+            { "title": "你的能力", "vis": "team", "text": "每回合可以讓一個齒輪小鬼多移動 2 格。" },
+            { "title": "齒輪的詛咒", "vis": "reveal", "text": "英雄進入有齒輪小鬼的房間時，理智 −1。" }
+          ],
+          "monsters": [
+            { "id": "clock-guard", "name": "時之守衛", "icon": "🕰️", "stats": { "spd": 3, "mgt": 6, "san": 4 }, "vis": "reveal" },
+            { "id": "gear-imp", "name": "齒輪小鬼", "icon": "⚙️", "stats": { "spd": 4, "mgt": 2 }, "vis": "reveal" }
+          ] },
+        { "id": "heroes", "role": "heroes", "name": "倖存者", "color": "#2e86c1",
+          "sections": [
+            { "title": "你們的目標", "vis": "team", "text": "把 3 個時鐘標記帶到玄關大廳，讓時間重新走動。" },
+            { "title": "怎麼找時鐘", "vis": "team", "text": "在有預兆符號的房間擲知識骰 5 以上，放一個時鐘標記。" },
+            { "title": "公開規則", "vis": "public", "text": "時之守衛不能被殺死，只能被擊退。" }
+          ] }
+      ]
+    },
+    {
+      "no": 2, "name": "鏡中人",
+      "intro": "每一面鏡子都起霧了，霧裡寫著一個名字。屋子裡多了一個你們看不見的人。",
+      "traitor": { "rule": "lowest", "stat": "san", "hidden": true },
+      "setup": [
+        { "text": "在鏡子走廊（沒翻到就放在玄關大廳）放 1 個「鏡像」", "monster": "reflection", "count": 1 }
+      ],
+      "sides": [
+        { "id": "traitor", "role": "traitor", "name": "被取代的人", "color": "#5b2c6f",
+          "sections": [
+            { "title": "你的目標", "vis": "team", "text": "不要被發現。存活到最後，並讓至少兩位英雄死亡。" },
+            { "title": "你的身分", "vis": "team", "text": "你是隱藏叛徒。iPad 不會顯示你的身分，別人問也可以說謊。" },
+            { "title": "揭露時刻", "vis": "reveal", "text": "我就是鏡中人！從現在起我的力量 +2。" }
+          ],
+          "monsters": [
+            { "id": "reflection", "name": "鏡像", "icon": "🪞", "stats": { "spd": 4, "san": 5 }, "vis": "reveal" }
+          ] },
+        { "id": "heroes", "role": "heroes", "name": "還是自己的人", "color": "#2e86c1",
+          "sections": [
+            { "title": "你們的目標", "vis": "team", "text": "找出誰被取代了：打破 3 面鏡子後，可以發起一次指認。" },
+            { "title": "公開規則", "vis": "public", "text": "鏡像只會出現在有鏡子的房間。" }
+          ] }
+      ]
+    },
+    {
+      "no": 3, "name": "最後一場捉迷藏",
+      "intro": "孩子的笑聲從牆裡傳出來：「數到一百喔，大家都要躲好。」這一次，沒有人是同一隊的。",
+      "traitor": { "rule": "solo" },
+      "setup": [
+        { "text": "在育嬰房（沒翻到就放在二樓樓梯口）放 1 個「捉人的孩子」", "monster": "seeker", "count": 1 }
+      ],
+      "sides": [
+        { "id": "solo", "role": "solo", "name": "躲藏者", "color": "#7d6608",
+          "sections": [
+            { "title": "你的目標", "vis": "team", "text": "第 6 輪結束時，離捉人的孩子最遠的人獲勝。" },
+            { "title": "躲藏", "vis": "team", "text": "回合結束時，可以擲知識骰 4 以上，躲進房間（放一個煙霧標記）。" },
+            { "title": "公開規則", "vis": "public", "text": "捉人的孩子每回合移動到最近的玩家。" }
+          ],
+          "monsters": [] }
+      ],
+      "monsters": [
+        { "id": "seeker", "name": "捉人的孩子", "icon": "🧸", "stats": { "spd": 5, "mgt": 3 }, "vis": "public" }
+      ]
+    }
+  ]
+}

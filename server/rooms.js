@@ -24,6 +24,9 @@ class Room {
     this.code = code;
     this.hostKey = crypto.randomBytes(16).toString("hex");
     this.screenSocketId = null;
+    // 第二台大螢幕「資訊板」（12-12 山中小屋雙 iPad）：收大螢幕同一份畫面資料，只能送遊戲指令；
+    // 要拿遊戲給的一次性密碼（game.boardKey）才連得上，遊戲沒提供就不能連
+    this.boardSocketId = null;
     this.players = new Map(); // playerId -> player
     this.game = null;
     this.voice = true;
@@ -142,6 +145,15 @@ class Room {
           counts,
           langs: this.langs(),
         },
+        game: this.game ? this.game.screenView() : null,
+      });
+    }
+    if (this.boardSocketId) {
+      this.io.to(this.boardSocketId).emit("state", {
+        role: "board",
+        serverNow,
+        theme: this.themeFor("screen"),
+        room: { code: this.code, voice: this.voice, lobby: this.lobby, players: players.map((p) => this.publicPlayer(p)), counts, langs: this.langs() },
         game: this.game ? this.game.screenView() : null,
       });
     }
@@ -275,12 +287,31 @@ class RoomManager {
       reply(ack, { ok: true, code: room.code });
     });
 
+    // 資訊板：用遊戲給的一次性密碼連上（同一房間只留一台，新的取代舊的）
+    socket.on("board:join", (data, ack) => {
+      const room = this.get(data && data.code);
+      const key = room && room.game && room.game.boardKey;
+      if (!room || !key || key !== (data && data.key)) return reply(ack, errorPayload(new GameError("err.boardKey", "資訊板連結已失效，請在地圖那台重新掃 QR Code")));
+      if (room.boardSocketId && room.boardSocketId !== socket.id) {
+        this.io.to(room.boardSocketId).emit("replaced", { messageKey: "msg.boardReplaced", message: "資訊板已在其他裝置開啟" });
+      }
+      room.boardSocketId = socket.id;
+      socket.data.role = "board";
+      socket.data.code = room.code;
+      room.lastActive = Date.now();
+      if (room.game && room.game.onPresenceChange) room.game.onPresenceChange();
+      room.requestSync();
+      reply(ack, { ok: true, code: room.code });
+    });
+
     socket.on("screen:cmd", (data, ack) => {
       const room = roomOf();
-      if (!room || socket.data.role !== "screen" || room.screenSocketId !== socket.id) {
+      const { cmd, payload } = data || {};
+      // 資訊板只能送遊戲指令
+      const isBoard = room && socket.data.role === "board" && room.boardSocketId === socket.id && cmd === "game";
+      if (!room || (!isBoard && (socket.data.role !== "screen" || room.screenSocketId !== socket.id))) {
         return fail(ack, new GameError("err.notScreen", "你不是這個房間的大螢幕"));
       }
-      const { cmd, payload } = data || {};
       try {
         if (cmd === "start") room.startGame(payload && payload.gameId, payload && payload.options);
         else if (cmd === "end") room.endGame();
@@ -447,6 +478,9 @@ class RoomManager {
       room.lastActive = Date.now();
       if (socket.data.role === "screen" && room.screenSocketId === socket.id) {
         room.screenSocketId = null;
+      } else if (socket.data.role === "board" && room.boardSocketId === socket.id) {
+        room.boardSocketId = null;
+        if (room.game && room.game.onPresenceChange) room.game.onPresenceChange();
       } else if (socket.data.role === "player") {
         const p = room.getPlayer(socket.data.playerId);
         if (p && p.socketId === socket.id) {

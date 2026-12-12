@@ -6,6 +6,7 @@ const DrawGame = require("./draw");
 const CurlingGame = require("./curling");
 const MarbleGame = require("./marble");
 const SanshaGame = require("./sansha");
+const HillHouseGame = require("./hillhouse");
 
 // 順序＝大廳遊戲卡順序
 const GAMES = {
@@ -16,6 +17,7 @@ const GAMES = {
   curling: CurlingGame,
   marble: MarbleGame,
   sansha: SanshaGame,
+  hillhouse: HillHouseGame,
 };
 
 // 還沒做的遊戲，先在大廳顯示「即將推出」
