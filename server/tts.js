@@ -27,8 +27,13 @@ const VOICES = {
     { lang: "en-AU", name: "en-AU-Isla:MAI-Voice-2.1-Flash", rate: null, styles: true },
     { lang: "en-US", name: "en-US-JennyNeural", rate: "+10%", styles: true },
   ],
+  // 12-12 一二三木頭人「무궁화 꽃이 피었습니다」口令用（只有這個實驗頁會要韓文）
+  ko: [
+    { lang: "ko-KR", name: "ko-KR-SunHiNeural", rate: null, styles: false },
+    { lang: "ko-KR", name: "ko-KR-InJoonNeural", rate: null, styles: false },
+  ],
 };
-const primaryDownUntil = { zh: 0, en: 0 };
+const primaryDownUntil = { zh: 0, en: 0, ko: 0 };
 // 特別語氣（12-11 山中小屋）：中文換成指定聲線，失敗再退回一般備用聲音；英文照一般聲音
 //   fear ＝鬼魂開場（曉睿 害怕）、story ＝事件／預兆牌（曉睿 預設風格）
 const MOOD_VOICES = {
@@ -45,7 +50,7 @@ const ipHits = new Map(); // ip -> { min, n }
 let month = "";
 let monthChars = 0;
 
-const langKey = (lang) => (String(lang || "").toLowerCase().startsWith("en") ? "en" : "zh");
+const langKey = (lang) => { const l = String(lang || "").toLowerCase(); return l.startsWith("en") ? "en" : l.startsWith("ko") ? "ko" : "zh"; };
 
 const xmlEsc = (s) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]));
 

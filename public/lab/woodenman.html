@@ -64,7 +64,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
     <label>流程</label><div class="seg" data-k="flow"><button data-v="full" class="on">完整一局</button><button data-v="main">只玩 10 回合</button><button data-v="extras">只玩 3 個額外關卡</button><button data-v="beat">節拍</button><button data-v="bubble">泡泡</button><button data-v="bomb">搶炸彈</button><button data-v="sync">同步時刻</button></div>
     <label>陷害卡給誰</label><div class="seg" data-k="trap"><button data-v="B" class="on">（乙）最後一名</button><button data-v="A">（甲）最高分</button></div>
     <label>模型</label><div class="seg" data-k="model"><button data-v="lite" class="on">lite 快</button><button data-v="full">full 準</button></div>
-    <label>語音唱數</label><div class="seg" data-k="voice"><button data-v="1" class="on">開</button><button data-v="0">關（只有嗶聲）</button></div>
+    <label>口令</label><div class="seg" data-k="chant"><button data-v="zh" class="on">一二三木頭人</button><button data-v="ko">무궁화 꽃이 피었습니다</button></div>
+    <label>語音唱數</label><div class="seg" data-k="voice"><button data-v="1" class="on">開（平台語音）</button><button data-v="0">關（只有嗶聲）</button></div>
+    <label>判定</label><div class="seg" data-k="judge"><button data-v="easy">寬鬆</button><button data-v="normal" class="on">標準</button><button data-v="hard">嚴格</button></div>
+    <label>姿勢難度</label><div class="seg" data-k="poseLv"><button data-v="std" class="on">一般（低→中→高）</button><button data-v="up">提高一級（中→高）</button><button data-v="max">全部高難度</button></div>
   </div>
   <ul class="note">
     <li>iPad 橫放立起來、前鏡頭對著大家；人離約 2.5–3.5 公尺，畫面分成幾個<b>站位</b>，每人站在自己那一格、中途不換位</li>
@@ -77,7 +80,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
 </div></div>
 
 <script type="module">
-// ======================= 設定與數值（待真人試玩校準） =======================
+// ======================= 設定與數值（待真人試玩校準；判定相關的值開局時用 JUDGE 覆蓋） =======================
 const Q = new URLSearchParams(location.search);
 const SPEED = Math.max(0.25, +Q.get("speed") || 1);          // 測試用：時間加速
 const clock = () => (performance.now() / 1000) * SPEED;
@@ -93,6 +96,18 @@ const CFG = {
   BPM: 100, PERFECT: 0.09, GOOD: 0.2, LATENCY: 0.08, // 節拍：誤差 ±0.09 秒 Perfect、±0.2 秒 Good；鏡頭延遲補償
   BUBBLE_TIME: 20,
   BOMB_MIN: 10, BOMB_MAX: 22,
+};
+// 判定三段（12-12 使用者覺得分數太高 → 預設改「標準」，比第一版嚴很多）
+const JUDGE = {
+  easy:   { TOL_OK: 12, TOL_ZERO: 55, ARRIVE: 80, KEEP: 70, SIM_LO: 40, SIM_HI: 90, SPEED_FULL: 0.8, SPEED_ZERO: 3.3, HOLD_FULL: 2.4, MOVE_TH: 0.9 },
+  normal: { TOL_OK: 8, TOL_ZERO: 40, ARRIVE: 85, KEEP: 75, SIM_LO: 55, SIM_HI: 95, SPEED_FULL: 0.7, SPEED_ZERO: 2.8, HOLD_FULL: 2.8, MOVE_TH: 0.6 },
+  hard:   { TOL_OK: 5, TOL_ZERO: 30, ARRIVE: 88, KEEP: 80, SIM_LO: 65, SIM_HI: 97, SPEED_FULL: 0.6, SPEED_ZERO: 2.4, HOLD_FULL: 3.0, MOVE_TH: 0.45 },
+};
+const JUDGE_NAME = { easy: "寬鬆", normal: "標準", hard: "嚴格" };
+// 口令：揭曉在最後一個音（「人」／「다」）
+const CHANTS = {
+  zh: { text: "一二三，木頭人", lang: "zh-TW", label: "一二三木頭人", sep: " ", go: "木頭人！", base: [0.38, 0.7] },
+  ko: { text: "무궁화 꽃이 피었습니다", lang: "ko-KR", label: "무궁화 꽃이 피었습니다", sep: "", go: "피었습니다！", base: [0.17, 0.32] },
 };
 const COLORS = ["#ff5a6a", "#3ca0ff", "#3ccf8e", "#ffb340"];
 const LV_NAME = { low: "低難度", mid: "中難度", high: "高難度" };
@@ -143,7 +158,7 @@ const POOL = {
   ],
 };
 const REST = [180, -8, -8, 8, 8, -4, -4, 4, 4];
-const levelOf = (no) => (no <= 3 ? "low" : no <= 7 ? "mid" : "high");
+const levelOf = (no) => (S.poseLv === "max" ? "high" : S.poseLv === "up" ? (no <= 3 ? "mid" : "high") : no <= 3 ? "low" : no <= 7 ? "mid" : "high");
 const trapLevel = (lv) => (lv === "low" ? "mid" : "high"); // 暫定：往上跳一級，已是高就抽另一個高
 
 // ======================= 工具 =======================
@@ -247,21 +262,46 @@ const AU = {
   gong() { this.tone(220, 0.8, "triangle", 0.3); this.tone(330, 0.6, "sine", 0.15); },
   boom() { this.noise(0.9, 0.6); this.tone(90, 0.7, "sine", 0.5, 0, 30); },
 };
+// 平台語音（伺服器 /api/tts，Azure）：一句口令下載一次、解碼後每回合用不同速度播；沒有就用瀏覽器內建語音
+const VO = {
+  buf: null, src: "",
+  async load() {
+    this.buf = null; this.src = "";
+    if (!S.voice || !AU.ctx) return;
+    const C = CHANTS[S.chant];
+    const job = (async () => {
+      const info = await fetch("/api/info").then((r) => r.json());
+      if (!info.tts) return;
+      const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: C.text, lang: C.lang, mood: "excited" }) });
+      if (!r.ok) return;
+      const ab = await r.arrayBuffer();
+      this.buf = await new Promise((res, rej) => AU.ctx.decodeAudioData(ab, res, rej));
+      this.src = r.headers.get("X-TTS-Voice") || "azure";
+    })().catch(() => {});
+    await Promise.race([job, new Promise((r) => setTimeout(r, 6000))]);
+  },
+  play(rate, when) {
+    const c = AU.ctx, n = c.createBufferSource(), g = c.createGain();
+    n.buffer = this.buf; n.playbackRate.value = rate; g.gain.value = 1;
+    n.connect(g).connect(c.destination); n.start(when);
+  },
+};
 let voices = [];
-function speak(txt, rate = 1.25) {
+function speak(txt, rate = 1.25, lang = "zh-TW") {
   if (!S.voice || !window.speechSynthesis) return false;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(txt);
     voices = voices.length ? voices : speechSynthesis.getVoices();
-    const v = voices.find((v) => /zh[-_]TW/i.test(v.lang)) || voices.find((v) => /^zh/i.test(v.lang));
-    if (v) u.voice = v; u.lang = v ? v.lang : "zh-TW"; u.rate = rate;
+    const L = lang.slice(0, 2);
+    const v = voices.find((v) => v.lang.replace("_", "-").toLowerCase() === lang.toLowerCase()) || voices.find((v) => v.lang.toLowerCase().startsWith(L));
+    if (v) u.voice = v; u.lang = v ? v.lang : lang; u.rate = rate;
     speechSynthesis.speak(u); return true;
   } catch (e) { return false; }
 }
 
 // ======================= 設定畫面 =======================
-const S = { mode: "cam", n: 4, flow: "full", trap: "B", model: "lite", voice: 1 };
+const S = { mode: "cam", n: 4, flow: "full", trap: "B", model: "lite", voice: 1, chant: "zh", judge: "normal", poseLv: "std" };
 document.querySelectorAll(".seg").forEach((seg) => {
   seg.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -274,7 +314,9 @@ if (Q.get("demo") === "1") setOpt("mode", "demo");
 if (Q.get("n")) setOpt("n", Q.get("n"));
 if (Q.get("flow")) setOpt("flow", Q.get("flow"));
 if (Q.get("trap")) setOpt("trap", Q.get("trap"));
+try { const sv = JSON.parse(localStorage.getItem("wm:set") || "{}"); for (const k of ["n", "trap", "model", "voice", "chant", "judge", "poseLv"]) if (sv[k] != null) setOpt(k, sv[k]); } catch (e) {}
 if (Q.get("voice")) setOpt("voice", Q.get("voice"));
+for (const k of ["chant", "judge", "poseLv"]) if (Q.get(k)) setOpt(k, Q.get(k));
 
 // ======================= 鏡頭 =======================
 const video = document.createElement("video");
@@ -426,12 +468,22 @@ function drawPose(level, not) {
   if (!c.length) c = POOL[level].filter((p) => p !== not);
   const p = pick(c); usedPoses.add(p.name); return p;
 }
-function chantTimes() {
-  const base = rand(0.38, 0.7), t = [0.3]; // 一 二 三 木 頭 人
-  for (let k = 1; k < 6; k++) t.push(t[k - 1] + base * rand(0.75, 1.25) + (k === 5 && Math.random() < 0.35 ? rand(0.4, 0.9) : 0));
-  return t;
+const sylls = () => [...CHANTS[S.chant].label].filter((c) => c !== " ");
+function shownText(k) { // 已經唸到第 k 個音（韓文保留原本的空格）
+  const C = CHANTS[S.chant]; let n = 0, out = "";
+  for (const c of C.label) { if (c === " ") { if (n <= k) out += " "; continue; } if (n > k) break; out += c + C.sep; n++; }
+  return out.trim();
 }
-const SYL = ["一", "二", "三", "木", "頭", "人"];
+function chantPlan() { // 每個音出現的時間（秒，從開始唸算）＋揭曉時間
+  const n = sylls().length, C = CHANTS[S.chant];
+  if (VO.buf) { // 平台語音：隨機快慢，揭曉＝整句唸完
+    const rate = pick([0.8, 0.95, 1.1, 1.3]), dur = VO.buf.duration / rate;
+    return { rate, times: Array.from({ length: n }, (_, k) => 0.1 + (dur * 0.85 * (k + 1)) / n), reveal: 0.1 + dur, clip: true };
+  }
+  const base = rand(...C.base), t = [0.3];
+  for (let k = 1; k < n; k++) t.push(t[k - 1] + base * rand(0.75, 1.25) + (k === n - 1 && Math.random() < 0.35 ? rand(0.4, 0.9) : 0));
+  return { rate: clamp(0.45 / base, 0.8, 1.8), times: t, reveal: t[n - 1], clip: false };
+}
 function windowCore(st, now, dt) { // 4 秒窗口：每人相似度、到位時間、連續定格
   const tw = now - st.tRev;
   PL.forEach((p) => {
@@ -476,19 +528,23 @@ function RoundStage(no) {
       this.trapped = PL.map((p) => p.trapped);
       PL.forEach((p) => (p.trapped = false));
       this.rec = PL.map(() => ({ arrive: null, sum: 0, n: 0, max: 0, run: 0, best: 0, sim: null, bad: null }));
-      this.phase = "intro"; this.times = chantTimes(); this.syl = -1;
+      this.phase = "intro"; this.plan = chantPlan(); this.syl = -1;
     },
     get title() { return `第 ${no} / 10 回合 · ${LV_NAME[level]}`; },
     update(now, dt) {
       const t = now - this.t0;
-      if (this.phase === "intro" && t > 1.6) { this.phase = "chant"; this.tc = now; }
+      if (this.phase === "intro" && t > 1.6) {
+        this.phase = "chant"; this.tc = now; const C = CHANTS[S.chant];
+        if (this.plan.clip) VO.play(this.plan.rate, AU.at(now + 0.1));
+        else this.spoken = speak(C.text, this.plan.rate, C.lang);
+      }
       if (this.phase === "chant") {
-        const tc = now - this.tc;
-        while (this.syl < 5 && tc >= this.times[this.syl + 1]) {
+        const tc = now - this.tc, n = sylls().length, P2 = this.plan;
+        while (this.syl < n - 1 && tc >= P2.times[this.syl + 1]) {
           this.syl++;
-          if (!speak(SYL[this.syl], 1.4)) AU.tone(this.syl === 5 ? 880 : 440 + this.syl * 40, 0.12, "square", 0.12);
-          if (this.syl === 5) { this.phase = "window"; this.tRev = now; AU.gong(); }
+          if (!P2.clip && !this.spoken) AU.tone(this.syl === n - 1 ? 880 : 440 + this.syl * 25, 0.12, "square", 0.12);
         }
+        if (tc >= P2.reveal) { this.syl = n - 1; this.phase = "window"; this.tRev = now; AU.gong(); }
       }
       if (this.phase === "window") {
         windowCore(this, now, dt);
@@ -504,8 +560,8 @@ function RoundStage(no) {
     skip() { this.finish(); },
     big() {
       if (this.phase === "intro") return { text: `第 ${no} 回合`, sub: LV_NAME[level] + (this.trapped.some((x) => x) ? " · 😈 有人被陷害！" : "") };
-      if (this.phase === "chant") return { text: SYL.slice(0, this.syl + 1).join(" ") || "…", sub: "準備…" };
-      if (this.phase === "window") { const r = CFG.WINDOW - (clock() - this.tRev); return { text: "木頭人！", sub: (this.trapped.some((x) => x) ? "看自己的卡！" : this.base.name) + `　${r.toFixed(1)}`, bar: r / CFG.WINDOW }; }
+      if (this.phase === "chant") return { text: this.syl < 0 ? "…" : shownText(this.syl), sub: "準備…" };
+      if (this.phase === "window") { const r = CFG.WINDOW - (clock() - this.tRev); return { text: CHANTS[S.chant].go, sub: (this.trapped.some((x) => x) ? "看自己的卡！" : this.base.name) + `　${r.toFixed(1)}`, bar: r / CFG.WINDOW }; }
       return { text: "結算", sub: "" };
     },
     target(p) { return this.phase === "window" || this.phase === "result" ? this.targets[p.i] : this.phase === "chant" ? "?" : null; },
@@ -534,7 +590,7 @@ function SyncStage(after) {
     title: "🤝 同步時刻" + (after ? `（第 ${after} 回合後）` : ""),
     update(now, dt) {
       const t = now - this.t0;
-      if (this.phase === "intro" && t > 2.2) { this.phase = "window"; this.tRev = now; AU.gong(); speak("一起做！"); }
+      if (this.phase === "intro" && t > 2.2) { this.phase = "window"; this.tRev = now; AU.gong(); }
       if (this.phase === "window") {
         windowCore(this, now, dt);
         const ps = present(), all = ps.length > 0 && ps.every((p) => (this.rec[p.i].sim || 0) >= CFG.ARRIVE);
@@ -888,7 +944,8 @@ function drawBig() {
   const b = stage && stage.big && stage.big(); if (!b) return;
   const cy = H * (b.small ? 0.16 : 0.27), sz = Math.min(W * 0.085, b.small ? 52 : 92) * (1 + (b.pulse || 0) * 0.12);
   g.textAlign = "center"; g.font = `900 ${sz}px system-ui`; g.lineWidth = 8; g.strokeStyle = "rgba(0,0,0,.65)"; g.lineJoin = "round";
-  if (b.text) { g.strokeText(b.text, W / 2, cy); g.fillStyle = "#fff"; g.fillText(b.text, W / 2, cy); }
+  if (b.text) { const mw = g.measureText(b.text).width; if (mw > W * 0.9) { g.font = `900 ${Math.floor((sz * W * 0.9) / mw)}px system-ui`; }
+    g.strokeText(b.text, W / 2, cy); g.fillStyle = "#fff"; g.fillText(b.text, W / 2, cy); }
   if (b.sub) { g.font = `800 ${Math.min(W * 0.03, 28)}px system-ui`; g.lineWidth = 6; g.strokeText(b.sub, W / 2, cy + sz * 0.62); g.fillStyle = "#ffe48a"; g.fillText(b.sub, W / 2, cy + sz * 0.62); }
   if (b.bar != null) { const bw = Math.min(W * 0.5, 520), bx = W / 2 - bw / 2, by = cy + sz * 0.62 + 18; g.fillStyle = "rgba(255,255,255,.2)"; rr(bx, by, bw, 12, 6); g.fill(); g.fillStyle = b.bar > 0.3 ? "#3ccf8e" : "#ff5a6a"; rr(bx, by, bw * clamp(b.bar), 12, 6); g.fill(); }
 }
@@ -908,13 +965,14 @@ function loop() {
   }
   if (stage && stage.update) stage.update(now, dt);
   $("hudT").textContent = stage ? (typeof stage.title === "string" ? stage.title : stage.title) : "";
-  $("hudS").textContent = `${S.mode === "demo" ? "示範" : "鏡頭 " + S.model} · ${fps.toFixed(0)} fps${S.mode === "cam" ? " · 推論 " + inferMs.toFixed(0) + " ms" : ""}`;
+  $("hudS").textContent = `${S.mode === "demo" ? "示範" : "鏡頭 " + S.model} · 判定${JUDGE_NAME[S.judge]} · ${VO.buf ? "平台語音" : S.voice ? "內建語音" : "嗶聲"} · ${fps.toFixed(0)} fps${S.mode === "cam" ? " · 推論 " + inferMs.toFixed(0) + " ms" : ""}`;
   draw();
   window.__wmdbg = () => ({ PL, stage });
   window.__wm = { stage: stage && stage.kind, step: si, round, total: PL.map((p) => p.total), xs: PL.map((p) => p.xs), present: PL.map((p) => p.present), trapped: PL.map((p) => p.trapped) };
 }
 
 function startGame() {
+  Object.assign(CFG, JUDGE[S.judge]);
   makePlayers(); usedPoses.clear(); round = 0;
   if (S.mode === "demo") makeBots();
   steps = buildSteps(); si = -1;
@@ -927,7 +985,9 @@ $("start").onclick = async () => {
   $("err").textContent = ""; AU.init(); speak(" ");
   try {
     $("start").disabled = true; $("start").textContent = "準備中…";
+    try { localStorage.setItem("wm:set", JSON.stringify(S)); } catch (e) {}
     if (S.mode === "cam") await startCam(); else ASPECT = 16 / 9;
+    $("start").textContent = "準備語音…"; await VO.load();
     $("intro").classList.remove("on");
     running = true; lastT = 0; startGame(); requestAnimationFrame(loop);
   } catch (e) { $("err").textContent = String((e && e.message) || e); $("start").disabled = false; $("start").textContent = "再試一次"; }
