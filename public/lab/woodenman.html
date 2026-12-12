@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>一二三木頭人 原型</title>
+<style>
+/* 一二三木頭人 原型（依 2026-12-12 規格檔）：獨立實驗頁，不屬於正式遊戲、不走 i18n、不連伺服器。
+   iPad 鏡頭骨架追蹤（MediaPipe Pose Landmarker，瀏覽器內跑，影像不上傳）；手機不用。
+   「示範模式」用電腦人代替鏡頭，任何瀏覽器都能看流程。網址參數：?demo=1&n=4&flow=full&speed=1&auto=1 */
+:root{--bg:#0b1020;--ink:#f2f5ff;--dim:#9aa6c8;--ok:#3ccf8e;--warn:#ffb340;--bad:#ff5a6a;--card:rgba(10,16,34,.9)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center;pointer-events:none}
+#hud .t{background:var(--card);border-radius:12px;padding:6px 12px;font-weight:800}
+#hud .s{font:12px ui-monospace,Menlo,monospace;color:var(--dim);background:var(--card);border-radius:10px;padding:4px 8px}
+#hud .sp{flex:1}
+#hud button{pointer-events:auto}
+button,select{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:12px;padding:0 14px;background:#2b3d66;color:var(--ink)}
+button.main{background:#e23b4a}
+.sheet{position:fixed;inset:0;background:rgba(5,9,20,.94);overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));display:none}
+.sheet.on{display:block}
+.sheet .in{max-width:720px;margin:0 auto}
+.sheet h1{font-size:30px;margin:0 0 8px}
+.sheet h2{font-size:22px;margin:0 0 10px}
+.opt{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;align-items:center;margin:14px 0}
+.opt label{color:var(--dim)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;background:#1c2848;color:var(--dim)}
+.seg button.on{background:#3ca0ff;color:#fff}
+.big-btn{width:100%;margin-top:16px;min-height:58px;font-size:21px}
+#err{color:var(--bad);white-space:pre-wrap}
+small.d{color:var(--dim)}
+#board{background:rgba(5,9,20,.82);display:none;align-items:center;justify-content:center}
+#board.on{display:flex}
+#board .in{background:#121a33;border-radius:20px;padding:22px 26px;min-width:min(640px,94vw);box-shadow:0 10px 40px #000}
+table{width:100%;border-collapse:collapse;font-size:20px}
+td,th{padding:8px 10px;text-align:left}
+th{color:var(--dim);font-size:14px;font-weight:600}
+tr+tr td{border-top:1px solid #23304f}
+td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+.chip{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.note{color:var(--dim);font-size:14px;margin-top:10px}
+#stamp{position:fixed;z-index:50;right:calc(max(8px,env(safe-area-inset-right)) + 120px);top:calc(max(8px,env(safe-area-inset-top)) + 2px);transform:rotate(-8deg);border:4px solid #ff3b4e;color:#ff3b4e;border-radius:10px;padding:2px 12px;font:900 22px/1.2 system-ui,"PingFang TC",sans-serif;letter-spacing:3px;background:rgba(11,16,32,.55);pointer-events:none;box-shadow:inset 0 0 0 2px rgba(255,59,78,.35);text-align:center}
+#stamp small{display:block;font-size:11px;letter-spacing:2px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="stamp">測試版<small>BETA</small></div>
+<div id="hud"><div class="t" id="hudT">一二三木頭人</div><div class="s" id="hudS"></div><div class="sp"></div>
+  <button id="skip" title="跳過這一段">⏭</button><button id="quit" title="結束回設定">✖</button></div>
+
+<div id="board" class="sheet"><div class="in" id="boardIn"></div></div>
+
+<div id="intro" class="sheet on"><div class="in">
+  <h1>🗿 一二三木頭人 原型</h1>
+  <p>依 12-12 規格檔做的可玩原型：<b>iPad 當主持人＋裁判</b>，玩家站固定站位、空手玩，不用手機。<br>
+  <small class="d">影像只在這台 iPad 上分析，不會上傳。要用 https（Render 網址）才能開鏡頭。</small></p>
+  <div class="opt">
+    <label>模式</label><div class="seg" data-k="mode"><button data-v="cam" class="on">📷 鏡頭（實玩）</button><button data-v="demo">🤖 示範（電腦人）</button></div>
+    <label>站位人數</label><div class="seg" data-k="n"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4" class="on">4</button></div>
+    <label>流程</label><div class="seg" data-k="flow"><button data-v="full" class="on">完整一局</button><button data-v="main">只玩 10 回合</button><button data-v="extras">只玩 3 個額外關卡</button><button data-v="beat">節拍</button><button data-v="bubble">泡泡</button><button data-v="bomb">搶炸彈</button><button data-v="sync">同步時刻</button></div>
+    <label>陷害卡給誰</label><div class="seg" data-k="trap"><button data-v="B" class="on">（乙）最後一名</button><button data-v="A">（甲）最高分</button></div>
+    <label>模型</label><div class="seg" data-k="model"><button data-v="lite" class="on">lite 快</button><button data-v="full">full 準</button></div>
+    <label>語音唱數</label><div class="seg" data-k="voice"><button data-v="1" class="on">開</button><button data-v="0">關（只有嗶聲）</button></div>
+  </div>
+  <ul class="note">
+    <li>iPad 橫放立起來、前鏡頭對著大家；人離約 2.5–3.5 公尺，畫面分成幾個<b>站位</b>，每人站在自己那一格、中途不換位</li>
+    <li>每回合唸「一二三木頭人」，<b>唸到「人」才出姿勢</b>，4 秒內擺好並定格：相似 5＋速度 5＋維持 5＝15 分</li>
+    <li>下方每人一張卡：<b>灰色粗線</b>＝目標動作，<b>彩色細線</b>＝你自己（跟著骨架動），把細線對到粗線上</li>
+    <li>右上 ⏭ 跳過這一段、✖ 回到這頁</li>
+  </ul>
+  <div id="err"></div>
+  <button class="main big-btn" id="start">開始</button>
+</div></div>
+
+<script type="module">
+// ======================= 設定與數值（待真人試玩校準） =======================
+const Q = new URLSearchParams(location.search);
+const SPEED = Math.max(0.25, +Q.get("speed") || 1);          // 測試用：時間加速
+const clock = () => (performance.now() / 1000) * SPEED;
+const CFG = {
+  WINDOW: 4.0,          // 每回合窗口（含準備）
+  ARRIVE: 80,           // 相似度 ≥ 此值算「到位」（70 時只錯一隻手也會算到位）
+  KEEP: 70,             // 到位後維持時，相似度不能掉到此值以下
+  MOVE_TH: 0.9,         // 動作量（每秒移動幾個軀幹長）超過就算「動了」
+  SIM_LO: 40, SIM_HI: 90,          // 相似度 40→0 分、90→5 分
+  SPEED_FULL: 0.8, SPEED_ZERO: 3.3, // 揭曉後 0.8 秒內到位 5 分，3.3 秒才到位 0 分
+  HOLD_FULL: 2.4,       // 連續定格 2.4 秒 = 維持 5 分
+  TOL_OK: 12, TOL_ZERO: 55,        // 每段肢體角度差 12° 內滿分，55° 以上 0
+  BPM: 100, PERFECT: 0.09, GOOD: 0.2, LATENCY: 0.08, // 節拍：誤差 ±0.09 秒 Perfect、±0.2 秒 Good；鏡頭延遲補償
+  BUBBLE_TIME: 20,
+  BOMB_MIN: 10, BOMB_MAX: 22,
+};
+const COLORS = ["#ff5a6a", "#3ca0ff", "#3ccf8e", "#ffb340"];
+const LV_NAME = { low: "低難度", mid: "中難度", high: "高難度" };
+const LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0";
+const MODELS = {
+  lite: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task",
+  full: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task",
+};
+
+// ======================= 姿勢池（低／中／高各 15，暫定） =======================
+// 9 段角度：[軀幹, 左上臂, 左前臂, 右上臂, 右前臂, 左大腿, 左小腿, 右大腿, 右小腿]
+// 「左右」＝畫面左右（前鏡頭是鏡像，所以就是玩家自己的左右）。肢體：0 朝下、90 朝右、-90 朝左、180 朝上。
+// 軀幹（臀→肩）：180 正立、165 上身往右傾、-165 往左傾。
+const LEGS = [-4, -4, 4, 4], WIDE = [-25, -25, 25, 25];
+const P = (name, T, a, b, c, d, legs = LEGS) => ({ name, a: [T, a, b, c, d, ...legs] });
+const M = (p, name) => { const a = p.a; return { name, a: [-a[0], -a[3], -a[4], -a[1], -a[2], -a[7], -a[8], -a[5], -a[6]] }; };
+const pair = (p, name2) => [p, M(p, name2)];
+const POOL = {
+  low: [
+    P("雙手舉高", 180, 180, 180, 180, 180), P("T 字", 180, -90, -90, 90, 90),
+    ...pair(P("左手舉高", 180, 180, 180, 8, 8), "右手舉高"),
+    ...pair(P("左手側平舉", 180, -90, -90, 8, 8), "右手側平舉"),
+    P("勝利 V", 180, -140, -140, 140, 140),
+    ...pair(P("左手斜上", 180, -135, -135, 8, 8), "右手斜上"),
+    P("企鵝", 180, -35, -35, 35, 35), P("雙手叉腰", 180, -45, 45, 45, -45),
+    ...pair(P("左手 L 型", 180, -90, 180, 8, 8), "右手 L 型"),
+    P("投降", 180, -90, 180, 90, 180), P("雙手抱頭", 180, -125, 100, 125, -100),
+  ],
+  mid: [
+    ...pair(P("左平舉＋右舉高", 180, -90, -90, 180, 180), "右平舉＋左舉高"),
+    ...pair(P("左斜上＋右斜下", 180, -135, -135, 40, 40), "右斜上＋左斜下"),
+    ...pair(P("左 L 型＋右叉腰", 180, -90, 180, 45, -45), "右 L 型＋左叉腰"),
+    ...pair(P("左舉高＋右叉腰", 180, 180, 180, 45, -45), "右舉高＋左叉腰"),
+    ...pair(P("左平舉＋右 L 型", 180, -90, -90, 90, 180), "右平舉＋左 L 型"),
+    P("大字", 180, -135, -135, 135, 135, WIDE), P("跨步 T 字", 180, -90, -90, 90, 90, WIDE),
+    P("跨步舉高", 180, 180, 180, 180, 180, WIDE), P("跨步叉腰", 180, -45, 45, 45, -45, WIDE),
+    P("左舉高＋右 L 型", 180, 180, 180, 90, 180),
+  ],
+  high: [
+    ...pair(P("側彎向左", -160, -150, -150, -165, -165), "側彎向右"),
+    ...pair(P("左膝外抬", 180, -90, -90, 90, 90, [-75, -15, 4, 4]), "右膝外抬"),
+    ...pair(P("飛機（左傾）", -155, -115, -115, 65, 65, [-4, -4, 60, 60]), "飛機（右傾）"),
+    ...pair(P("左弓箭步", 180, -90, -90, 90, 90, [-50, 0, 20, 20]), "右弓箭步"),
+    ...pair(P("茶壺（右傾）", 160, -45, 45, 120, 120), "茶壺（左傾）"),
+    P("馬步叉腰", 180, -45, 45, 45, -45, [-60, 0, 60, 0]),
+    ...pair(P("單腳星星（抬左）", 180, -140, -140, 140, 140, [-50, -50, 4, 4]), "單腳星星（抬右）"),
+    ...pair(P("衝浪（左傾）", -165, -70, -70, 110, 110, WIDE), "衝浪（右傾）"),
+  ],
+};
+const REST = [180, -8, -8, 8, 8, -4, -4, 4, 4];
+const levelOf = (no) => (no <= 3 ? "low" : no <= 7 ? "mid" : "high");
+const trapLevel = (lv) => (lv === "low" ? "mid" : "high"); // 暫定：往上跳一級，已是高就抽另一個高
+
+// ======================= 工具 =======================
+const $ = (id) => document.getElementById(id);
+const rad = (d) => (d * Math.PI) / 180;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const wrap = (d) => ((((d + 540) % 360) + 360) % 360) - 180;
+const angDiff = (a, b) => Math.abs(wrap(a - b));
+const moveAng = (cur, tgt, step) => { const d = wrap(tgt - cur); return Math.abs(d) <= step ? tgt : cur + Math.sign(d) * step; };
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, v: Math.min(a.v, b.v) });
+const segAngle = (a, b) => (Math.atan2(b.x - a.x, b.y - a.y) * 180) / Math.PI; // 0 = 朝下
+
+// ======================= 火柴人（目標粗線、玩家細線共用） =======================
+// 單位：軀幹長 = 1，臀部中心為原點，y 往下
+const DIM = { sw: 0.36, hw: 0.2, ua: 0.48, fa: 0.44, th: 0.56, sh: 0.54, neck: 0.3, head: 0.17 };
+function figure(a) {
+  const T = a[0] == null ? 180 : a[0];
+  const up = { x: Math.sin(rad(T)), y: Math.cos(rad(T)) };
+  const perp = { x: -up.y, y: up.x };
+  const hm = { x: 0, y: 0 }, sm = { x: up.x, y: up.y };
+  const off = (p, v, k) => ({ x: p.x + v.x * k, y: p.y + v.y * k });
+  const end = (p, ang, len) => (p == null || ang == null ? null : { x: p.x + Math.sin(rad(ang)) * len, y: p.y + Math.cos(rad(ang)) * len });
+  const ls = off(sm, perp, -DIM.sw), rs = off(sm, perp, DIM.sw), lh = off(hm, perp, -DIM.hw), rh = off(hm, perp, DIM.hw);
+  const le = end(ls, a[1], DIM.ua), lw = end(le, a[2], DIM.fa), re = end(rs, a[3], DIM.ua), rw = end(re, a[4], DIM.fa);
+  const lk = end(lh, a[5], DIM.th), la = end(lk, a[6], DIM.sh), rk = end(rh, a[7], DIM.th), ra = end(rk, a[8], DIM.sh);
+  return { hm, sm, ls, rs, lh, rh, le, lw, re, rw, lk, la, rk, ra, head: off(sm, up, DIM.neck) };
+}
+// 骨頭：[起點, 終點, 對應第幾段角度]
+const FBONES = [["hm", "sm", 0], ["ls", "rs", 0], ["lh", "rh", 0], ["ls", "le", 1], ["le", "lw", 2], ["rs", "re", 3], ["re", "rw", 4], ["lh", "lk", 5], ["lk", "la", 6], ["rh", "rk", 7], ["rk", "ra", 8]];
+function drawFigure(g, a, cx, cy, s, st) {
+  const f = figure(a), X = (p) => cx + p.x * s, Y = (p) => cy + p.y * s;
+  g.lineCap = "round"; g.lineJoin = "round";
+  const passes = st.outline ? [[st.outline, st.w + st.ow * 2], [null, st.w]] : [[null, st.w]];
+  for (const [oc, w] of passes) {
+    for (const [p, q, k] of FBONES) {
+      if (!f[p] || !f[q]) continue;
+      g.strokeStyle = oc || (st.bad && st.bad[k] ? st.badColor : st.color);
+      g.lineWidth = w; g.beginPath(); g.moveTo(X(f[p]), Y(f[p])); g.lineTo(X(f[q]), Y(f[q])); g.stroke();
+    }
+    g.fillStyle = oc || st.color;
+    g.beginPath(); g.arc(X(f.head), Y(f.head), DIM.head * s + (oc ? st.ow : 0), 0, 7); g.fill();
+  }
+}
+
+// ======================= 骨架量測 =======================
+let ASPECT = 16 / 9; // 影像寬高比；內部座標 u：x 乘上寬高比，讓角度不變形
+function measure(pts) {
+  let [ls, rs, le, re, lw, rw, lh, rh, lk, rk, la, ra] = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].map((i) => pts[i]);
+  if (ls.v < 0.5 || rs.v < 0.5) return null;
+  if (ls.x > rs.x) [ls, rs, le, re, lw, rw] = [rs, ls, re, le, rw, lw];
+  if (lh.x > rh.x) [lh, rh, lk, rk, la, ra] = [rh, lh, rk, lk, ra, la];
+  const sm = mid(ls, rs), hipsOk = lh.v >= 0.5 && rh.v >= 0.5;
+  const hm = hipsOk ? mid(lh, rh) : { x: sm.x, y: sm.y + dist(ls, rs) * 1.5, v: 0 };
+  const segs = [[hm, sm], [ls, le], [le, lw], [rs, re], [re, rw], [lh, lk], [lk, la], [rh, rk], [rk, ra]];
+  const ang = segs.map(([a, b]) => (Math.min(a.v, b.v) >= 0.5 ? segAngle(a, b) : null));
+  const tl = Math.max(0.02, dist(sm, hm));
+  const nose = pts[0].v >= 0.5 ? pts[0] : { x: sm.x, y: sm.y - tl * 0.3, v: 0.5 };
+  return { ang, tl, sm, hm, ls, rs, lw, rw, nose, upper: [le, lw, re, rw].every((p) => p.v >= 0.5), full: la.v >= 0.5 && ra.v >= 0.5 };
+}
+const SEG_W = [1.5, 1.5, 1.5, 1.5, 1.5, 1, 1, 1, 1];
+function similarity(ang, t) {
+  let s = 0, w = 0; const bad = [];
+  ang.forEach((a, i) => {
+    if (a == null) { bad.push(false); return; }
+    const d = angDiff(a, t[i]);
+    bad.push(d > 30);
+    s += SEG_W[i] * clamp(1 - (d - CFG.TOL_OK) / (CFG.TOL_ZERO - CFG.TOL_OK));
+    w += SEG_W[i];
+  });
+  return { sim: w >= 5 ? Math.round((s / w) * 100) : null, bad };
+}
+
+// ======================= 聲音 =======================
+const AU = {
+  ctx: null,
+  init() { try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); this.ctx.resume(); } catch (e) { this.ctx = null; } },
+  at(t) { return this.ctx ? this.ctx.currentTime + Math.max(0, (t - clock()) / SPEED) : 0; }, // 遊戲時間 → 音訊時間
+  tone(f, dur = 0.12, type = "sine", vol = 0.2, when = 0, f2 = null) {
+    const c = this.ctx; if (!c) return;
+    const t = when || c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise(dur = 0.3, vol = 0.3, when = 0, hp = 0) {
+    const c = this.ctx; if (!c) return;
+    const t = when || c.currentTime, n = c.createBufferSource(), b = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate);
+    const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    n.buffer = b; const g = c.createGain(); g.gain.value = vol;
+    let node = n; if (hp) { const f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp; node.connect(f); node = f; }
+    node.connect(g).connect(c.destination); n.start(t);
+  },
+  kick(w) { this.tone(140, 0.18, "sine", 0.5, w, 45); },
+  hat(w) { this.noise(0.05, 0.12, w, 6000); },
+  pop() { this.tone(900, 0.08, "triangle", 0.25, 0, 1600); },
+  ding() { this.tone(880, 0.25, "sine", 0.2); this.tone(1320, 0.3, "sine", 0.12, this.ctx ? this.ctx.currentTime + 0.08 : 0); },
+  gong() { this.tone(220, 0.8, "triangle", 0.3); this.tone(330, 0.6, "sine", 0.15); },
+  boom() { this.noise(0.9, 0.6); this.tone(90, 0.7, "sine", 0.5, 0, 30); },
+};
+let voices = [];
+function speak(txt, rate = 1.25) {
+  if (!S.voice || !window.speechSynthesis) return false;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    voices = voices.length ? voices : speechSynthesis.getVoices();
+    const v = voices.find((v) => /zh[-_]TW/i.test(v.lang)) || voices.find((v) => /^zh/i.test(v.lang));
+    if (v) u.voice = v; u.lang = v ? v.lang : "zh-TW"; u.rate = rate;
+    speechSynthesis.speak(u); return true;
+  } catch (e) { return false; }
+}
+
+// ======================= 設定畫面 =======================
+const S = { mode: "cam", n: 4, flow: "full", trap: "B", model: "lite", voice: 1 };
+document.querySelectorAll(".seg").forEach((seg) => {
+  seg.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    seg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    S[seg.dataset.k] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v;
+  });
+});
+function setOpt(k, v) { const seg = document.querySelector(`.seg[data-k="${k}"]`); const b = seg && seg.querySelector(`[data-v="${v}"]`); if (b) b.click(); }
+if (Q.get("demo") === "1") setOpt("mode", "demo");
+if (Q.get("n")) setOpt("n", Q.get("n"));
+if (Q.get("flow")) setOpt("flow", Q.get("flow"));
+if (Q.get("trap")) setOpt("trap", Q.get("trap"));
+if (Q.get("voice")) setOpt("voice", Q.get("voice"));
+
+// ======================= 鏡頭 =======================
+const video = document.createElement("video");
+video.playsInline = true; video.muted = true; video.autoplay = true;
+let landmarker = null, vision = null, stream = null, lastVid = -1, fps = 0, fpsN = 0, fpsT = 0, inferMs = 0;
+async function startCam() {
+  if (!window.isSecureContext || !navigator.mediaDevices) throw new Error("這個網址不能開鏡頭：要用 https（Render 網址）。也可以改用「示範」模式。");
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } });
+  video.srcObject = stream; await video.play();
+  $("start").textContent = "載入模型中…（第一次約 5–10 MB）";
+  if (!vision) { const m = await import(LIB + "/vision_bundle.mjs"); vision = { mod: m, files: await m.FilesetResolver.forVisionTasks(LIB + "/wasm") }; }
+  if (landmarker) landmarker.close();
+  const opts = (delegate) => ({ baseOptions: { modelAssetPath: MODELS[S.model], delegate }, runningMode: "VIDEO", numPoses: S.n, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+  try { landmarker = await vision.mod.PoseLandmarker.createFromOptions(vision.files, opts("GPU")); }
+  catch (e) { landmarker = await vision.mod.PoseLandmarker.createFromOptions(vision.files, opts("CPU")); }
+}
+function stopCam() { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; }
+function camFrame() {
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastVid) return null;
+  lastVid = video.currentTime;
+  ASPECT = (video.videoWidth || 16) / (video.videoHeight || 9);
+  const t0 = performance.now(); let res;
+  try { res = landmarker.detectForVideo(video, t0); } catch (e) { return null; }
+  inferMs = inferMs * 0.9 + (performance.now() - t0) * 0.1;
+  return (res.landmarks || []).map((lm) => lm.map((l) => ({ x: (1 - l.x) * ASPECT, y: l.y, v: l.visibility ?? 1 })));
+}
+
+// ======================= 電腦人（示範模式） =======================
+const PERSONA = [
+  { react: 0.55, acc: 5, spd: 2.2, jit: 0.04, miss: 0.05, wob: 0.1 },
+  { react: 0.85, acc: 12, spd: 1.6, jit: 0.07, miss: 0.12, wob: 0.25 },
+  { react: 1.25, acc: 20, spd: 1.2, jit: 0.1, miss: 0.2, wob: 0.3 },
+  { react: 0.7, acc: 32, spd: 1.8, jit: 0.15, miss: 0.3, wob: 0.6 },
+];
+let bots = [];
+function makeBots() {
+  bots = Array.from({ length: S.n }, (_, i) => ({ i, ...PERSONA[i % 4], ang: REST.slice(), cx: ((i + 0.5) / S.n) * ASPECT, hy: 0.6, s: 0.16, plan: {} }));
+}
+function botFrame(now, dt) {
+  return bots.map((b) => {
+    const tg = (stage && stage.botTarget && stage.botTarget(b, now)) || { ang: idle(b, now) };
+    const step = 360 * b.spd * dt;
+    b.ang = tg.snap ? tg.ang.slice() : b.ang.map((v, k) => (tg.ang[k] == null ? v : moveAng(v, tg.ang[k], step)));
+    const f = figure(b.ang), L = Array.from({ length: 33 }, () => ({ x: 0, y: 0, v: 0 }));
+    const j = () => (Math.random() - 0.5) * 0.002;
+    const put = (i, p) => { if (p) L[i] = { x: b.cx + p.x * b.s + j(), y: b.hy + p.y * b.s + j(), v: 0.99 }; };
+    put(0, f.head); put(11, f.ls); put(12, f.rs); put(13, f.le); put(14, f.re); put(15, f.lw); put(16, f.rw); put(19, f.lw); put(20, f.rw);
+    put(23, f.lh); put(24, f.rh); put(25, f.lk); put(26, f.rk); put(27, f.la); put(28, f.ra); put(31, f.la); put(32, f.ra);
+    return L;
+  });
+}
+const idle = (b, now) => REST.map((v, k) => (k === 2 || k === 4 ? v + Math.sin(now * 1.3 + b.i) * 6 : v));
+
+// ======================= 玩家（站位） =======================
+let PL = [];
+function makePlayers() {
+  PL = Array.from({ length: S.n }, (_, i) => ({ i, name: "玩家 " + (i + 1), color: COLORS[i], present: false, miss: 9, pts: null, meas: null, motion: 0, total: 0, rounds: [], xs: 0, xsAll: [], trapped: false, ev: [], det: { l: {}, r: {}, clapOpen: true, thighArm: true, up: false } }));
+}
+let lastPlayersT = 0;
+function updatePlayers(raws, now) {
+  const dt = Math.max(1 / 120, now - (lastPlayersT || now)); lastPlayersT = now;
+  const cand = Array(S.n).fill(null);
+  for (const pts of raws) {
+    const m = measure(pts); if (!m) continue;
+    const lane = clamp(Math.floor((m.hm.x / ASPECT) * S.n), 0, S.n - 1);
+    if (!cand[lane] || m.tl > cand[lane].m.tl) cand[lane] = { pts, m };
+  }
+  PL.forEach((p, i) => {
+    const c = cand[i];
+    if (!c) { p.miss += dt; if (p.miss > 0.6) p.present = false; return; }
+    p.miss = 0; p.present = true;
+    if (p.pts) {
+      let d = 0, n = 0;
+      for (const k of [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) { const A = p.pts[k], B = c.pts[k]; if (A.v > 0.5 && B.v > 0.5) { d += dist(A, B); n++; } }
+      if (n) p.motion = p.motion * 0.7 + (d / n / c.m.tl / dt) * 0.3;
+    }
+    p.pts = c.pts; p.meas = c.m;
+    detectEvents(p, now, dt);
+  });
+}
+// 動作事件：揮手（手過肩、左右換方向）、拍手、拍大腿、雙手舉過頭
+function detectEvents(p, now, dt) {
+  const m = p.meas, tl = m.tl, sw = dist(m.ls, m.rs) || 0.05;
+  const tEv = now - (S.mode === "cam" ? CFG.LATENCY : 0);
+  const push = (type) => p.ev.push({ type, t: tEv, used: false });
+  for (const [side, w, s] of [["l", m.lw, m.ls], ["r", m.rw, m.rs]]) {
+    const st = p.det[side];
+    if (!w || w.v < 0.5) { st.x = null; continue; }
+    if (st.x != null) {
+      const vx = (w.x - st.x) / dt / tl; st.vx = (st.vx || 0) * 0.5 + vx * 0.5;
+      const sg = Math.abs(st.vx) > 0.35 ? Math.sign(st.vx) : 0;
+      if (sg && st.sg && sg !== st.sg && w.y < s.y + 0.1 * tl && now - (st.lastT || 0) > 0.18) { push("wave"); st.lastT = now; }
+      if (sg) st.sg = sg;
+    }
+    st.x = w.x;
+  }
+  if (m.lw.v >= 0.5 && m.rw.v >= 0.5) {
+    const d = dist(m.lw, m.rw) / sw;
+    if (p.det.clapOpen && d < 0.55) { push("clap"); p.det.clapOpen = false; } else if (d > 0.85) p.det.clapOpen = true;
+    const low = m.lw.y > m.hm.y - 0.2 * tl && m.rw.y > m.hm.y - 0.2 * tl, high = m.lw.y < m.hm.y - 0.45 * tl && m.rw.y < m.hm.y - 0.45 * tl;
+    if (p.det.thighArm && low) { push("thigh"); p.det.thighArm = false; } else if (high) p.det.thighArm = true;
+    const up = m.lw.y < m.nose.y && m.rw.y < m.nose.y, down = m.lw.y > m.sm.y && m.rw.y > m.sm.y;
+    if (!p.det.up && up) { push("up"); p.det.up = true; } else if (down) p.det.up = false;
+  }
+  p.ev = p.ev.filter((e) => tEv - e.t < 3);
+}
+const takeEvent = (p, type, since) => { const e = p.ev.find((e) => !e.used && e.type === type && e.t >= since); if (e) e.used = true; return e; };
+
+// ======================= 流程 =======================
+let steps = [], si = -1, stage = null, running = false, round = 0;
+function buildSteps() {
+  const xs = shuffle(["beat", "bubble", "bomb"]);
+  const R = (no) => ({ type: "round", no });
+  if (S.flow === "full") return [R(1), R(2), R(3), { type: xs[0] }, R(4), { type: "sync", after: 4 }, R(5), R(6), { type: xs[1] }, R(7), R(8), { type: "sync", after: 8 }, R(9), { type: xs[2] }, R(10)];
+  if (S.flow === "main") return Array.from({ length: 10 }, (_, k) => R(k + 1));
+  if (S.flow === "extras") return xs.map((type) => ({ type }));
+  if (S.flow === "sync") return [{ type: "sync", after: 0 }];
+  return [{ type: S.flow }];
+}
+function enter(st) { hideBoard(); stage = st; st.t0 = clock(); st.enter && st.enter(); }
+function next() {
+  si++;
+  if (si >= steps.length) return enter(FinalStage());
+  const s = steps[si];
+  enter(s.type === "round" ? RoundStage(s.no) : s.type === "sync" ? SyncStage(s.after) : s.type === "beat" ? BeatStage() : s.type === "bubble" ? BubbleStage() : BombStage());
+}
+const present = () => PL.filter((p) => p.present || S.mode === "demo");
+
+// ---------- 開局檢查 ----------
+function CheckStage() {
+  return {
+    title: "開局檢查",
+    big: () => ({ text: "站到自己的站位", sub: PL.every((p) => p.present) ? "大家都入鏡了！" + (S.mode === "demo" ? "" : "舉起雙手開始") : "每格一個人，離 iPad 約 3 公尺、全身入鏡" }),
+    card: (p) => [p.present ? (p.meas.full ? "✅ 全身入鏡" : p.meas.upper ? "🟡 上半身可以（腳看不到）" : "⚠️ 手臂看不清楚") : "⚠️ 還沒看到人", ""],
+    update(now) {
+      const all = PL.every((p) => p.present);
+      if (!all) this.okT = null; else if (this.okT == null) this.okT = now;
+      const handsUp = PL.some((p) => takeEvent(p, "up", this.t0));
+      if (all && (S.mode === "demo" ? now - this.okT > 1.6 : handsUp)) next();
+    },
+    skip() { next(); },
+  };
+}
+
+// ---------- 主回合 ----------
+const usedPoses = new Set();
+function drawPose(level, not) {
+  let c = POOL[level].filter((p) => !usedPoses.has(p.name) && p !== not);
+  if (!c.length) c = POOL[level].filter((p) => p !== not);
+  const p = pick(c); usedPoses.add(p.name); return p;
+}
+function chantTimes() {
+  const base = rand(0.38, 0.7), t = [0.3]; // 一 二 三 木 頭 人
+  for (let k = 1; k < 6; k++) t.push(t[k - 1] + base * rand(0.75, 1.25) + (k === 5 && Math.random() < 0.35 ? rand(0.4, 0.9) : 0));
+  return t;
+}
+const SYL = ["一", "二", "三", "木", "頭", "人"];
+function windowCore(st, now, dt) { // 4 秒窗口：每人相似度、到位時間、連續定格
+  const tw = now - st.tRev;
+  PL.forEach((p) => {
+    const r = st.rec[p.i]; if (!p.present || !p.meas) { r.run = 0; return; }
+    const { sim, bad } = similarity(p.meas.ang, st.targets[p.i].a); r.bad = bad; r.sim = sim;
+    if (sim == null) { r.run = 0; return; }
+    r.max = Math.max(r.max, sim);
+    if (r.arrive == null && sim >= CFG.ARRIVE) r.arrive = tw;
+    if (r.arrive != null) {
+      r.sum += sim; r.n++;
+      if (sim >= CFG.KEEP && p.motion < CFG.MOVE_TH) { r.run += dt; r.best = Math.max(r.best, r.run); } else r.run = 0;
+    }
+  });
+}
+function scoreOf(r) {
+  const avg = r.arrive != null && r.n ? r.sum / r.n : r.max;
+  const sim = Math.round(5 * clamp((avg - CFG.SIM_LO) / (CFG.SIM_HI - CFG.SIM_LO)));
+  const spd = r.arrive == null ? 0 : Math.round(5 * clamp((CFG.SPEED_ZERO - r.arrive) / (CFG.SPEED_ZERO - CFG.SPEED_FULL)));
+  const hold = Math.round(5 * clamp(r.best / CFG.HOLD_FULL));
+  return { sim, spd, hold, tot: sim + spd + hold, arrive: r.arrive };
+}
+function botPoseTarget(st, b, now) {
+  if (st.phase !== "window" && st.phase !== "result") return null;
+  const pl = b.plan;
+  if (pl.key !== st) { // 每回合重新決定這個電腦人的反應時間、誤差、會不會晃
+    b.plan = { key: st, at: st.tRev + b.react * rand(0.8, 1.3), err: st.targets[b.i].a.map((_, k) => rand(-b.acc, b.acc) * (k ? 1 : 0.3)), wob: Math.random() < b.wob ? st.tRev + rand(1.8, 3.2) : null };
+  }
+  const P2 = b.plan;
+  if (now < P2.at) return null;
+  const a = st.targets[b.i].a.map((v, k) => v + P2.err[k]);
+  if (P2.wob && now > P2.wob && now < P2.wob + 0.5) { a[2] += 50; a[4] -= 50; }
+  return { ang: a };
+}
+function RoundStage(no) {
+  const level = levelOf(no);
+  return {
+    kind: "round", no, level,
+    enter() {
+      round = no;
+      this.base = drawPose(level);
+      this.targets = PL.map((p) => (p.trapped ? (p.trapPose = drawPose(trapLevel(level), this.base)) : this.base));
+      this.trapped = PL.map((p) => p.trapped);
+      PL.forEach((p) => (p.trapped = false));
+      this.rec = PL.map(() => ({ arrive: null, sum: 0, n: 0, max: 0, run: 0, best: 0, sim: null, bad: null }));
+      this.phase = "intro"; this.times = chantTimes(); this.syl = -1;
+    },
+    get title() { return `第 ${no} / 10 回合 · ${LV_NAME[level]}`; },
+    update(now, dt) {
+      const t = now - this.t0;
+      if (this.phase === "intro" && t > 1.6) { this.phase = "chant"; this.tc = now; }
+      if (this.phase === "chant") {
+        const tc = now - this.tc;
+        while (this.syl < 5 && tc >= this.times[this.syl + 1]) {
+          this.syl++;
+          if (!speak(SYL[this.syl], 1.4)) AU.tone(this.syl === 5 ? 880 : 440 + this.syl * 40, 0.12, "square", 0.12);
+          if (this.syl === 5) { this.phase = "window"; this.tRev = now; AU.gong(); }
+        }
+      }
+      if (this.phase === "window") {
+        windowCore(this, now, dt);
+        if (now - this.tRev >= CFG.WINDOW) {
+          this.phase = "result"; this.tRes = now; AU.ding();
+          this.score = PL.map((p) => scoreOf(this.rec[p.i]));
+          PL.forEach((p) => { p.rounds[no - 1] = this.score[p.i]; p.total += this.score[p.i].tot; });
+        }
+      }
+      if (this.phase === "result" && now - this.tRes > 2.6) this.finish();
+    },
+    finish() { if (this.done) return; this.done = true; if (!this.score) { this.score = PL.map(() => ({ sim: 0, spd: 0, hold: 0, tot: 0 })); PL.forEach((p) => (p.rounds[no - 1] = this.score[p.i])); } showRoundBoard(this, () => next()); },
+    skip() { this.finish(); },
+    big() {
+      if (this.phase === "intro") return { text: `第 ${no} 回合`, sub: LV_NAME[level] + (this.trapped.some((x) => x) ? " · 😈 有人被陷害！" : "") };
+      if (this.phase === "chant") return { text: SYL.slice(0, this.syl + 1).join(" ") || "…", sub: "準備…" };
+      if (this.phase === "window") { const r = CFG.WINDOW - (clock() - this.tRev); return { text: "木頭人！", sub: (this.trapped.some((x) => x) ? "看自己的卡！" : this.base.name) + `　${r.toFixed(1)}`, bar: r / CFG.WINDOW }; }
+      return { text: "結算", sub: "" };
+    },
+    target(p) { return this.phase === "window" || this.phase === "result" ? this.targets[p.i] : this.phase === "chant" ? "?" : null; },
+    red(p) { return this.trapped[p.i]; },
+    card(p) {
+      const r = this.rec[p.i];
+      if (this.phase === "result") { const s = this.score[p.i]; return [`相似 ${s.sim}・速度 ${s.spd}・維持 ${s.hold}`, `+${s.tot}`]; }
+      if (this.phase === "window") return [this.targets[p.i].name + (r.arrive != null ? "　✅到位" : ""), r.sim == null ? "—" : String(r.sim)];
+      return [this.trapped[p.i] ? "😈 被陷害：這回合跳難度" : "", ""];
+    },
+    bad(p) { return this.phase === "window" ? this.rec[p.i].bad : null; },
+    botTarget(b, now) { return botPoseTarget(this, b, now); },
+  };
+}
+
+// ---------- 同步時刻（不計分） ----------
+function SyncStage(after) {
+  return {
+    kind: "sync",
+    enter() {
+      this.base = drawPose(Math.random() < 0.5 ? "low" : "mid");
+      this.targets = PL.map(() => this.base); this.trapped = PL.map(() => false);
+      this.rec = PL.map(() => ({ arrive: null, sum: 0, n: 0, max: 0, run: 0, best: 0, sim: null, bad: null }));
+      this.phase = "intro"; this.allRun = 0; this.allBest = 0;
+    },
+    title: "🤝 同步時刻" + (after ? `（第 ${after} 回合後）` : ""),
+    update(now, dt) {
+      const t = now - this.t0;
+      if (this.phase === "intro" && t > 2.2) { this.phase = "window"; this.tRev = now; AU.gong(); speak("一起做！"); }
+      if (this.phase === "window") {
+        windowCore(this, now, dt);
+        const ps = present(), all = ps.length > 0 && ps.every((p) => (this.rec[p.i].sim || 0) >= CFG.ARRIVE);
+        this.allRun = all ? this.allRun + dt : 0; this.allBest = Math.max(this.allBest, this.allRun);
+        if (now - this.tRev >= CFG.WINDOW) { this.phase = "result"; this.tRes = now; this.allBest > 0.5 ? AU.ding() : AU.tone(200, 0.3, "sawtooth", 0.1); }
+      }
+      if (this.phase === "result" && now - this.tRes > 3) next();
+    },
+    skip() { next(); },
+    big() {
+      if (this.phase === "intro") return { text: "🤝 同步時刻", sub: "大家一起做同一個動作，越整齊越好（不計分）" };
+      if (this.phase === "window") { const r = CFG.WINDOW - (clock() - this.tRev); return { text: this.base.name, sub: "一起定格！" + r.toFixed(1), bar: r / CFG.WINDOW }; }
+      return this.allBest >= 1 ? { text: `✨ 全員同步 ${this.allBest.toFixed(1)} 秒！`, sub: "默契滿分" } : this.allBest > 0 ? { text: `同步 ${this.allBest.toFixed(1)} 秒`, sub: "差一點點" } : { text: "沒有同步到 😂", sub: "下次再努力" };
+    },
+    target(p) { return this.phase === "intro" ? null : this.base; },
+    red() { return false; },
+    card(p) { const r = this.rec[p.i]; return this.phase === "intro" ? ["", ""] : [r.arrive != null ? "✅ 到位" : "", r.sim == null ? "—" : String(r.sim)]; },
+    bad(p) { return this.phase === "window" ? this.rec[p.i].bad : null; },
+    botTarget(b, now) { return botPoseTarget(this, b, now); },
+  };
+}
+
+// ---------- 額外關卡：節拍動作 ----------
+const ACT = { wave: { icon: "👋", name: "揮手" }, clap: { icon: "👏", name: "拍手" }, thigh: { icon: "🦵", name: "拍大腿" } };
+function BeatStage() {
+  const B = 60 / CFG.BPM;
+  return {
+    kind: "beat", title: "🎵 額外關卡：節拍動作",
+    enter() {
+      PL.forEach((p) => { p.xs = 0; p.combo = 0; p.flash = null; });
+      // 先揮手 8 拍，之後突變：每段 4 拍，動作亂換（不連續相同）
+      const seq = [["wave", 8]]; let last = "wave";
+      for (let k = 0; k < 5; k++) { const a = pick(Object.keys(ACT).filter((x) => x !== last)); seq.push([a, 4]); last = a; }
+      seq.push(["wave", 4]);
+      this.tStart = this.t0 + 2.5 + 4 * B; // 說明 2.5 秒 + 預備 4 拍
+      this.beats = []; let k = 0;
+      for (const [a, n] of seq) for (let j = 0; j < n; j++) this.beats.push({ t: this.tStart + k++ * B, act: a, first: j === 0 });
+      this.judged = PL.map(() => 0); this.sched = 0; this.max = this.beats.length * 2;
+    },
+    update(now) {
+      // 節拍聲（預備 4 拍＋正式拍）
+      const all = [...Array.from({ length: 4 }, (_, j) => ({ t: this.tStart - (4 - j) * B, pre: true })), ...this.beats];
+      while (this.sched < all.length && all[this.sched].t < now + 0.25) {
+        const b = all[this.sched++], w = AU.at(b.t);
+        AU.kick(w); AU.hat(AU.at(b.t + B / 2));
+        if (b.pre) AU.tone(1000, 0.05, "square", 0.08, w);
+        if (b.first && !b.pre) AU.tone(1500, 0.08, "triangle", 0.12, w);
+      }
+      PL.forEach((p) => {
+        while (this.judged[p.i] < this.beats.length && now > this.beats[this.judged[p.i]].t + CFG.GOOD + 0.05) {
+          const bt = this.beats[this.judged[p.i]++];
+          let best = null;
+          for (const e of p.ev) if (!e.used && e.type === bt.act && Math.abs(e.t - bt.t) <= CFG.GOOD && (!best || Math.abs(e.t - bt.t) < Math.abs(best.t - bt.t))) best = e;
+          let pts = 0, txt = "Miss";
+          if (best) { best.used = true; const d = Math.abs(best.t - bt.t); pts = d <= CFG.PERFECT ? 2 : 1; txt = pts === 2 ? "Perfect!" : "Good"; }
+          p.xs += pts; p.combo = pts ? p.combo + 1 : 0; p.flash = { txt, t: now, ok: pts > 0 };
+        }
+      });
+      if (now > this.beats[this.beats.length - 1].t + 1.2) this.finish();
+    },
+    finish() { if (this.done) return; this.done = true; showExtraBoard(this, "節拍動作", "拍點得分（Perfect 2、Good 1）", () => enter(TrapStage(this))); },
+    skip() { this.finish(); },
+    cur(now) { let b = null; for (const x of this.beats) if (x.t - B / 2 <= now) b = x; return b; },
+    big() {
+      const now = clock();
+      if (now < this.t0 + 2.5) return { text: "🎵 節拍動作", sub: "跟著拍子做動作，動作會突然換！" };
+      if (now < this.tStart - B / 2) { const k = Math.ceil((this.tStart - now) / B); return { text: `${ACT[this.beats[0].act].icon} ${k}`, sub: "預備：" + ACT[this.beats[0].act].name }; }
+      const b = this.cur(now) || this.beats[0], i = this.beats.indexOf(b), nx = this.beats.find((x, k) => k > i && x.first);
+      const pulse = 1 - clamp(Math.abs(now - this.beats[Math.max(0, i)].t) / (B / 2));
+      return { text: `${ACT[b.act].icon} ${ACT[b.act].name}`, sub: nx && nx.t - now < 2 * B ? `下一個：${ACT[nx.act].icon} ${ACT[nx.act].name}` : b.first && now - b.t < B ? "⚡ 換動作！" : "", pulse };
+    },
+    target: () => null, red: () => false, bad: () => null,
+    card(p) { const f = p.flash && clock() - p.flash.t < 0.5 ? p.flash.txt : p.combo > 2 ? `連擊 ${p.combo}` : ""; return [f, `${p.xs}`]; },
+    botTarget(b, now) {
+      const bt = this.cur(now - b.react * 0.3);  // 反應比較慢的電腦人換動作會晚一點
+      if (!bt || now < this.tStart - 2 * B) return null;
+      const key = Math.round((now - this.tStart) / B);
+      b.plan.mb = b.plan.mb || {}; if (b.plan.mb[key] == null) b.plan.mb[key] = { off: rand(-b.jit, b.jit), miss: Math.random() < b.miss };
+      const o = b.plan.mb[key]; if (o.miss) return null;
+      const off = { wave: -0.06, clap: 0.12, thigh: 0.07 }[bt.act] + o.off;
+      const ph = (now - this.tStart - off) / B;
+      if (bt.act === "wave") { const f = Math.cos(Math.PI * ph); return { ang: [180, -150, 180 + 30 * f, 8, 8, -4, -4, 4, 4], snap: true }; }
+      const q = Math.pow((1 + Math.cos(2 * Math.PI * ph)) / 2, 2);
+      if (bt.act === "clap") return { ang: [180, -30 + 55 * q, 150 * q, 30 - 55 * q, -150 * q, -4, -4, 4, 4], snap: true };
+      return { ang: [180, -10, 150 - 150 * q, 10, -150 + 150 * q, -4, -4, 4, 4], snap: true };
+    },
+  };
+}
+
+// ---------- 額外關卡：揮手戳泡泡 ----------
+function BubbleStage() {
+  return {
+    kind: "bubble", title: "🫧 額外關卡：揮手戳泡泡",
+    enter() { PL.forEach((p) => { p.xs = 0; p.bub = []; p.nextBub = 0; }); this.tStart = this.t0 + 2.5; this.pops = []; },
+    update(now) {
+      if (now < this.tStart) return;
+      const end = this.tStart + CFG.BUBBLE_TIME;
+      PL.forEach((p) => {
+        p.bub = p.bub.filter((b) => now - b.t < 4);
+        if (now < end && p.bub.length < 2 && now >= p.nextBub) {
+          const m = p.meas, tl = m ? m.tl : 0.16, side = Math.random() < 0.5 ? -1 : 1;
+          const sh = m ? (side < 0 ? m.ls : m.rs) : { x: ((p.i + 0.5) / S.n) * ASPECT + side * 0.06, y: 0.45 };
+          const ang = side * rand(35, 165), d = rand(0.8, 0.95) * tl;
+          p.bub.push({ x: sh.x + Math.sin(rad(ang)) * d, y: sh.y + Math.cos(rad(ang)) * d, r: 0.14 * tl, t: now, side });
+          p.nextBub = now + 0.6;
+        }
+        if (!p.meas) return;
+        for (const b of p.bub) for (const w of [p.meas.lw, p.meas.rw]) {
+          if (!b.dead && w.v >= 0.5 && dist(w, b) < b.r + 0.08 * p.meas.tl) { b.dead = true; p.xs++; AU.pop(); this.pops.push({ x: b.x, y: b.y, t: now, c: p.color }); }
+        }
+        p.bub = p.bub.filter((b) => !b.dead);
+      });
+      this.pops = this.pops.filter((x) => now - x.t < 0.5);
+      if (now > end + 0.5) this.finish();
+    },
+    finish() { if (this.done) return; this.done = true; showExtraBoard(this, "揮手戳泡泡", "戳破的泡泡數", () => enter(TrapStage(this))); },
+    skip() { this.finish(); },
+    big() {
+      const now = clock();
+      if (now < this.tStart) return { text: "🫧 揮手戳泡泡", sub: "泡泡出現在你身邊，用手揮過去戳破它！" };
+      const r = this.tStart + CFG.BUBBLE_TIME - now; return { text: r > 0 ? Math.ceil(r) + "" : "時間到", sub: "", bar: r / CFG.BUBBLE_TIME, small: true };
+    },
+    drawVideo(g, V) {
+      const now = clock();
+      PL.forEach((p) => (p.bub || []).forEach((b) => {
+        const age = now - b.t, a = age > 3.4 ? (4 - age) / 0.6 : Math.min(1, age * 4);
+        g.globalAlpha = a; const R = b.r * V.k;
+        const grd = g.createRadialGradient(V.x(b) - R * 0.3, V.y(b) - R * 0.3, R * 0.1, V.x(b), V.y(b), R);
+        grd.addColorStop(0, "rgba(255,255,255,.9)"); grd.addColorStop(0.5, p.color + "66"); grd.addColorStop(1, p.color + "cc");
+        g.fillStyle = grd; g.beginPath(); g.arc(V.x(b), V.y(b), R, 0, 7); g.fill();
+        g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1;
+      }));
+      for (const x of this.pops) { const k = (now - x.t) / 0.5; g.strokeStyle = x.c; g.globalAlpha = 1 - k; g.lineWidth = 4; g.beginPath(); g.arc(V.x(x), V.y(x), 20 + 50 * k, 0, 7); g.stroke(); g.globalAlpha = 1; }
+    },
+    target: () => null, red: () => false, bad: () => null,
+    card(p) { return ["🫧 戳破", `${p.xs}`]; },
+    botTarget(b, now) {
+      const p = PL[b.i]; if (!p.meas || !p.bub || !p.bub.length) return null;
+      const bb = p.bub.find((x) => now - x.t > b.react * 0.6 && (x.skip ??= Math.random() < b.miss * 1.5) === false); if (!bb) return null;
+      const sh = bb.side < 0 ? p.meas.ls : p.meas.rs, a = segAngle(sh, bb);
+      const ang = REST.slice(); if (bb.side < 0) { ang[1] = a; ang[2] = a; } else { ang[3] = a; ang[4] = a; }
+      return { ang };
+    },
+  };
+}
+
+// ---------- 額外關卡：搶炸彈 ----------
+function BombStage() {
+  return {
+    kind: "bomb", title: "💣 額外關卡：搶炸彈",
+    enter() {
+      const ps = PL.map((p) => p.i);
+      this.holder = pick(ps); this.from = null; this.tArr = 0; this.tStart = this.t0 + 3;
+      this.tStop = this.tStart + rand(CFG.BOMB_MIN, CFG.BOMB_MAX); this.nextNote = this.tStart; this.k = 0; this.victim = null;
+    },
+    update(now) {
+      if (now < this.tStart) return;
+      if (this.victim == null) {
+        while (this.nextNote < Math.min(this.tStop, now + 0.25)) { // 音樂：一直跑的琶音，停的時間點隨機
+          const f = [523, 659, 784, 1047, 784, 659][this.k++ % 6]; AU.tone(f, 0.12, "triangle", 0.1, AU.at(this.nextNote));
+          if (this.k % 2) AU.kick(AU.at(this.nextNote)); this.nextNote += 0.16;
+        }
+        if (S.n > 1) {
+          const h = PL[this.holder];
+          if (now - this.tArr > 0.45 && takeEvent(h, "up", this.tArr + 0.2)) {
+            this.from = this.holder; this.holder = (this.holder + 1) % S.n; this.tArr = now; AU.tone(700, 0.1, "square", 0.12, 0, 1200);
+            PL[this.holder].ev.forEach((e) => (e.used = true));
+          }
+        }
+        if (now >= this.tStop) { this.victim = this.holder; this.tBoom = now; AU.boom(); }
+      } else if (now - this.tBoom > 2.6) this.finish();
+    },
+    finish() {
+      if (this.done) return; this.done = true;
+      if (this.victim == null) this.victim = this.holder;
+      if (S.n > 1) PL[this.victim].trapped = true;
+      showBoard(`<h2>💥 ${PL[this.victim].name} 中招！</h2><p style="font-size:20px">${S.n > 1 ? "下一回合他會<b>直接跳到更難的動作</b>（被陷害）" : "只有一個人時不陷害"}</p><p class="note">暫定：搶炸彈中招者＝直接被陷害，不看陷害卡甲／乙。</p>`, 3.5, () => next());
+    },
+    skip() { this.finish(); },
+    big() {
+      const now = clock();
+      if (now < this.tStart) return { text: "💣 搶炸彈", sub: "炸彈在手上時「雙手舉過頭」就傳給右邊的人！音樂停的時候拿著就中招" };
+      if (this.victim != null) return { text: "💥 BOOM!", sub: PL[this.victim].name + " 中招" };
+      return { text: "🎶 快傳！", sub: "雙手舉過頭 = 傳出去", small: true };
+    },
+    drawVideo(g, V) {
+      const now = clock(), h = PL[this.holder];
+      const posOf = (p) => (p.meas ? { x: p.meas.nose.x, y: p.meas.nose.y - p.meas.tl * 0.55 } : { x: ((p.i + 0.5) / S.n) * ASPECT, y: 0.25 });
+      let pos = posOf(h);
+      if (this.from != null && now - this.tArr < 0.35) { const a = posOf(PL[this.from]), k = (now - this.tArr) / 0.35; pos = { x: a.x + (pos.x - a.x) * k, y: a.y + (pos.y - a.y) * k - Math.sin(k * Math.PI) * 0.1 }; }
+      const sz = (this.victim != null ? 90 + 40 * Math.sin(now * 30) : 56 + 6 * Math.sin(now * 12)) * (V.k / 500);
+      g.font = `${Math.max(30, sz)}px system-ui`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(this.victim != null ? "💥" : "💣", V.x(pos), V.y(pos)); g.textBaseline = "alphabetic";
+    },
+    target: () => null, red(p) { return this.victim === p.i; }, bad: () => null,
+    card(p) { return [this.holder === p.i && this.victim == null ? "💣 在你手上！舉雙手傳出去" : this.victim === p.i ? "💥 中招" : "", ""]; },
+    botTarget(b, now) {
+      if (this.holder !== b.i || this.victim != null || now < this.tStart) return null;
+      b.plan.bomb = b.plan.bomb && b.plan.bomb.tArr === this.tArr ? b.plan.bomb : { tArr: this.tArr, at: this.tArr + rand(0.5, 1.6) + b.react * 0.5 };
+      return now > b.plan.bomb.at && now < b.plan.bomb.at + 0.6 ? { ang: [180, 180, 180, 180, 180, -4, -4, 4, 4] } : null;
+    },
+  };
+}
+
+// ---------- 陷害卡：輪盤選人，持卡人舉雙手定案 ----------
+function TrapStage(prev) {
+  const scores = PL.map((p) => p.xs);
+  const want = S.trap === "A" ? Math.max(...scores) : Math.min(...scores);
+  const cands = PL.filter((p) => p.xs === want);
+  const holder = pick(cands);
+  const others = PL.filter((p) => p !== holder);
+  return {
+    kind: "trap", title: "😈 陷害卡",
+    enter() { this.k = 0; this.lock = null; this.tLast = this.t0; if (!others.length) this.skip(); },
+    update(now) {
+      if (this.lock == null) {
+        if (now - this.tLast > 0.9) { this.k = (this.k + 1) % others.length; this.tLast = now; AU.tone(600, 0.05, "square", 0.08); }
+        if ((now - this.t0 > 2 && takeEvent(holder, "up", this.t0 + 1.5)) || now - this.t0 > 10) { this.lock = others[this.k]; this.tLock = now; this.lock.trapped = true; AU.ding(); }
+      } else if (now - this.tLock > 2.4) next();
+    },
+    skip() { if (this.lock == null && others.length) { this.lock = others[this.k]; this.lock.trapped = true; } next(); },
+    big() {
+      if (!others.length) return { text: "", sub: "" };
+      if (this.lock) return { text: `😈 ${this.lock.name} 被陷害！`, sub: "下一回合他的動作直接跳到更難的" };
+      return { text: `😈 ${holder.name} 拿到陷害卡`, sub: `${S.trap === "A" ? "（最高分）" : "（最後一名）"}輪到想陷害的人時「雙手舉過頭」` };
+    },
+    target: () => null, red(p) { return this.lock ? this.lock === p : others[this.k] === p; }, bad: () => null,
+    card(p) { return [p === holder ? "🃏 持卡：舉雙手選人" : others[this.k] === p && !this.lock ? "👉 選他？" : "", ""]; },
+    botTarget(b, now) {
+      if (b.i !== holder.i || this.lock) return null;
+      this.botAt = this.botAt || this.t0 + rand(2.5, 6);
+      return now > this.botAt && now < this.botAt + 0.7 ? { ang: [180, 180, 180, 180, 180, -4, -4, 4, 4] } : null;
+    },
+  };
+}
+
+// ---------- 結算 ----------
+function FinalStage() {
+  return {
+    kind: "final", title: "🏆 最後結果",
+    enter() {
+      const main = PL.some((p) => p.rounds.length);
+      const rows = PL.slice().sort((a, b) => b.total - a.total).map((p, k) => {
+        const rs = p.rounds.filter(Boolean);
+        const sum = (f) => rs.reduce((s, r) => s + r[f], 0);
+        return `<tr><td>${["🥇", "🥈", "🥉", "4"][k]}</td><td><span class="chip" style="background:${p.color}"></span>${p.name}</td><td class="n">${sum("sim")}</td><td class="n">${sum("spd")}</td><td class="n">${sum("hold")}</td><td class="n" style="font-size:26px">${p.total}</td></tr>`;
+      }).join("");
+      showBoard(`<h2>🏆 最後結果</h2>${main ? `<table><tr><th></th><th>玩家</th><th>相似</th><th>速度</th><th>維持</th><th>總分 /${PL[0].rounds.filter(Boolean).length * 15}</th></tr>${rows}</table>` : "<p>（這次只玩額外關卡，沒有主回合分數）</p>"}
+        <div style="display:flex;gap:10px;margin-top:16px"><button class="main" style="flex:1" id="again">再玩一次</button><button style="flex:1" id="toSet">回設定</button></div>`, 0);
+      $("again").onclick = () => startGame(); $("toSet").onclick = () => quit();
+      AU.gong();
+    },
+    update() {}, skip() {}, big: () => null, target: () => null, red: () => false, bad: () => null, card: (p) => ["", String(p.total)],
+  };
+}
+
+// ======================= 記分板（HTML） =======================
+let boardTimer = null;
+function showBoard(html, sec, then) {
+  clearTimeout(boardTimer);
+  $("boardIn").innerHTML = html + (sec ? `<div class="note">（${sec.toFixed(0)} 秒後繼續，點一下可跳過）</div>` : "");
+  $("board").classList.add("on");
+  const go = () => { $("board").onclick = null; clearTimeout(boardTimer); hideBoard(); then && then(); };
+  if (sec) { boardTimer = setTimeout(go, (sec * 1000) / SPEED); $("board").onclick = go; } else $("board").onclick = null;
+}
+function hideBoard() { $("board").classList.remove("on"); }
+function showRoundBoard(st, then) {
+  const rows = PL.slice().sort((a, b) => b.total - a.total).map((p, k) => {
+    const s = st.score[p.i];
+    return `<tr><td>${k + 1}</td><td><span class="chip" style="background:${p.color}"></span>${p.name}${st.trapped[p.i] ? " 😈" : ""}</td><td class="n">${s.sim}</td><td class="n">${s.spd}</td><td class="n">${s.hold}</td><td class="n">+${s.tot}</td><td class="n" style="font-size:24px">${p.total}</td></tr>`;
+  }).join("");
+  showBoard(`<h2>第 ${st.no} 回合：${st.base.name}</h2><table><tr><th>名次</th><th>玩家</th><th>相似</th><th>速度</th><th>維持</th><th>本回合</th><th>累計</th></tr>${rows}</table>`, 3.2, then);
+}
+function showExtraBoard(st, name, unit, then) {
+  const rows = PL.slice().sort((a, b) => b.xs - a.xs).map((p, k) => `<tr><td>${k + 1}</td><td><span class="chip" style="background:${p.color}"></span>${p.name}</td><td class="n" style="font-size:24px">${p.xs}</td></tr>`).join("");
+  PL.forEach((p) => p.xsAll.push(p.xs));
+  showBoard(`<h2>${name} 結果</h2><table><tr><th>名次</th><th>玩家</th><th>${unit}</th></tr>${rows}</table><p class="note">暫定：額外關卡分數不算進 150 分，只決定陷害卡給誰（${S.trap === "A" ? "甲：最高分" : "乙：最後一名"}）。</p>`, S.n > 1 ? 3.5 : 2.5, S.n > 1 ? then : () => next());
+}
+
+// ======================= 繪圖 =======================
+const cv = $("cv"), g = cv.getContext("2d");
+let W = 0, H = 0;
+function fit() {
+  const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function videoRect() { // 影像 contain 在整個畫面
+  const vw = ASPECT, vh = 1, s = Math.min(W / vw, H / vh), w = vw * s, h = vh * s, x = (W - w) / 2, y = (H - h) / 2;
+  return { x0: x, y0: y, w, h, k: h, x: (p) => x + (p.x / ASPECT) * w, y: (p) => y + p.y * h };
+}
+const SKEL = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function draw() {
+  fit();
+  const V = videoRect();
+  g.fillStyle = "#0b1020"; g.fillRect(0, 0, W, H);
+  if (S.mode === "cam" && video.readyState >= 2) {
+    g.save(); g.translate(V.x0 + V.w, V.y0); g.scale(-1, 1); g.drawImage(video, 0, 0, V.w, V.h); g.restore();
+    g.fillStyle = "rgba(11,16,32,.35)"; g.fillRect(0, 0, W, H);
+  } else {
+    const grd = g.createLinearGradient(0, V.y0, 0, V.y0 + V.h); grd.addColorStop(0, "#18244a"); grd.addColorStop(0.75, "#101834"); grd.addColorStop(1, "#2a2140");
+    g.fillStyle = grd; g.fillRect(V.x0, V.y0, V.w, V.h);
+  }
+  // 站位分隔線＋地上站位
+  for (let i = 0; i < S.n; i++) {
+    const x0 = V.x0 + (i * V.w) / S.n, x1 = V.x0 + ((i + 1) * V.w) / S.n;
+    if (i) { g.strokeStyle = "rgba(255,255,255,.22)"; g.setLineDash([10, 10]); g.lineWidth = 2; g.beginPath(); g.moveTo(x0, V.y0); g.lineTo(x0, V.y0 + V.h); g.stroke(); g.setLineDash([]); }
+    const p = PL[i]; if (!p) continue;
+    g.fillStyle = p.color + "33"; g.beginPath(); g.ellipse((x0 + x1) / 2, V.y0 + V.h * 0.66, (x1 - x0) * 0.32, V.h * 0.035, 0, 0, 7); g.fill();
+    g.fillStyle = p.color; g.font = "900 22px system-ui"; g.textAlign = "center"; g.fillText(p.name, (x0 + x1) / 2, V.y0 + 64);
+  }
+  // 鏡頭上的骨架＋頭頂標記
+  PL.forEach((p) => {
+    if (!p.present || !p.pts) return;
+    g.strokeStyle = p.color; g.lineWidth = S.mode === "demo" ? 9 : 5; g.lineCap = "round";
+    for (const [a, b] of SKEL) { const A = p.pts[a], B = p.pts[b]; if (A.v < 0.5 || B.v < 0.5) continue; g.beginPath(); g.moveTo(V.x(A), V.y(A)); g.lineTo(V.x(B), V.y(B)); g.stroke(); }
+    const n = p.meas.nose, hx = V.x(n), hy = V.y({ y: n.y - p.meas.tl * 0.45 });
+    if (S.mode === "demo") { g.fillStyle = p.color; g.beginPath(); g.arc(V.x(n), V.y(n), p.meas.tl * 0.18 * V.k, 0, 7); g.fill(); }
+    g.fillStyle = p.color; g.beginPath(); g.moveTo(hx, hy + 14); g.lineTo(hx - 12, hy - 4); g.lineTo(hx + 12, hy - 4); g.fill();
+    g.beginPath(); g.arc(hx, hy - 20, 17, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "900 20px system-ui"; g.textAlign = "center"; g.fillText(String(p.i + 1), hx, hy - 13);
+  });
+  if (stage && stage.drawVideo) stage.drawVideo(g, V);
+  drawCards();
+  drawBig();
+}
+function drawCards() {
+  if (!stage) return;
+  const pad = 8, cardH = Math.min(H * 0.42, 330), y0 = H - cardH - Math.max(8, 8), cw = W / S.n;
+  PL.forEach((p) => {
+    const x0 = p.i * cw + pad, w = cw - pad * 2, red = stage.red && stage.red(p);
+    g.fillStyle = "rgba(10,16,34,.88)"; rr(x0, y0, w, cardH, 16); g.fill();
+    g.lineWidth = red ? 7 : 3; g.strokeStyle = red ? "#ff2d3d" : p.color; g.stroke();
+    // 標題列
+    g.fillStyle = p.color; g.font = "900 18px system-ui"; g.textAlign = "left"; g.fillText(p.name + (p.present ? "" : "　⚠️ 沒看到"), x0 + 12, y0 + 26);
+    g.textAlign = "right"; g.fillStyle = "#fff"; g.fillText(stage.kind === "round" || stage.kind === "final" ? "總分 " + p.total : "", x0 + w - 12, y0 + 26);
+    if (red) { g.fillStyle = "#ff2d3d"; g.font = "900 16px system-ui"; g.textAlign = "center"; g.fillText("😈 被陷害", x0 + w / 2, y0 + 48); }
+    // 小人：後＝粗描邊目標，前＝細的自己
+    const bx = x0 + w / 2, bTop = y0 + 52, bH = cardH - 52 - 58, s = Math.min(bH / 3.2, w / 2.6), cy = bTop + bH / 2 + 0.42 * s;
+    const tgt = stage.target && stage.target(p);
+    if (tgt === "?") { g.fillStyle = "rgba(255,255,255,.18)"; g.font = `900 ${Math.round(s * 1.6)}px system-ui`; g.textAlign = "center"; g.fillText("?", bx, bTop + bH / 2 + s * 0.55); }
+    else if (tgt) drawFigure(g, tgt.a, bx, cy, s, { color: "#c3cbe3", w: s * 0.26, outline: "#05070f", ow: 4, bad: stage.bad && stage.bad(p), badColor: "#ff9b9b" });
+    if (p.present && p.meas) drawFigure(g, p.meas.ang, bx, cy, s, { color: p.color, w: Math.max(4, s * 0.08), outline: "#05070f", ow: 2 });
+    // 下方文字
+    const [a, b] = stage.card ? stage.card(p) : ["", ""];
+    g.textAlign = "left"; g.fillStyle = "#dfe6ff"; g.font = "700 15px system-ui"; g.fillText(a || "", x0 + 12, y0 + cardH - 18, w - 90);
+    g.textAlign = "right"; g.fillStyle = p.color; g.font = "900 34px system-ui"; g.fillText(b || "", x0 + w - 12, y0 + cardH - 14);
+  });
+}
+function drawBig() {
+  const b = stage && stage.big && stage.big(); if (!b) return;
+  const cy = H * (b.small ? 0.16 : 0.27), sz = Math.min(W * 0.085, b.small ? 52 : 92) * (1 + (b.pulse || 0) * 0.12);
+  g.textAlign = "center"; g.font = `900 ${sz}px system-ui`; g.lineWidth = 8; g.strokeStyle = "rgba(0,0,0,.65)"; g.lineJoin = "round";
+  if (b.text) { g.strokeText(b.text, W / 2, cy); g.fillStyle = "#fff"; g.fillText(b.text, W / 2, cy); }
+  if (b.sub) { g.font = `800 ${Math.min(W * 0.03, 28)}px system-ui`; g.lineWidth = 6; g.strokeText(b.sub, W / 2, cy + sz * 0.62); g.fillStyle = "#ffe48a"; g.fillText(b.sub, W / 2, cy + sz * 0.62); }
+  if (b.bar != null) { const bw = Math.min(W * 0.5, 520), bx = W / 2 - bw / 2, by = cy + sz * 0.62 + 18; g.fillStyle = "rgba(255,255,255,.2)"; rr(bx, by, bw, 12, 6); g.fill(); g.fillStyle = b.bar > 0.3 ? "#3ccf8e" : "#ff5a6a"; rr(bx, by, bw * clamp(b.bar), 12, 6); g.fill(); }
+}
+
+// ======================= 主迴圈 =======================
+let lastT = 0;
+function loop() {
+  if (!running) return;
+  requestAnimationFrame(loop);
+  const now = clock(), dt = Math.min(0.1, now - (lastT || now)); lastT = now;
+  let raws = null;
+  if (S.mode === "demo") raws = botFrame(now, dt);
+  else raws = camFrame();
+  if (raws) {
+    updatePlayers(raws, now);
+    fpsN++; const pn = performance.now(); if (pn - fpsT > 1000) { fps = (fpsN * 1000) / (pn - fpsT); fpsN = 0; fpsT = pn; }
+  }
+  if (stage && stage.update) stage.update(now, dt);
+  $("hudT").textContent = stage ? (typeof stage.title === "string" ? stage.title : stage.title) : "";
+  $("hudS").textContent = `${S.mode === "demo" ? "示範" : "鏡頭 " + S.model} · ${fps.toFixed(0)} fps${S.mode === "cam" ? " · 推論 " + inferMs.toFixed(0) + " ms" : ""}`;
+  draw();
+  window.__wmdbg = () => ({ PL, stage });
+  window.__wm = { stage: stage && stage.kind, step: si, round, total: PL.map((p) => p.total), xs: PL.map((p) => p.xs), present: PL.map((p) => p.present), trapped: PL.map((p) => p.trapped) };
+}
+
+function startGame() {
+  makePlayers(); usedPoses.clear(); round = 0;
+  if (S.mode === "demo") makeBots();
+  steps = buildSteps(); si = -1;
+  hideBoard(); enter(CheckStage());
+}
+function quit() { running = false; stopCam(); hideBoard(); stage = null; $("intro").classList.add("on"); $("start").disabled = false; $("start").textContent = "開始"; }
+$("skip").onclick = () => stage && stage.skip && stage.skip();
+$("quit").onclick = quit;
+$("start").onclick = async () => {
+  $("err").textContent = ""; AU.init(); speak(" ");
+  try {
+    $("start").disabled = true; $("start").textContent = "準備中…";
+    if (S.mode === "cam") await startCam(); else ASPECT = 16 / 9;
+    $("intro").classList.remove("on");
+    running = true; lastT = 0; startGame(); requestAnimationFrame(loop);
+  } catch (e) { $("err").textContent = String((e && e.message) || e); $("start").disabled = false; $("start").textContent = "再試一次"; }
+};
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => (voices = speechSynthesis.getVoices());
+if (Q.get("auto") === "1") $("start").click();
+</script>
+</body>
+</html>
