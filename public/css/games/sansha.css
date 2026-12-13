@@ -346,3 +346,9 @@
 .sx-ov .pop.aim { color: #ff6b5a; font-size: 26px; animation: sxAim .8s ease-in-out infinite alternate; }
 @keyframes sxAim { 100% { filter: drop-shadow(0 0 8px #ff3b2a); } }
 @media (prefers-reduced-motion: reduce) { .sx-in *, .sx-ghost, .sx-ghost *, .sx-jd, .sx-jd * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* 手機卡片飛入（12-14）：五將掉進來（heroEnter）、新手牌從右邊飛進手牌列 */
+.sx-ph .sx-enter { animation: sxHeroEnter .42s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.sx-ph .sx-new { animation: sxCardIn .45s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes sxCardIn { 0% { opacity: 0; transform: translate(120px, -30px) rotate(12deg) scale(.8); } 70% { opacity: 1; transform: translate(-4px, 2px) rotate(-1deg); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sx-ph .sx-enter, .sx-ph .sx-new { animation: none; } }

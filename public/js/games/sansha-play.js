@@ -486,6 +486,36 @@
       }
     }
     if (g.phase !== "assign") assignPick = { main: null, sub: null };
+    if (changed) cardsIn(g);
+  }
+
+  // 卡片飛入（12-14，照設計檔 1.html heroEnter）：剛進「設定主副將」五將一張張掉進來；手牌只有新拿到的牌從右邊飛進來
+  let inPhase = null;
+  let seenCards = null;
+  function cardsIn(g) {
+    const root = document.querySelector(".sx-ph");
+    if (!root) return;
+    if (g.phase === "assign" && inPhase !== "assign") {
+      root.querySelectorAll(".sx-assign .sx-hero").forEach((el, i) => {
+        el.style.setProperty("--i", i);
+        el.classList.add("sx-enter");
+        el.addEventListener("animationend", () => el.classList.remove("sx-enter"), { once: true });
+      });
+    }
+    inPhase = g.phase;
+    if (g.phase !== "battle") {
+      seenCards = null;
+      return;
+    }
+    const els = [...root.querySelectorAll("#sxHand .sx-card[data-card]")];
+    const fresh = seenCards ? els.filter((el) => !seenCards.has(el.dataset.card)) : els;
+    fresh.forEach((el, i) => {
+      el.style.setProperty("--i", i);
+      el.classList.add("sx-new");
+      el.addEventListener("animationend", () => el.classList.remove("sx-new"), { once: true });
+    });
+    seenCards = seenCards || new Set();
+    els.forEach((el) => seenCards.add(el.dataset.card));
   }
 
   // ================= 點擊 =================

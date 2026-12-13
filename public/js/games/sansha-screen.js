@@ -1265,8 +1265,17 @@
   // 出殺等回應（12-14）：出殺先蓄力指著對方，等對方出閃／不出，才衝過去 → 閃開或中招
   let pend = null; // { g, aid, tid, type, mark }
   const PEND_KEEP = new Set(["respond", "pass", "judge", "skill", "info", "timing", "draw", "mod"]);
+  // 語音唱牌（12-14）：出牌、打出牌都唸牌名（🔊 關掉就不唸；連續出牌時後面的蓋掉前面的）
+  function sayCard(g, l) {
+    if (!ctxRef || !ctxRef.speech || !ctxRef.state || !ctxRef.state.room || !ctxRef.state.room.voice) return;
+    let name = "";
+    if (l.type === "use" && !/重鑄/.test(l.text || "")) name = cardDef(g, l.key).name;
+    else if (l.type === "respond") name = ((l.text || "").match(/【(.+?)】/) || [])[1] || "";
+    if (name) ctxRef.speech.speak(name, undefined, "excited");
+  }
   async function playLog(g, l) {
     if (!W3) return;
+    sayCard(g, l);
     const F = W3.figs;
     const fig = l.hero && F[l.hero];
     // 判定：畫面中間亮大牌、再丟判定牌上去
@@ -1662,7 +1671,7 @@
         [
           { transform: "none", opacity: 1 },
           { transform: "translateY(-18px) scale(1.08)", opacity: 1, offset: 0.25 },
-          { transform: `translate(${dx}px, ${dy}px) scale(.3) rotate(${side === "red" ? -10 : 10}deg)`, opacity: 0.15 },
+          { transform: `translate(${dx}px, ${dy}px) scale(.35) rotate(${side === "red" ? -10 : 10}deg)`, opacity: 0.6 },
         ],
         { duration: 650, easing: "cubic-bezier(.5,0,.7,1)", fill: "forwards" }
       );
