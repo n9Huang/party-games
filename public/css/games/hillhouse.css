@@ -612,9 +612,9 @@ body.is-board, body.is-board .screen { background-color: #B4AAA2;
 
 .hh-ph-scrim .hh-cab-front .muted { color: var(--hh-ink-muted); }
 .hh-hb-btn .hh-gi { font-size: 1rem; }
-/* 鬼魂開始後：背景加潑墨（草稿 haunt-splatter；圖片之後可換成草稿原圖） */
+/* 鬼魂開始後：背景加潑墨（草稿 haunt-splatter；圖片＝草稿原圖） */
 body.is-board.hh-haunt-on .screen { position: relative; }
-body.is-board.hh-haunt-on .screen::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .6;
-  background: url("/img/hillhouse/haunt-splatter.webp") center / cover no-repeat; animation: hhSplatIn 1.2s ease; }
+body.is-board.hh-haunt-on .screen::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .75;
+  background: url("/img/hillhouse/haunt-splatter.webp") center / cover no-repeat; filter: brightness(1.32) contrast(1.08); animation: hhSplatIn 1.2s ease; }
 body.is-board.hh-haunt-on #main { position: relative; z-index: 1; }
 @keyframes hhSplatIn { from { opacity: 0; transform: scale(1.04); } }
