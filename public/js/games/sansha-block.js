@@ -2,6 +2,7 @@
 // 規劃見 Claude Doc「殺三國方塊人偶零件規劃」：所有武將共用同一副身體與動作，靠 look 欄位挑零件和顏色。
 // 座標單位「格」：頭 8、身體 8×12×4、手腳 4×12×4，總高 32 格；身體正面朝 +z，右手在 -x。
 // 第一階段只有 look.block = true 的武將（張飛、小喬）使用。
+// 12-13 起預設用「新人偶」（約 4 頭身、手肘膝蓋真的彎、寬袖褲裙等版型、關節彈簧慢半拍）；look.block_style = "big" 才用舊的大頭方塊人。
 
 const C = 0.065; // 一格的長度（公尺）
 const TD = 2; // 每格 2×2 像素
@@ -56,6 +57,14 @@ class Skin {
     return this;
   }
 }
+
+// 新人偶的方塊位置（格；x 左右、y 高、z 前後(+z 在前)）。脖子頂固定在 24 格，舊的頭和頭飾直接沿用。
+const AG = {
+  m: { thigh: [0.06, 3.52, 1.87], shin: [0.19, 3.03, 1.56], foot: [0.19, 3.03, -1.87, 2.97, 1.65], hip: 13.68, knee: 6.74, body: [3.62, 23.17, 2.41],
+       arm: [3.79, 6.41, 1.31], shoulderY: 22.17, elbowY: 16.14, wristY: 10.11 },
+  f: { thigh: [0.13, 3.5, 1.82], shin: [0.43, 3.2, 1.52], foot: [0.43, 3.2, -1.96, 3.11, 1.73], hip: 13.8, knee: 6.8, body: [3.23, 23.14, 2.7],
+       arm: [3.41, 5.77, 1.18], shoulderY: 22.08, elbowY: 16.0, wristY: 9.93, bust: [2.53, 19.41, 22.87, 2.85] },
+};
 
 export function create(T) {
   const texOf = (cv) => {
@@ -118,14 +127,34 @@ export function create(T) {
       J[name] = g;
       return g;
     };
-    joint("root", null, [0, 12, 0]);
-    joint("waist", "root", [0, 12, 0]);
-    joint("neck", "waist", [0, 24, 0]);
-    for (const [s, x] of [["r", -6], ["l", 6]]) {
-      joint("shoulder_" + s, "waist", [x, 22, 0]);
-      joint("elbow_" + s, "shoulder_" + s, [x, 16, 0]);
-      joint("hip_" + s, "root", [x / 3, 12, 0]);
-      joint("knee_" + s, "hip_" + s, [x / 3, 6, 0]);
+    const ANIME = (L.block_style || "anime") !== "big";
+    const G = AG[female ? "f" : "m"];
+    if (ANIME) { // 新人偶：用 Bone 當關節，手腳才能真的彎（SkinnedMesh）
+      const bone = (name, parent, abs) => {
+        const g = new T.Bone(); const p = parent ? J[parent] : null; g.userData.abs = abs;
+        g.position.set(...(p ? abs.map((v, i) => (v - p.userData.abs[i]) * C) : abs.map((v) => v * C)));
+        (p || body).add(g); J[name] = g; return g;
+      };
+      bone("root", null, [0, G.hip, 0]);
+      bone("waist", "root", [0, G.hip, 0]);
+      bone("neck", "waist", [0, 24, 0]);
+      const ax = (G.arm[0] + G.arm[1]) / 2, lx = (G.thigh[0] + G.thigh[1]) / 2;
+      for (const [s, sg] of [["r", -1], ["l", 1]]) {
+        bone("shoulder_" + s, "waist", [sg * ax, G.shoulderY - 0.6, 0]);
+        bone("elbow_" + s, "shoulder_" + s, [sg * ax, G.elbowY, 0]);
+        bone("hip_" + s, "root", [sg * lx, G.hip, 0]);
+        bone("knee_" + s, "hip_" + s, [sg * lx, G.knee, 0]);
+      }
+    } else {
+      joint("root", null, [0, 12, 0]);
+      joint("waist", "root", [0, 12, 0]);
+      joint("neck", "waist", [0, 24, 0]);
+      for (const [s, x] of [["r", -6], ["l", 6]]) {
+        joint("shoulder_" + s, "waist", [x, 22, 0]);
+        joint("elbow_" + s, "shoulder_" + s, [x, 16, 0]);
+        joint("hip_" + s, "root", [x / 3, 12, 0]);
+        joint("knee_" + s, "hip_" + s, [x / 3, 6, 0]);
+      }
     }
     // 方塊零件：照 Blender 版的座標寫（x, y＝前後(負的在前), z＝高），掛到關節上
     const mbox = (jn, x0, y0, z0, w, d, h, sk) => {
@@ -166,6 +195,12 @@ export function create(T) {
 
     // ---------- 下身 ----------
     const lower = L.lower || (female ? "robe" : "pants");
+    const top = L.top || (female ? "robe" : "scale");
+    const back = L.back || (female ? "shawl" : "cape");
+    const sleeve = L.sleeve || (female ? "wide" : "narrow");
+    const skinned = [];
+    let capeJ = null;
+    if (ANIME) animeBody(); else {
     const robeSkin = (sk, flowers, hem) => {
       sk.stripes(DARK(pal.main, 0.8), 4);
       if (flowers) for (const f of ["front", "left", "right", "back"]) {
@@ -205,7 +240,6 @@ export function create(T) {
     }
 
     // ---------- 上身 ----------
-    const top = L.top || (female ? "robe" : "scale");
     const bd = new Skin(8, 12, 4);
     if (top === "scale") {
       const IRONL = LIGHT(pal.main), IROND = DARK(pal.main, 0.55);
@@ -232,7 +266,6 @@ export function create(T) {
     }
     mbox("waist", -4, -2, 12, 8, 4, 12, bd);
     // 背後
-    const back = L.back || (female ? "shawl" : "cape");
     if (back === "cape") {
       const sk = new Skin(8.4, 15.5, 0.8).fill(pal.sub, 6);
       for (const f of ["back", "front"]) { const [W, H] = sk.size[f]; for (let x = 1; x < W; x += 4) sk.rect(f, x, 0, x, H - 1, DARK(pal.sub)); sk.rect(f, 0, H - 2, W - 1, H - 1, GOLD); }
@@ -246,7 +279,6 @@ export function create(T) {
       }
     }
     // ---------- 手 ----------
-    const sleeve = L.sleeve || (female ? "wide" : "narrow");
     const armC = top === "scale" ? pal.sub : pal.main;
     for (const [s, x] of [["r", -8], ["l", 4]]) {
       const ua = new Skin(4, 9, 4).fill(armC, 6).stripes(DARK(armC, 0.75), 3);
@@ -282,6 +314,143 @@ export function create(T) {
           for (const f of ["front", "left", "right", "back"]) { const [W, H] = sk.size[f]; sk.rect(f, 0, H - 1, W - 1, H - 1, GOLD); }
           mbox("shoulder_" + s, x - 0.7 + k * 0.15 + (s === "r" ? -0.3 : 0.3), -2.7 + k * 0.15, 24.4 - k * 1.3, w, w, 1.6, sk);
         }
+      }
+    }
+    } // 舊大頭方塊人的身體到這裡
+
+    // ---------- 新人偶的身體 ----------
+    function animeBody() {
+      const bx = G.body[0], by = G.body[1], bz = G.body[2], hip = G.hip;
+      const VC = new T.Color();
+      // 會彎的一段：一圈一圈的方框（y 高度、x0/x1、z0/z1、a＝吃上骨頭幾成），每段一個顏色（帶一點雜色，像像素貼皮）
+      const limb = (rings, cols, A, B) => {
+        const pos = [], colA = [], si = [], sw = [];
+        const corner = (r, i) => [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]][i];
+        let c3 = [0, 0, 0];
+        const vtx = (r, i) => { const [x, z] = corner(r, i); pos.push(x * C, r.y * C, z * C); colA.push(...c3); si.push(0, 1, 0, 0); sw.push(r.a, 1 - r.a, 0, 0); };
+        const quad = (p, q, r, t, c) => { const v = vary(col(c), 8); VC.setRGB(v[0] / 255, v[1] / 255, v[2] / 255, T.SRGBColorSpace); c3 = [VC.r, VC.g, VC.b]; for (const [rr, i] of [p, q, r, p, r, t]) vtx(rr, i); };
+        for (let n = 0; n < rings.length - 1; n++) {
+          const a = rings[n], b = rings[n + 1];
+          for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad([a, i], [b, i], [b, j], [a, j], cols[n]); }
+        }
+        const f = rings[0], l = rings[rings.length - 1];
+        quad([f, 0], [f, 3], [f, 2], [f, 1], cols[0]);
+        quad([l, 0], [l, 1], [l, 2], [l, 3], cols[cols.length - 1]);
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+        g.setAttribute("color", new T.Float32BufferAttribute(colA, 3));
+        g.setAttribute("skinIndex", new T.Uint16BufferAttribute(si, 4));
+        g.setAttribute("skinWeight", new T.Float32BufferAttribute(sw, 4));
+        g.computeVertexNormals();
+        const m = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+        mats.push(m);
+        const mesh = new T.SkinnedMesh(g, m);
+        mesh.castShadow = true; mesh.frustumCulled = false;
+        skinned.push([mesh, A, B]);
+      };
+      const ring = (y, cx, hw, cz, hd, a) => ({ y, x0: cx - hw, x1: cx + hw, z0: cz - hd, z1: cz + hd, a });
+      // 方塊（three 座標，格）掛到關節
+      const tbox = (jn, x0, y0, z0, x1, y1, z1, m) => {
+        const a = J[jn].userData.abs, mesh = new T.Mesh(new T.BoxGeometry((x1 - x0) * C, (y1 - y0) * C, (z1 - z0) * C), m);
+        mesh.position.set(((x0 + x1) / 2 - a[0]) * C, ((y0 + y1) / 2 - a[1]) * C, ((z0 + z1) / 2 - a[2]) * C);
+        mesh.castShadow = true; J[jn].add(mesh); return mesh;
+      };
+      const skinMats = (sk) => ORDER.map((f) => { const m = new T.MeshLambertMaterial({ map: texOf(sk.cv[f]) }); mats.push(m); return m; });
+      const flatM = (c) => { const m = new T.MeshLambertMaterial({ color: new T.Color(css(col(c))) }); mats.push(m); return m; };
+      const robeTop = top !== "scale";
+      const topC = robeTop ? (female ? LIGHT(pal.main) : pal.main) : pal.main;
+      // 上身：一個方塊＋像素貼皮
+      const W = bx * 2, H = by - hip, Dp = bz * 2;
+      const bd = new Skin(W, H, Dp);
+      if (!robeTop) {
+        const IRONL = LIGHT(pal.main), IROND = DARK(pal.main, 0.55);
+        bd.fill(pal.main, 4);
+        for (const f of ["front", "left", "right", "back"]) {
+          const [w, h] = bd.size[f];
+          for (let y = 4; y < h; y += 3) for (let x = (Math.floor(y / 3) % 2) * 2; x < w; x += 4) { bd.rect(f, x, y, x + 2, y, IRONL); bd.px(f, x + 1, y + 1, IROND); }
+        }
+        bd.band(Math.round(H * 2) - 4, GOLD, GOLDL, GOLDD);
+        const [fw] = bd.size.front, cx = fw / 2;
+        bd.rect("front", 0, 0, fw - 1, 2, pal.sub);
+        for (let y = 4; y < 13; y++) for (let x = 2; x < fw - 2; x++) if ((x - cx + 0.5) ** 2 + (y - 8.5) ** 2 <= 13) bd.px("front", x, y, (x + y) % 5 ? hx("#c8ccd4") : hx("#f2f4f8"));
+        bd.rect("front", cx - 2, 7, cx + 1, 10, hx("#a8acb4")); bd.rect("front", cx - 1, 8, cx, 9, GOLD);
+      } else {
+        bd.fill(topC, 5);
+        const [fw, fh] = bd.size.front, cx = fw / 2;
+        for (let y = 0; y < fh * 0.6; y++) { bd.rect("front", cx - 1 - Math.max(0, 5 - y), y, cx - 1, y, WHITE); bd.rect("front", Math.max(0, cx + 2 - y * 0.6), y, cx + 2 - y * 0.6 + 1, y, WHITE); }
+        for (const f of ["front", "left", "right", "back"]) {
+          const [w, h] = bd.size[f];
+          bd.rect(f, 0, h - 8, w - 1, h - 4, pal.sub); bd.rect(f, 0, h - 8, w - 1, h - 8, LIGHT(pal.sub)); bd.rect(f, 0, h - 6, w - 1, h - 6, GOLD);
+        }
+      }
+      tbox("waist", -bx, hip, -bz, bx, by, bz, skinMats(bd));
+      if (G.bust) { // 胸：側面看是尖端朝前的三角形（後面貼著身體，上斜面長、下斜面短）；兩個斜面貼上衣正面的圖，花紋接得起來
+        const hw = G.bust[0], yT = by - 1.0, yB = yT - (yT - (G.bust[1] - 0.4)) * 1.3, // 12-14 使用者：往下拉長 1.3 倍
+          yR = yT - (yT - yB) * 0.65, p = 1.3 * 1.8 * 1.3; // 12-14 使用者：尖端往前凸 1.8 倍，再 1.3 倍
+        const V = (x, y, z) => ({ p: [x * C, (y - hip) * C, z * C], uv: [(x + bx) / W, (y - hip) / H] });
+        const tl = V(-hw, yT, bz), tr = V(hw, yT, bz), bl = V(-hw, yB, bz), br = V(hw, yB, bz), rl = V(-hw, yR, bz + p), rr = V(hw, yR, bz + p);
+        const tris = [[tl, rl, rr], [tl, rr, tr], [rl, bl, br], [rl, br, rr], [tl, bl, rl], [tr, rr, br]], pos = [], uv = [];
+        for (const t of tris) for (const v of t) { pos.push(...v.p); uv.push(...v.uv); }
+        const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+        const mm = new T.MeshLambertMaterial({ map: texOf(bd.cv.front), side: T.DoubleSide }); mats.push(mm);
+        const m = new T.Mesh(g, mm); m.castShadow = true; J.waist.add(m);
+      }
+      if (!robeTop) { // 胸甲上的金腰帶
+        tbox("waist", -bx - 0.1, hip, -bz - 0.1, bx + 0.1, hip + 1.2, bz + 0.1, flatM(GOLD));
+      }
+      // 背後：披風（會慢半拍晃）／披帛
+      if (back === "cape") {
+        capeJ = new T.Group(); capeJ.position.set(0, (by - 0.6 - hip) * C, (-bz - 0.2) * C); J.waist.add(capeJ);
+        const sk = new Skin(W + 0.4, by - 0.6 - (hip - 4), 0.8).fill(pal.sub, 6);
+        for (const f of ["back", "front"]) { const [w, h] = sk.size[f]; for (let x = 1; x < w; x += 4) sk.rect(f, x, 0, x, h - 1, DARK(pal.sub)); sk.rect(f, 0, h - 2, w - 1, h - 1, GOLD); }
+        const ch = by - 0.6 - (hip - 4), cm = new T.Mesh(new T.BoxGeometry((W + 0.4) * C, ch * C, 0.8 * C), skinMats(sk));
+        cm.position.set(0, (-ch / 2) * C, -0.4 * C); cm.castShadow = true; capeJ.add(cm);
+      } else if (back === "shawl") {
+        tbox("waist", -bx - 0.4, by - 2, -bz - 0.5, bx + 0.4, by, -bz, flatM(pal.sub));
+      }
+      // 手：上臂＋前臂一整條，手肘那圈各吃一半
+      const armC = !robeTop ? pal.sub : topC, cuffC = GOLD;
+      for (const [s, sg] of [["r", -1], ["l", 1]]) {
+        const cx = sg * (G.arm[0] + G.arm[1]) / 2, hw = (G.arm[1] - G.arm[0]) / 2, hd = G.arm[2];
+        const yt = G.shoulderY, ye = G.elbowY, yw = G.wristY;
+        if (sleeve === "wide") {
+          limb([ring(yt, cx, hw, 0, hd, 1), ring(ye + (yt - ye) * 0.3, cx, hw, 0, hd, 1), ring(ye, cx, hw * 1.05, 0, hd * 1.05, 0.5),
+                ring(ye - (ye - yw) * 0.3, cx, hw * 1.15, 0, hd * 1.15, 0), ring(yw + 0.2, cx, hw * 1.75, 0.1, hd * 1.9, 0), ring(yw - 0.9, cx, hw * 1.85, 0.1, hd * 2.0, 0)],
+               [armC, armC, armC, armC, cuffC], J["shoulder_" + s], J["elbow_" + s]);
+        } else {
+          const fore = !robeTop ? pal.main : armC;
+          limb([ring(yt, cx, hw, 0, hd, 1), ring(ye + (yt - ye) * 0.3, cx, hw, 0, hd, 1), ring(ye, cx, hw, 0, hd, 0.5),
+                ring(ye - (ye - yw) * 0.3, cx, hw, 0, hd, 0), ring(yw + 1.4, cx, hw * 1.08, 0, hd * 1.08, 0), ring(yw, cx, hw * 1.08, 0, hd * 1.08, 0)],
+               [armC, armC, fore, fore, cuffC], J["shoulder_" + s], J["elbow_" + s]);
+        }
+        tbox("elbow_" + s, cx - hw * 0.82, yw - 2.0, -hd * 0.82, cx + hw * 0.82, yw + 0.4, hd * 0.82, flatM(pal.skin));
+        if ((L.shoulder || (top === "scale" ? "triple" : "none")) === "triple") {
+          for (let k = 0; k < 3; k++) {
+            const e = 0.9 - k * 0.15, ytop = yt + 0.9 - k * 1.2;
+            tbox("shoulder_" + s, cx - hw - e + sg * 0.3, ytop - 1.4, -hd - e, cx + hw + e + sg * 0.3, ytop, hd + e, flatM(k % 2 ? LIGHT(pal.main) : pal.main));
+            tbox("shoulder_" + s, cx - hw - e - 0.05 + sg * 0.3, ytop - 1.45, -hd - e - 0.05, cx + hw + e + 0.05 + sg * 0.3, ytop - 1.15, hd + e + 0.05, flatM(GOLD));
+          }
+        }
+      }
+      // 腳：大腿＋小腿一整條。褲子＝直筒＋靴；長袍／褲裙＝往下張開，兩腳併起來像長裙
+      const ya = G.foot[4];
+      for (const [s, sg] of [["r", -1], ["l", 1]]) {
+        const A = J["hip_" + s], B = J["knee_" + s], yk = G.knee;
+        if (lower === "pants") {
+          const cx = sg * (G.thigh[0] + G.thigh[1]) / 2, hw = (G.thigh[1] - G.thigh[0]) / 2, hd = G.thigh[2];
+          const PANT = hx("#3a2a22"), BOOT = hx("#2a1e18");
+          limb([ring(hip + 0.6, cx, hw, 0, hd, 1), ring(yk + (hip - yk) * 0.3, cx, hw, 0, hd, 1), ring(yk, cx, hw, 0, hd, 0.5),
+                ring(yk - (yk - ya) * 0.25, cx, hw * 0.95, 0, hd * 0.95, 0), ring(ya + 2.6, cx, hw * 1.02, 0, hd * 1.02, 0), ring(ya, cx, hw * 1.05, 0, hd * 1.05, 0)],
+               [PANT, PANT, PANT, pal.main, BOOT], A, B);
+        } else {
+          const out0 = G.thigh[1] + 0.2, d0 = G.thigh[2] + 0.6, skirt = female ? pal.main : DARK(pal.main, 0.85);
+          const r2 = (y, out, dz, a) => ({ y, x0: sg > 0 ? 0 : -out, x1: sg > 0 ? out : 0, z0: -dz, z1: dz, a });
+          limb([r2(hip + 1.4, out0, d0, 1), r2(yk + (hip - yk) * 0.35, out0 + 0.5, d0 + 0.4, 1), r2(yk, out0 + 0.8, d0 + 0.6, 0.5),
+                r2(yk - (yk - ya) * 0.4, out0 + 1.3, d0 + 0.9, 0), r2(ya + 0.9, out0 + 1.8, d0 + 1.2, 0), r2(ya - 0.3, out0 + 1.9, d0 + 1.3, 0)],
+               [skirt, skirt, skirt, skirt, GOLD], A, B);
+        }
+        const [fx0, fx1, fz0, fz1, fh] = G.foot;
+        tbox("knee_" + s, sg > 0 ? fx0 + 0.1 : -fx1 + 0.1, 0, fz0, sg > 0 ? fx1 - 0.1 : -fx0 - 0.1, fh + 0.4, fz1 + 0.3, flatM(lower === "pants" ? INK : female ? WHITE : hx("#2a1e18")));
       }
     }
 
@@ -353,7 +522,10 @@ export function create(T) {
       const sk = new Skin(8, 13, 2).fill(pal.hair, 4);
       for (const f of ["back", "left", "right", "bottom"]) { const [W, H] = sk.size[f]; for (let x = 1; x < W; x += 3) sk.rect(f, x, 0, x, H - 1, LIGHT(pal.hair)); }
       sk.rect("back", 5, 4, 10, 6, pal.main); sk.rect("back", 7, 7, 8, 10, pal.main);
-      mbox("neck", -4, 2.6, 18.5, 8, 2, 13, sk);
+      const hm = mbox("neck", -4, 2.6, 18.5, 8, 2, 13, sk);
+      if (ANIME) { // 後髮掛在後腦，會慢半拍晃
+        const hj = new T.Group(); hj.position.set(0, 7.5 * C, -3.6 * C); J.neck.add(hj); hj.add(hm); hm.position.sub(hj.position); J.neck.userData.hair = hj;
+      }
     }
     // 鬍子
     if (L.beard === "bushy") {
@@ -470,7 +642,7 @@ export function create(T) {
     const ws = side === "blue" ? "r" : "l";
     const os = ws === "r" ? "l" : "r";
     const held = new T.Group(); // 武器掛點（hand）
-    held.position.set(0, -4.5 * C, 0.4 * C);
+    if (ANIME) held.position.set(0, -(G.elbowY - G.wristY + 1.0) * C, 0.2 * C); else held.position.set(0, -4.5 * C, 0.4 * C);
     J["elbow_" + ws].add(held);
     const REST = {};
     const rest = (n, x = 0, y = 0, z = 0) => { REST[n] = [x, y, z]; J[n].rotation.set(x, y, z); };
@@ -480,9 +652,10 @@ export function create(T) {
     let sit = false;
     function setSit(on) {
       sit = on;
-      body.position.y = on ? -0.46 : 0;
+      body.position.y = on ? (ANIME ? -0.46 - (G.hip - 12) * C : -0.46) : 0;
       const sp = 0.5;
-      rest("hip_r", on ? -1.35 : 0, 0, on ? -sp : 0); rest("hip_l", on ? -1.35 : 0, 0, on ? sp : 0);
+      const spr = ANIME ? 0.35 : sp;
+      rest("hip_r", on ? -1.35 : 0, 0, on ? -spr : 0); rest("hip_l", on ? -1.35 : 0, 0, on ? spr : 0);
       rest("knee_r", on ? 1.45 : 0); rest("knee_l", on ? 1.45 : 0);
     }
     // 每格畫面的動作（12-13 測試頁定案：生動待機＋誇張出招）
@@ -552,7 +725,7 @@ export function create(T) {
         if (sit) out.rear += 0.25 * j * wn;
         else { out.hop += 0.25 * j * wn; add("knee_l", 0.6 * j * wn); add("knee_r", 0.6 * j * wn); add("hip_l", -0.3 * j * wn); add("hip_r", -0.3 * j * wn); }
       }
-      for (const n in J) { const r = REST[n] || [0, 0, 0], d = D[n] || [0, 0, 0]; J[n].rotation.set(r[0] + d[0], r[1] + d[1], r[2] + d[2]); }
+      if (ANIME) springs(now, out); else for (const n in J) { const r = REST[n] || [0, 0, 0], d = D[n] || [0, 0, 0]; J[n].rotation.set(r[0] + d[0], r[1] + d[1], r[2] + d[2]); }
       body.rotation.z = out.lean;
       // 武器方向：維持騎手座標的直立，再加手腕轉動（抵銷身體、手臂的轉動）
       q.copy(body.quaternion);
@@ -561,9 +734,50 @@ export function create(T) {
       held.quaternion.copy(q).multiply(qz.setFromAxisAngle(Z, wrist));
       return out;
     }
-    // 12-13 使用者定：頭放大 1.3、身體斜向鏡頭（藍方往左轉、紅方往右轉，臉看得到）
-    J.neck.scale.setScalar(1.3);
+    // 新人偶：每個關節用「有彈性的彈簧」追目標角度 → 自然有先後、衝過頭再彈回（關節越末端越慢一點）
+    // 披風、後髮再多跟一層，慢半拍晃。畫面停住（now 不動）時直接到位。
+    const SPRING = { root: 7, waist: 6.5, neck: 4.2, shoulder_r: 5.2, shoulder_l: 5.2, elbow_r: 4.4, elbow_l: 4.4, hip_r: 6, hip_l: 6, knee_r: 5.5, knee_l: 5.5 };
+    const SV = {};
+    let lastNow = null, lastLunge = 0;
+    const lagS = { cape: [0, 0], hair: [0, 0] };
+    function springs(now, out) {
+      const dt = lastNow === null ? 0 : Math.min(0.05, now - lastNow);
+      lastNow = now;
+      for (const n in J) {
+        const r = REST[n] || [0, 0, 0], d = D[n] || [0, 0, 0];
+        const st = SV[n] || (SV[n] = { x: [r[0] + d[0], r[1] + d[1], r[2] + d[2]], v: [0, 0, 0] });
+        const w = 2 * Math.PI * (SPRING[n] || 5), z = 0.42;
+        for (let i = 0; i < 3; i++) {
+          const tg = r[i] + d[i];
+          if (dt <= 0) { st.x[i] = tg; st.v[i] = 0; continue; }
+          const steps = Math.ceil(dt / 0.008), h = dt / steps;
+          for (let k = 0; k < steps; k++) { st.v[i] += (w * w * (tg - st.x[i]) - 2 * z * w * st.v[i]) * h; st.x[i] += st.v[i] * h; }
+        }
+        J[n].rotation.set(st.x[0], st.x[1], st.x[2]);
+      }
+      // 披風、後髮：身體往前衝或往後仰時往反方向甩，平常微微飄
+      const dl = dt > 0 ? (out.lunge - lastLunge) / dt : 0; lastLunge = out.lunge;
+      const tilt = J.root.rotation.x + J.waist.rotation.x;
+      const lag = (o, s, tg, f) => {
+        if (!o) return;
+        if (dt <= 0) { s[0] = tg; s[1] = 0; } else { const w = 2 * Math.PI * f; s[1] += (w * w * (tg - s[0]) - 2 * 0.25 * w * s[1]) * dt; s[0] += s[1] * dt; }
+        o.rotation.x = Math.max(-0.2, Math.min(1.3, s[0]));
+      };
+      lag(capeJ, lagS.cape, Math.max(0, -tilt * 0.9) + Math.max(0, dl) * 0.25 + 0.04 + 0.03 * Math.sin(now * 2.3), 2.2);
+      lag(J.neck.userData.hair, lagS.hair, -(tilt + J.neck.rotation.x) * 0.8 + Math.max(0, dl) * 0.2 + 0.05, 2.6);
+    }
+    // 12-13 使用者定：身體斜向鏡頭（藍方往左轉、紅方往右轉，臉看得到）；舊大頭方塊人頭放大 1.3，新人偶頭本來就大，只放大 1.1
+    J.neck.scale.setScalar(ANIME ? 1.1 : 1.3);
     body.rotation.y = Math.PI / 2 + (side === "blue" ? -0.6 : 0.6);
+    if (skinned.length) { // 綁骨頭：所有關節歸零、身體不轉的狀態下綁
+      const ry = body.rotation.y, saved = {};
+      body.rotation.y = 0;
+      for (const n in J) { saved[n] = J[n].rotation.clone(); J[n].rotation.set(0, 0, 0); }
+      body.updateMatrixWorld(true);
+      for (const [mesh, A, B] of skinned) { body.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(new T.Skeleton([A, B])); }
+      for (const n in J) J[n].rotation.copy(saved[n]);
+      body.rotation.y = ry;
+    }
     setSit(false);
     body.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     return { body, J, held, faceMat, faceFor: faceCv, mats, setSit, animate, height: 32 * C, ws, os };
