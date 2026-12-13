@@ -367,3 +367,4 @@ html:lang(en) .title-art-tt { font-size: 9.5cqw; letter-spacing: 0; }
 .howto-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; gap: 14px; padding: 20px calc(16px + var(--safe-right, 0px)) 20px calc(16px + var(--safe-left, 0px));
   background: rgba(0, 0, 0, .55); }
 .howto-modal .howto-card { max-width: 480px; }
+.howto-modal.is-screen .howto-card { max-width: min(760px, 92vw); font-size: clamp(1rem, 2.2vh, 1.3rem); }

@@ -560,16 +560,26 @@
         <div class="s2-title"><span class="sticker">STAGE 2</span><h1>${t("screen.pickTitle")}${t2("screen.pickTitle")}</h1>
           <button class="btn small secondary reset-btn" data-action="reset-scores">${t("screen.resetScores")}</button></div>
         <div class="g-area"><div class="g-grid" id="gameCards"></div></div>
-        <div class="howto-strip hidden" id="gameHowto"></div>
         <div class="card host-strip">
           <div class="opts" id="gameOptions"></div>
           <div class="acts">
             <span id="startHint"></span>
+            <button class="btn secondary" data-action="show-howto" id="howtoBtn">📖 ${t("screen.showHowto")}</button>
             <button class="btn secondary" data-action="step" data-step="1">${t("screen.backStep1")}</button>
             <button class="btn big" data-action="start" id="startBtn">${t("screen.start")}</button>
           </div>
         </div>
       </section>`;
+  }
+
+  function openStage2Howto() {
+    const gm = ((info && info.games) || []).find((x) => x.id === selectedGame);
+    if (!gm || document.querySelector(".howto-modal")) return;
+    const m = document.createElement("div");
+    m.className = "howto-modal is-screen";
+    m.innerHTML = `${PG.howtoCard(gm.id, "screen", { icon: gm.icon, cls: "pop" })}<button type="button" class="btn big">${t("common.close")}</button>`;
+    m.addEventListener("click", () => m.remove());
+    document.body.appendChild(m);
   }
 
   function playersText(gm) {
@@ -600,14 +610,9 @@
       .join("");
 
     const gm = games.find((x) => x.id === selectedGame);
-    // 選中的遊戲：下面顯示玩法說明卡（開始前就能先講解）
-    const hw = document.getElementById("gameHowto");
-    const hwHtml = gm && gm.available ? PG.howtoCard(gm.id, "screen", { icon: gm.icon }) : "";
-    if (hw.dataset.k !== (gm ? gm.id : "") + PG.lang) {
-      hw.dataset.k = (gm ? gm.id : "") + PG.lang;
-      hw.innerHTML = hwHtml;
-    }
-    hw.classList.toggle("hidden", !hwHtml);
+    // 選中的遊戲：規則不常駐，按「📖 看規則」才跳出說明卡（12-13）
+    const hwBtn = document.getElementById("howtoBtn");
+    hwBtn.hidden = !(gm && gm.available && PG.howtoKeys(gm.id, "screen").length);
     const opts = (gameOptions[selectedGame] = gameOptions[selectedGame] || {});
     document.getElementById("gameOptions").innerHTML =
       gm && gm.options
@@ -1041,6 +1046,8 @@
       render();
     } else if (a === "reset-scores") {
       if (confirm(t("screen.confirmReset"))) cmd("resetScores");
+    } else if (a === "show-howto") {
+      openStage2Howto();
     } else if (a === "step") {
       setLobby({ step: Number(el.dataset.step) === 2 ? 2 : 1 });
       render();
