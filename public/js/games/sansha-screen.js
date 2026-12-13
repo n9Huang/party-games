@@ -382,9 +382,16 @@
   let THREE = null;
   let threeLoading = null;
   let W3 = null; // { renderer, scene, cam, figs, tiles, ... }
+  let BLOCK = null; // 方塊人偶（sansha-block.js）：look.block 的武將用
   let lastLogI = 0;
   let animQueue = Promise.resolve();
-  const loadThree = () => (threeLoading = threeLoading || import("/vendor/three-0.170.0.module.min.js").then((m) => (THREE = m)));
+  const loadThree = () =>
+    (threeLoading =
+      threeLoading ||
+      Promise.all([import("/vendor/three-0.170.0.module.min.js"), import("/js/games/sansha-block.js")]).then(([m, b]) => {
+        THREE = m;
+        BLOCK = b.create(m);
+      }));
 
   function scene3d(g) {
     const field = document.getElementById("sxField");
@@ -427,18 +434,36 @@
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     field.prepend(renderer.domElement);
     const scene = new T.Scene();
-    scene.background = new T.Color(0xbfdcef);
-    scene.fog = new T.Fog(0xbfdcef, 18, 44);
-    const cam = new T.PerspectiveCamera(40, 1, 0.1, 100);
+    {
+      // 天空漸層（12-13 方塊場景，照測試頁）
+      const c = document.createElement("canvas");
+      c.width = 2;
+      c.height = 256;
+      const g2 = c.getContext("2d");
+      const gr = g2.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, "#9cc4dc");
+      gr.addColorStop(0.6, "#d6e6e6");
+      gr.addColorStop(1, "#e8eee0");
+      g2.fillStyle = gr;
+      g2.fillRect(0, 0, 2, 256);
+      const t = new T.CanvasTexture(c);
+      t.colorSpace = T.SRGBColorSpace;
+      scene.background = t;
+    }
+    scene.fog = new T.Fog(0xcfe0e4, 16, 46);
+    const cam = new T.PerspectiveCamera(40, 1, 0.1, 120);
     // 0.155 之後燈光改物理單位：強度約 ×π 才跟示意版（r128）差不多亮
-    scene.add(new T.HemisphereLight(0xfff4dd, 0x6a8a4a, 2.2));
-    const sun = new T.DirectionalLight(0xffffff, 2.2);
-    sun.position.set(-3, 10, 7);
+    scene.add(new T.HemisphereLight(0xdcecff, 0x6b8a4a, 1.7));
+    const back = new T.DirectionalLight(0xffd9a0, 1.0); // 暖色逆光
+    back.position.set(3, 5, -9);
+    scene.add(back);
+    const sun = new T.DirectionalLight(0xfff0d8, 2.6);
+    sun.position.set(-5, 11, 7);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0008;
     sun.shadow.normalBias = 0.02;
-    Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 });
+    Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9 });
     scene.add(sun);
     const M = (c) => new T.MeshLambertMaterial({ color: c });
     const box = (w, h, d, c) => {
@@ -451,16 +476,58 @@
       grp.add(m);
       return m;
     };
-    // 地面
-    const ground = new T.Mesh(new T.PlaneGeometry(70, 70), M(0x8fb866));
+    // ---- 12-13 方塊場景（照測試頁）：像素雜訊貼圖、方塊樹石、草叢、遠山 ----
+    let sd = 3;
+    const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const TEX = {};
+    const noise = (hex, n = 18, px = 8, stripe) => {
+      const k = hex + ":" + n + ":" + px + ":" + (stripe || "");
+      if (TEX[k]) return TEX[k];
+      const c = document.createElement("canvas");
+      c.width = c.height = px;
+      const g2 = c.getContext("2d");
+      const base = new T.Color(hex);
+      for (let y = 0; y < px; y++)
+        for (let x = 0; x < px; x++) {
+          let v = ((rnd() * 2 - 1) * n) / 255;
+          if (stripe === "plank" && y % 4 === 3) v -= 0.12;
+          if (stripe === "plank" && x === ((y >> 2) * 3) % px) v -= 0.08;
+          g2.fillStyle = `rgb(${[base.r, base.g, base.b].map((u) => Math.max(0, Math.min(255, Math.round((Math.pow(u, 1 / 2.2) + v) * 255)))).join(",")})`;
+          g2.fillRect(x, y, 1, 1);
+        }
+      const t = new T.CanvasTexture(c);
+      t.magFilter = t.minFilter = T.NearestFilter;
+      t.generateMipmaps = false;
+      t.colorSpace = T.SRGBColorSpace;
+      t.wrapS = t.wrapT = T.RepeatWrapping;
+      return (TEX[k] = t);
+    };
+    const MAT = {};
+    // own＝不共用（格子要各自調透明度）
+    const mat = (hex, n, px, stripe, rep = 1, own) => {
+      const k = [hex, n, px, stripe, rep].join("|");
+      if (MAT[k] && !own) return MAT[k];
+      const t = noise(hex, n, px, stripe).clone();
+      t.repeat.set(rep, rep);
+      t.needsUpdate = true;
+      const m = new T.MeshLambertMaterial({ map: t });
+      if (!own) MAT[k] = m;
+      return m;
+    };
+    const cube = (w, h, d, m, x, y, z, parent = scene, shadow = true) => {
+      const o = new T.Mesh(new T.BoxGeometry(w, h, d), m);
+      o.position.set(x, y, z);
+      o.castShadow = shadow;
+      o.receiveShadow = true;
+      parent.add(o);
+      return o;
+    };
+    // 地面＋泥土路
+    const ground = new T.Mesh(new T.PlaneGeometry(90, 90), mat("#7fae55", 26, 16, null, 60));
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
-    const dirt = new T.Mesh(new T.PlaneGeometry(17, 3.4), M(0xb08a5a));
-    dirt.rotation.x = -Math.PI / 2;
-    dirt.position.y = 0.01;
-    dirt.receiveShadow = true;
-    scene.add(dirt);
+    cube(18, 0.04, 3.6, mat("#a88452", 22, 16, null, 6), 0, 0.02, 0, scene, false);
     // 格子 0–5：藍 0–2、紅 3–5；兩端沒人時半透明
     const TILE = 1.9;
     const STEP = TILE + 0.12;
@@ -470,17 +537,11 @@
       const blue = i < 3;
       const grp = new T.Group();
       const mats = [];
-      const base = box(TILE + 0.1, 0.1, TILE + 0.1, blue ? 0x23395e : 0x5e2420);
-      base.position.y = 0.04;
-      base.castShadow = false;
-      grp.add(base);
+      const base = cube(TILE + 0.1, 0.1, TILE + 0.1, mat(blue ? "#26405f" : "#5e2622", 14, 8, null, 1, true), 0, 0.04, 0, grp, false);
       mats.push(base.material);
       for (let p = 0; p < 4; p++) {
-        const pl = box(TILE, 0.16, TILE / 4 - 0.04, blue ? (p % 2 ? 0x6f93c8 : 0x5f84bb) : p % 2 ? 0xc8776f : 0xbb665f);
-        pl.castShadow = false;
-        pl.receiveShadow = false;
-        pl.position.set(0, 0.08, (p - 1.5) * TILE / 4);
-        grp.add(pl);
+        const pl = cube(TILE, 0.16, TILE / 4 - 0.04, mat(blue ? (p % 2 ? "#6f93c8" : "#5f84bb") : p % 2 ? "#c8776f" : "#b9655d", 20, 16, "plank", 2, true), 0, 0.08, ((p - 1.5) * TILE) / 4, grp, false);
+        pl.receiveShadow = true;
         mats.push(pl.material);
       }
       mats.forEach((m) => (m.transparent = true));
@@ -489,137 +550,121 @@
       scene.add(grp);
       tiles.push(grp);
     }
-    // 場景裝飾
-    const tree = (x, z, s = 1) => {
-      const grp = new T.Group();
-      const t = box(0.25 * s, 0.8 * s, 0.25 * s, 0x6b4a2b);
-      t.position.y = 0.4 * s;
-      grp.add(t);
-      const c = new T.Mesh(new T.ConeGeometry(0.7 * s, 1.5 * s, 6), M(0x4f8a3c));
-      c.position.y = 1.4 * s;
-      c.castShadow = true;
-      grp.add(c);
-      grp.position.set(x, 0, z);
-      scene.add(grp);
+    // 草叢（大量細長方塊）＋小花
+    {
+      const geo = new T.BoxGeometry(0.04, 0.2, 0.04);
+      geo.translate(0, 0.1, 0);
+      const N = 2600;
+      const inst = new T.InstancedMesh(geo, new T.MeshLambertMaterial({ color: 0xffffff }), N);
+      const o = new T.Object3D();
+      const col = new T.Color();
+      let k = 0;
+      while (k < N) {
+        const cx = (rnd() * 2 - 1) * 16;
+        const cz = (rnd() * 2 - 1) * 11;
+        if (Math.abs(cz) < 2.1 && Math.abs(cx) < 9.2) continue; // 路上不長草
+        const n = 3 + Math.floor(rnd() * 6);
+        for (let j = 0; j < n && k < N; j++, k++) {
+          o.position.set(cx + (rnd() - 0.5) * 0.4, 0, cz + (rnd() - 0.5) * 0.4);
+          o.rotation.set((rnd() - 0.5) * 0.5, rnd() * 3, (rnd() - 0.5) * 0.5);
+          o.scale.set(1, 0.6 + rnd() * 1.2, 1);
+          o.updateMatrix();
+          inst.setMatrixAt(k, o.matrix);
+          inst.setColorAt(k, col.setHSL(0.24 + rnd() * 0.06, 0.45, 0.32 + rnd() * 0.16));
+        }
+      }
+      inst.receiveShadow = true;
+      scene.add(inst);
+      const fl = new T.InstancedMesh(new T.BoxGeometry(0.07, 0.07, 0.07), new T.MeshLambertMaterial({ color: 0xffffff }), 160);
+      for (let i = 0; i < 160; i++) {
+        let x, z;
+        do {
+          x = (rnd() * 2 - 1) * 14;
+          z = (rnd() * 2 - 1) * 9;
+        } while (Math.abs(z) < 2.2 && Math.abs(x) < 9.5);
+        o.position.set(x, 0.12, z);
+        o.rotation.set(0, 0, 0);
+        o.scale.set(1, 1, 1);
+        o.updateMatrix();
+        fl.setMatrixAt(i, o.matrix);
+        fl.setColorAt(i, col.set(rnd() < 0.6 ? 0xffffff : 0xf4d35e));
+      }
+      scene.add(fl);
+    }
+    const grpAt = (x, z, s = 1, r = 0) => {
+      const g2 = new T.Group();
+      g2.position.set(x, 0, z);
+      g2.scale.setScalar(s);
+      g2.rotation.y = r;
+      scene.add(g2);
+      return g2;
     };
-    const fence = (x, z, n = 4, r = 0) => {
-      const grp = new T.Group();
-      for (let i = 0; i < n; i++) add(grp, box(0.1, 0.6, 0.1, 0x7a5530), i * 0.35, 0.3, 0);
-      add(grp, box(n * 0.35, 0.07, 0.06, 0x7a5530), (n - 1) * 0.175, 0.42, 0);
-      grp.position.set(x, 0, z);
-      grp.rotation.y = r;
-      scene.add(grp);
-    };
-    const tent = (x, z, c) => {
-      const t = new T.Mesh(new T.ConeGeometry(1, 1.3, 4), M(c));
-      t.position.set(x, 0.65, z);
-      t.rotation.y = Math.PI / 4;
-      t.castShadow = true;
-      scene.add(t);
+    const pine = (x, z, s) => {
+      const g2 = grpAt(x, z, s);
+      cube(0.3, 1.0, 0.3, mat("#6b4a2b", 24, 8), 0, 0.5, 0, g2);
+      [[1.6, 1.2], [1.25, 1.75], [0.95, 2.25], [0.6, 2.7], [0.3, 3.05]].forEach(([w, y]) => cube(w, 0.5, w, mat(y > 2.5 ? "#4f8f45" : "#3f7a3a", 28, 8), 0, y, 0, g2));
     };
     const rock = (x, z, s) => {
-      const r = new T.Mesh(new T.DodecahedronGeometry(s), M(0x9a9a92));
-      r.position.set(x, s * 0.6, z);
-      r.castShadow = true;
-      scene.add(r);
+      const g2 = grpAt(x, z, s);
+      cube(1, 0.6, 0.8, mat("#9a9a92", 22, 8), 0, 0.3, 0, g2);
+      cube(0.6, 0.35, 0.6, mat("#b0b0a6", 22, 8), 0.15, 0.75, -0.05, g2);
+      cube(0.4, 0.3, 0.5, mat("#8a8a84", 22, 8), -0.5, 0.15, 0.2, g2);
     };
-    const flag = (x, z, c) => {
-      const p = box(0.06, 1.6, 0.06, 0x5a3d22);
-      p.position.set(x, 0.8, z);
-      scene.add(p);
-      const f = box(0.5, 0.35, 0.03, c);
-      f.position.set(x + 0.27, 1.4, z);
-      scene.add(f);
+    const bush = (x, z, s) => {
+      const g2 = grpAt(x, z, s);
+      cube(0.9, 0.5, 0.8, mat("#4c8a3e", 30, 8), 0, 0.25, 0, g2);
+      cube(0.6, 0.35, 0.6, mat("#5c9c48", 30, 8), 0.1, 0.65, 0, g2);
+      cube(0.5, 0.3, 0.5, mat("#467f39", 30, 8), -0.45, 0.2, 0.2, g2);
     };
-    [[-8, -5], [-6.5, -6.5], [7, -5.5], [8.5, -4], [-9, 3.5], [9.5, 3], [1, -7.5], [-2, 6.5], [3, 7]].forEach(([x, z], i) => tree(x, z, 0.9 + (i % 3) * 0.2));
-    fence(-7, -2.6, 5, 0.2);
-    fence(4.5, -2.7, 5, -0.15);
-    fence(-7.5, 3.5, 4);
-    fence(6, 3.6, 4);
-    tent(-5, -4.6, 0xdfe7f2);
-    tent(5.5, -4.4, 0xf2dfdc);
-    // ---- S4 裝飾：營帳旗、燈籠、戰鼓、兵器架、遠山、草叢 ----
+    const wood = () => mat("#5a3d22", 20, 8);
     const lantern = (x, z) => {
-      add(scene, box(0.06, 1.5, 0.06, 0x5a3d22), x, 0.75, z);
-      add(scene, box(0.4, 0.06, 0.06, 0x5a3d22), x + 0.17, 1.48, z);
-      const l = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.34, 8), new T.MeshLambertMaterial({ color: 0xd8362b, emissive: 0x7a1408 }));
-      l.position.set(x + 0.32, 1.22, z);
-      scene.add(l);
-      add(scene, box(0.2, 0.04, 0.2, 0x2b1d14), x + 0.32, 1.41, z);
-      add(scene, box(0.2, 0.04, 0.2, 0x2b1d14), x + 0.32, 1.03, z);
+      cube(0.1, 2.0, 0.1, wood(), x, 1.0, z);
+      cube(0.6, 0.1, 0.1, wood(), x + 0.25, 1.95, z);
+      cube(0.34, 0.42, 0.34, new T.MeshLambertMaterial({ map: noise("#d8362b", 20, 8), emissive: 0x7a1408 }), x + 0.48, 1.62, z);
+      cube(0.4, 0.06, 0.4, mat("#2b1d14", 10, 8), x + 0.48, 1.86, z);
     };
     const drum = (x, z) => {
-      const d = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.5, 14), M(0x9e2a22));
-      d.rotation.z = Math.PI / 2;
-      d.position.set(x, 0.75, z);
-      d.castShadow = true;
-      scene.add(d);
-      [-0.26, 0.26].forEach((dx) => {
-        const f = new T.Mesh(new T.CylinderGeometry(0.43, 0.43, 0.04, 14), M(0xe8d9b0));
-        f.rotation.z = Math.PI / 2;
-        f.position.set(x + dx, 0.75, z);
-        scene.add(f);
-      });
-      [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]].forEach(([dx, dz]) => add(scene, box(0.07, 0.6, 0.07, 0x5a3d22), x + dx, 0.3, z + dz));
+      cube(0.9, 0.9, 0.6, mat("#9e2a22", 20, 8), x, 0.85, z);
+      cube(0.94, 0.94, 0.06, mat("#e8d9b0", 14, 8), x, 0.85, z + 0.32);
+      [[-0.3, -0.2], [0.3, -0.2], [-0.3, 0.2], [0.3, 0.2]].forEach(([dx, dz]) => cube(0.08, 0.5, 0.08, wood(), x + dx, 0.25, z + dz));
     };
-    const rack = (x, z, r) => {
-      const grp = new T.Group();
-      add(grp, box(0.08, 1.1, 0.08, 0x6b4a2b), -0.6, 0.55, 0);
-      add(grp, box(0.08, 1.1, 0.08, 0x6b4a2b), 0.6, 0.55, 0);
-      add(grp, box(1.3, 0.08, 0.1, 0x6b4a2b), 0, 0.95, 0);
-      add(grp, box(1.3, 0.08, 0.1, 0x6b4a2b), 0, 0.35, 0);
-      [-0.4, -0.1, 0.2, 0.45].forEach((dx, i) => {
-        add(grp, box(0.04, 1.5, 0.04, 0x5a3d22), dx, 0.75, 0.08);
-        add(grp, box(0.08, 0.22, 0.05, i % 2 ? 0xcfd6dc : 0xb03a2e), dx, 1.55, 0.08);
-      });
-      grp.position.set(x, 0, z);
-      grp.rotation.y = r || 0;
-      scene.add(grp);
+    const fence = (x, z, n, r = 0) => {
+      const g2 = grpAt(x, z, 1, r);
+      const m = mat("#7a5530", 22, 8);
+      for (let i = 0; i < n; i++) cube(0.12, 0.8, 0.12, m, i * 0.5, 0.4, 0, g2);
+      cube(n * 0.5, 0.08, 0.06, m, (n - 1) * 0.25, 0.6, 0, g2);
+      cube(n * 0.5, 0.08, 0.06, m, (n - 1) * 0.25, 0.3, 0, g2);
+    };
+    const flag = (x, z, c) => {
+      cube(0.08, 2.2, 0.08, wood(), x, 1.1, z);
+      cube(0.7, 0.5, 0.04, mat(c, 18, 8), x + 0.38, 1.9, z);
     };
     const mountain = (x, z, s, c) => {
-      const m = new T.Mesh(new T.ConeGeometry(4 * s, 5 * s, 5), M(c));
-      m.position.set(x, 2.4 * s, z);
-      scene.add(m);
-      const cap = new T.Mesh(new T.ConeGeometry(1.25 * s, 1.55 * s, 5), M(0xf2f2ee));
-      cap.position.set(x, 4.2 * s, z);
-      scene.add(cap);
-    };
-    const grass = (x, z) => {
-      for (let i = 0; i < 3; i++) {
-        const b = new T.Mesh(new T.ConeGeometry(0.07, 0.36, 4), M(i % 2 ? 0x5f9a45 : 0x76ad52));
-        b.position.set(x + (i - 1) * 0.1, 0.18, z + ((i * 7) % 3) * 0.05);
-        b.rotation.z = (i - 1) * 0.25;
-        scene.add(b);
+      const g2 = grpAt(x, z, s);
+      for (let i = 0; i < 6; i++) {
+        const w = 8 - i * 1.3;
+        cube(w, 1.2, w * 0.8, mat(i > 3 ? "#eef2f0" : c, 16, 8, null, 3), (i % 2) * 0.3, 0.6 + i * 1.2, 0, g2, false);
       }
     };
-    const tentFlag = (x, z, c) => {
-      add(scene, box(0.05, 1.1, 0.05, 0x5a3d22), x, 1.55, z);
-      add(scene, box(0.45, 0.3, 0.03, c), x + 0.24, 1.95, z);
-    };
-    tentFlag(-5, -4.6, 0x3d6fb6);
-    tentFlag(5.5, -4.4, 0xb4433a);
-    tent(-3.4, -5.6, 0xdfe7f2);
-    tent(7.2, -6.2, 0xf2dfdc);
-    lantern(-3.2, -2.3);
-    lantern(2.6, -2.3);
-    lantern(-7.6, -3.3);
-    lantern(7.9, -3.3);
-    drum(-8.2, -1.2);
-    drum(8.4, -1.4);
-    rack(-2.2, -4, 0.1);
-    rack(3.2, -4.1, -0.1);
-    mountain(-12, -20, 1.6, 0x6d8f79);
-    mountain(-3, -23, 2.1, 0x5f816e);
-    mountain(7, -21, 1.8, 0x6d8f79);
-    mountain(15, -18, 1.4, 0x7b9b86);
-    [[-6, 2.6], [-1, 2.9], [3.5, 2.8], [7.4, 2.6], [-8.5, -2], [0.5, -2.3], [-4, 5], [5, 5.5], [-0.5, -5.5], [9, -2.8]].forEach(([x, z]) => grass(x, z));
-    rock(-1.5, -3.4, 0.35);
-    rock(1.2, 4.6, 0.3);
-    rock(7.5, 1.8, 0.45);
-    flag(-6.2, -2, 0x3d6fb6);
-    flag(6.2, -2, 0xb4433a);
+    [[-9, -6, 0.9], [-7, -8, 1.1], [-11, -3.2, 0.8], [8.6, -6.4, 1], [10.6, -3.8, 0.85], [6.6, -8.5, 1.2], [-12, 4, 0.9], [12, 4.5, 1], [1.5, -9.5, 1.1], [-3.5, -10, 1], [4.5, -10.5, 1.1], [-2.5, 8, 0.9]].forEach((a) => pine(...a));
+    [[-1.8, -3.6, 0.6], [1.6, 4.4, 0.5], [7.6, 2.2, 0.8], [-7.8, 2.9, 0.7], [5.2, -3.3, 0.5]].forEach((a) => rock(...a));
+    [[-4.5, 3.3, 1], [3.6, 3.1, 0.9], [-6, -3.2, 0.8], [6.6, 3.6, 1.1], [0.3, -3.4, 0.7], [-9.2, 1.4, 1], [9.4, 0.6, 0.9]].forEach((a) => bush(...a));
+    lantern(-3.4, -2.6);
+    lantern(2.8, -2.6);
+    lantern(8.6, -2.2);
+    drum(-8.6, -1.4);
+    drum(8.2, 2.4);
+    fence(7.2, -3.2, 6, -0.1);
+    fence(-10.4, -3.4, 5, 0.15);
+    flag(-6.6, -2.4, "#3d6fb6");
+    flag(6.0, -2.4, "#b4433a");
+    mountain(-14, -26, 1.6, "#6d8f79");
+    mountain(-3, -30, 2.2, "#5f816e");
+    mountain(9, -27, 1.9, "#6d8f79");
+    mountain(19, -22, 1.4, "#7b9b86");
+    mountain(-24, -20, 1.3, "#7b9b86");
 
-    W3 = { alive: true, field, renderer, scene, cam, tiles, tileX, STEP, box, add, M, figs: {}, tweens: [], labels: [], actorId: null };
+    W3 = { alive: true, field, renderer, scene, cam, tiles, tileX, STEP, box, add, M, mat, cube, figs: {}, tweens: [], labels: [], actorId: null };
     W3.camPos = new T.Vector3(0, 3, 9);
     W3.camLook = new T.Vector3(0, 0.9, 0);
     W3.wantPos = W3.camPos.clone();
@@ -655,7 +700,29 @@
       }
       Object.values(W3.figs).forEach((f) => {
         const u = f.userData;
-        if (u.alive) u.rider.position.y = u.seat + (still ? 0 : Math.abs(Math.sin(t * 2 + u.phase)) * 0.05);
+        const ht = still ? 0 : t;
+        let o = NO_POSE;
+        if (u.blk) {
+          u.P.win += ((u.winning ? 1 : 0) - u.P.win) * Math.min(1, dt * 4);
+          o = u.blk.animate(u.alive ? u.P : DEAD_POSE, u.alive ? ht : 0);
+          u.rider.position.y = u.seat;
+        } else if (u.alive) u.rider.position.y = u.seat + (still ? 0 : Math.abs(Math.sin(t * 2 + u.phase)) * 0.05);
+        const mounted = u.horse.visible;
+        u.pose.position.set(o.lunge, o.hop + (mounted ? o.rear * 0.3 : 0), 0);
+        if (mounted) {
+          // 馬：點頭、甩尾；移動或衝鋒時四腳跑；抬前腳（rear）
+          const hu = u.horse.userData;
+          const q = ht * 1.6 + u.phase;
+          const ax = f.position.x + u.act.position.x;
+          const moving = u.alive && Math.abs(ax - u.lastX) > dt * 0.8;
+          u.lastX = ax;
+          hu.neck.rotation.z = 0.08 * Math.sin(q) - o.rear * 0.6;
+          hu.tail.rotation.z = 0.2 * Math.sin(q * 1.3);
+          hu.body.rotation.z = o.rear;
+          hu.body.position.y = 0.01 * Math.sin(q * 2);
+          const gallop = moving && !still ? Math.sin(ht * 14) : 0;
+          hu.legs.forEach((l, i) => (l.rotation.z = gallop * (i % 2 ? 0.5 : -0.5) - (i < 2 ? o.rear * 0.8 : 0)));
+        }
       });
       const k = 1 - Math.exp(-dt * 3);
       W3.camPos.lerp(W3.wantPos, k);
@@ -685,6 +752,8 @@
     });
   }
 
+  const NO_POSE = { lunge: 0, hop: 0, rear: 0 };
+  const DEAD_POSE = { phase: 0, act: null, a: 0, k: 0, hurt: 0, dodge: 0, win: 0 };
   const tween = (d, f) => new Promise((r) => (W3 ? W3.tweens.push({ t: 0, d, f, r }) : r()));
   const wait = (d) => tween(d, () => {});
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
@@ -696,6 +765,11 @@
     el.className = cls;
     el.textContent = text;
     ov.appendChild(el);
+    // 方塊人：字跟著頭（頭放大、騎馬時才不會蓋到臉）
+    if (obj && obj.userData && obj.userData.blk) {
+      obj = obj.userData.blk.J.neck;
+      yOff -= 1.3;
+    }
     const L = { el, obj, yOff, life, age: 0 };
     W3.labels.push(L);
     return L;
@@ -836,7 +910,7 @@
     const u = fig && fig.userData;
     if (!u || !u.face) return;
     const want = u.alive ? mood : "dead";
-    u.face.map = faceTex(u.key, u.look, u.female, want);
+    u.face.map = u.blk ? u.blk.faceFor(want) : faceTex(u.key, u.look, u.female, want);
     u.face.needsUpdate = true;
     clearTimeout(u.faceT);
     if (ms && u.alive) u.faceT = setTimeout(() => setFace(fig, "normal"), ms);
@@ -849,129 +923,171 @@
     const act = new T.Group();
     const rider = new T.Group();
     const horse = new T.Group();
+    const pose = new T.Group(); // 動作的位移（衝、跳、抬前腳），跟 act（移動、倒下）分開
     root.add(act);
-    act.add(horse, rider);
-    const hb = box(1.05, 0.42, 0.46, 0x8a5a3a);
-    hb.position.y = 0.56;
-    horse.add(hb);
-    [[0.38, 0.17], [0.38, -0.17], [-0.38, 0.17], [-0.38, -0.17]].forEach(([x, z]) => add(horse, box(0.13, 0.42, 0.13, 0x6b4229), x, 0.21, z));
-    const nk = box(0.26, 0.42, 0.26, 0x8a5a3a);
-    nk.position.set(0.5, 0.86, 0);
-    nk.rotation.z = -0.4;
-    horse.add(nk);
-    add(horse, box(0.42, 0.22, 0.24, 0x8a5a3a), 0.7, 1.02, 0);
-    const mane = box(0.08, 0.4, 0.06, 0xb02a20); // 紅鬃
-    mane.position.set(0.42, 0.92, 0);
-    mane.rotation.z = -0.4;
-    horse.add(mane);
-    const tail = box(0.08, 0.35, 0.08, 0x2b1a10);
-    tail.position.set(-0.56, 0.55, 0);
-    tail.rotation.z = 0.5;
-    horse.add(tail);
-    const barding = box(1.12, 0.3, 0.52, 0x8d99a6); // 馬鎧（防禦馬）
-    barding.position.y = 0.62;
-    horse.add(barding);
+    act.add(pose);
+    pose.add(horse, rider);
+    // ---- 12-13 像素馬（照測試頁）：身體、四條腿、脖子、尾巴可動 ----
+    const { mat, cube } = W3;
+    const HC = 0.065;
+    const coat = (def.look && def.look.horse) || ["#8a5a3a", "#6a4028", "#d8d4cc", "#5a3a2a"][(def.key || "").length % 4];
+    const hbody = new T.Group();
+    const hneck = new T.Group();
+    const htail = new T.Group();
+    const legs = [];
+    horse.add(hbody);
+    const MC = mat(coat, 18, 8);
+    const MM = mat(coat === "#d8d4cc" ? "#f3efe6" : "#1a120c", 14, 8);
+    cube(20 * HC, 8 * HC, 8 * HC, MC, 0, 13 * HC, 0, hbody);
+    [[7, 2.5], [7, -2.5], [-7, 2.5], [-7, -2.5]].forEach(([x, z]) => {
+      const l = new T.Group();
+      l.position.set(x * HC, 9.5 * HC, z * HC);
+      hbody.add(l);
+      legs.push(l);
+      cube(2.6 * HC, 9 * HC, 2.6 * HC, MC, 0, -4.5 * HC, 0, l);
+      cube(2.9 * HC, 1.6 * HC, 2.9 * HC, mat("#3a2a20", 10, 8), 0, -8.4 * HC, 0, l);
+    });
+    hneck.position.set(9 * HC, 15 * HC, 0);
+    hbody.add(hneck);
+    cube(5 * HC, 10 * HC, 5 * HC, MC, 1.5 * HC, 4 * HC, 0, hneck).rotation.z = -0.5;
+    cube(7 * HC, 4 * HC, 4.4 * HC, MC, 5.5 * HC, 8 * HC, 0, hneck);
+    cube(1.4 * HC, 1.4 * HC, 4.6 * HC, mat("#111111", 4, 8), 4 * HC, 9 * HC, 0, hneck); // 眼
+    cube(2 * HC, 9 * HC, 1.4 * HC, MM, -0.6 * HC, 5 * HC, 0, hneck).rotation.z = -0.5; // 鬃毛
+    [-1, 1].forEach((sz) => cube(1 * HC, 2 * HC, 1 * HC, MC, 3.6 * HC, 10.6 * HC, sz * 1.4 * HC, hneck)); // 耳朵
+    htail.position.set(-10 * HC, 15 * HC, 0);
+    hbody.add(htail);
+    cube(2 * HC, 8 * HC, 2 * HC, MM, -1 * HC, -3.5 * HC, 0, htail).rotation.z = 0.35;
+    cube(7 * HC, 1.4 * HC, 8.6 * HC, mat("#7a1f1a", 16, 8), 0, 17.6 * HC, 0, hbody); // 馬鞍
+    cube(7.4 * HC, 0.6 * HC, 9 * HC, mat("#e8b43c", 12, 8), 0, 17 * HC, 0, hbody);
+    const barding = new T.Group(); // 馬鎧（防禦馬）
+    hbody.add(barding);
+    cube(21 * HC, 5 * HC, 9 * HC, mat("#8d99a6", 14, 8), 0, 13.6 * HC, 0, barding);
+    cube(21.4 * HC, 1 * HC, 9.4 * HC, mat("#e8b43c", 12, 8), 0, 11.2 * HC, 0, barding);
+    cube(4 * HC, 3 * HC, 4.8 * HC, mat("#8d99a6", 14, 8), 5.5 * HC, 8.6 * HC, 0, hneck);
     const banner = new T.Group(); // 衝鋒旗（進攻馬）
-    add(banner, box(0.04, 0.9, 0.04, 0x5a3d22), -0.4, 1.1, 0);
-    add(banner, box(0.03, 0.26, 0.36, h.side === "red" ? 0xb4433a : 0x3d6fb6), -0.4, 1.42, 0.18);
-    horse.add(banner);
+    hbody.add(banner);
+    cube(0.05, 1.3, 0.05, mat("#5a3d22", 20, 8), -0.5, 1.5, 0, banner);
+    cube(0.04, 0.34, 0.46, mat(h.side === "red" ? "#b4433a" : "#3d6fb6", 18, 8), -0.5, 1.95, 0.24, banner);
+    horse.userData = { body: hbody, neck: hneck, tail: htail, legs };
     const female = def.gender === "f";
     const look = def.look || {};
-    const kd = KD_HAT[def.kingdom] || 0x3a2a14;
-    const team = TEAM_BODY[h.side];
-    const accent = hexOf(look.accent, 0xe9c46a);
-    const hair = female ? 0x2a1a14 : 0x1d1712;
-    // ---- Q 版身體（大頭、短身）：正面朝 +x ----
-    [-0.12, 0.12].forEach((z) => add(rider, box(0.2, 0.26, 0.18, 0x2b2622), 0, 0.13, z));
-    add(rider, box(0.64, 0.16, 0.58, shade(team, 0.8)), 0, 0.3, 0); // 下襬
-    add(rider, box(0.56, 0.46, 0.5, team), 0, 0.52, 0);
-    add(rider, box(0.04, 0.38, 0.2, accent), 0.29, 0.53, 0); // 衣襟
-    add(rider, box(0.6, 0.07, 0.54, 0xe0b44c), 0, 0.42, 0); // 腰帶
-    if (!female) add(rider, box(0.05, 0.62, 0.56, shade(accent, 0.75)), -0.3, 0.5, 0); // 披風
-    add(rider, box(0.84, 0.78, 0.8, hexOf(look.skin, 0xf3cfa6)), 0, 1.12, 0); // 頭
-    // 臉：程式畫的貼圖，表情可換
-    const faceMat = new T.MeshLambertMaterial({ map: faceTex(def.key, look, female, "normal"), transparent: true, alphaTest: 0.4 });
-    const face = new T.Mesh(new T.PlaneGeometry(0.8, 0.74), faceMat);
-    face.rotation.y = Math.PI / 2;
-    face.position.set(0.422, 1.12, 0);
-    rider.add(face);
-    // 頭髮
-    add(rider, box(0.88, 0.14, 0.84, hair), -0.02, 1.53, 0);
-    add(rider, box(0.24, female ? 1.0 : 0.72, 0.84, hair), -0.33, female ? 1.0 : 1.16, 0);
-    [-0.42, 0.42].forEach((z) => add(rider, box(0.5, female ? 0.62 : 0.42, 0.04, hair), -0.12, female ? 1.16 : 1.26, z));
-    // 帽子／髮型
-    const hat = look.hat || (female ? "bun" : "crown");
-    const hc = hexOf(look.hatColor, kd);
-    if (hat === "crown") {
-      add(rider, box(0.46, 0.12, 0.46, kd), -0.04, 1.66, 0);
-      add(rider, box(0.3, 0.24, 0.3, kd), -0.04, 1.82, 0);
-      add(rider, box(0.06, 0.06, 0.66, 0xe0b44c), -0.04, 1.84, 0);
-    } else if (hat === "helmet") {
-      add(rider, box(0.92, 0.32, 0.88, 0x9aa4ae), 0, 1.62, 0);
-      add(rider, box(0.98, 0.08, 0.94, kd), 0, 1.47, 0);
-      add(rider, box(0.12, 0.34, 0.12, 0xc0392b), -0.05, 1.94, 0);
-      [-0.47, 0.47].forEach((z) => add(rider, box(0.4, 0.34, 0.05, 0x9aa4ae), -0.1, 1.33, z));
-    } else if (hat === "daoguan") {
-      add(rider, box(0.56, 0.34, 0.54, 0xf1e8d2), -0.06, 1.75, 0);
-      add(rider, box(0.06, 0.24, 0.62, 0x3a3a3a), -0.3, 1.88, 0);
-      add(rider, box(0.06, 0.04, 0.58, 0x3a3a3a), 0.23, 1.62, 0);
-    } else if (hat === "turban") {
-      add(rider, box(0.92, 0.16, 0.88, hc), 0, 1.5, 0);
-      add(rider, box(0.72, 0.18, 0.68, hc), -0.04, 1.65, 0);
-      add(rider, box(0.18, 0.18, 0.18, shade(hc, 0.8)), -0.5, 1.5, 0.18);
-      add(rider, box(0.06, 0.32, 0.12, shade(hc, 0.8)), -0.56, 1.3, 0.24);
-    } else if (hat === "bun") {
-      add(rider, box(0.34, 0.3, 0.34, hair), -0.12, 1.74, 0);
-      add(rider, box(0.04, 0.04, 0.62, 0xe0b44c), -0.12, 1.78, 0);
-      add(rider, box(0.1, 0.1, 0.1, accent), -0.12, 1.78, 0.32);
-    } else if (hat === "twinbun") {
-      [-0.3, 0.3].forEach((z) => {
-        add(rider, box(0.28, 0.28, 0.28, hair), -0.08, 1.66, z);
-        add(rider, box(0.06, 0.3, 0.1, accent), -0.1, 1.42, z * 1.25);
-      });
-    } else if (hat === "pony") {
-      add(rider, box(0.22, 0.22, 0.22, hair), -0.4, 1.56, 0);
-      const tail = box(0.18, 0.7, 0.2, hair);
-      tail.position.set(-0.56, 1.2, 0);
-      tail.rotation.z = -0.3;
-      rider.add(tail);
-      add(rider, box(0.1, 0.1, 0.34, accent), -0.44, 1.56, 0);
+    let faceMat, wp, held, blk = null;
+    if (BLOCK && look.block !== false) {
+      // 方塊人偶：共用骨架＋零件（規劃見 sansha-block.js 開頭）
+      blk = BLOCK.build(def, h.side);
+      rider.add(blk.body);
+      faceMat = blk.faceMat;
+      wp = new T.Group(); // 方塊人不用 wp 動作（由 blk.animate 帶動），留著讓共用程式不出錯
+      wp.position.set(0.1, 0.62, h.side === "blue" ? 0.34 : -0.34);
+      rider.add(wp);
+      held = blk.held;
+    } else {
+      const female = def.gender === "f";
+      const look = def.look || {};
+      const kd = KD_HAT[def.kingdom] || 0x3a2a14;
+      const team = TEAM_BODY[h.side];
+      const accent = hexOf(look.accent, 0xe9c46a);
+      const hair = female ? 0x2a1a14 : 0x1d1712;
+      // ---- Q 版身體（大頭、短身）：正面朝 +x ----
+      [-0.12, 0.12].forEach((z) => add(rider, box(0.2, 0.26, 0.18, 0x2b2622), 0, 0.13, z));
+      add(rider, box(0.64, 0.16, 0.58, shade(team, 0.8)), 0, 0.3, 0); // 下襬
+      add(rider, box(0.56, 0.46, 0.5, team), 0, 0.52, 0);
+      add(rider, box(0.04, 0.38, 0.2, accent), 0.29, 0.53, 0); // 衣襟
+      add(rider, box(0.6, 0.07, 0.54, 0xe0b44c), 0, 0.42, 0); // 腰帶
+      if (!female) add(rider, box(0.05, 0.62, 0.56, shade(accent, 0.75)), -0.3, 0.5, 0); // 披風
+      add(rider, box(0.84, 0.78, 0.8, hexOf(look.skin, 0xf3cfa6)), 0, 1.12, 0); // 頭
+      // 臉：程式畫的貼圖，表情可換
+      faceMat = new T.MeshLambertMaterial({ map: faceTex(def.key, look, female, "normal"), transparent: true, alphaTest: 0.4 });
+      const face = new T.Mesh(new T.PlaneGeometry(0.8, 0.74), faceMat);
+      face.rotation.y = Math.PI / 2;
+      face.position.set(0.422, 1.12, 0);
+      rider.add(face);
+      // 頭髮
+      add(rider, box(0.88, 0.14, 0.84, hair), -0.02, 1.53, 0);
+      add(rider, box(0.24, female ? 1.0 : 0.72, 0.84, hair), -0.33, female ? 1.0 : 1.16, 0);
+      [-0.42, 0.42].forEach((z) => add(rider, box(0.5, female ? 0.62 : 0.42, 0.04, hair), -0.12, female ? 1.16 : 1.26, z));
+      // 帽子／髮型
+      const hat = look.hat || (female ? "bun" : "crown");
+      const hc = hexOf(look.hatColor, kd);
+      if (hat === "crown") {
+        add(rider, box(0.46, 0.12, 0.46, kd), -0.04, 1.66, 0);
+        add(rider, box(0.3, 0.24, 0.3, kd), -0.04, 1.82, 0);
+        add(rider, box(0.06, 0.06, 0.66, 0xe0b44c), -0.04, 1.84, 0);
+      } else if (hat === "helmet") {
+        add(rider, box(0.92, 0.32, 0.88, 0x9aa4ae), 0, 1.62, 0);
+        add(rider, box(0.98, 0.08, 0.94, kd), 0, 1.47, 0);
+        add(rider, box(0.12, 0.34, 0.12, 0xc0392b), -0.05, 1.94, 0);
+        [-0.47, 0.47].forEach((z) => add(rider, box(0.4, 0.34, 0.05, 0x9aa4ae), -0.1, 1.33, z));
+      } else if (hat === "daoguan") {
+        add(rider, box(0.56, 0.34, 0.54, 0xf1e8d2), -0.06, 1.75, 0);
+        add(rider, box(0.06, 0.24, 0.62, 0x3a3a3a), -0.3, 1.88, 0);
+        add(rider, box(0.06, 0.04, 0.58, 0x3a3a3a), 0.23, 1.62, 0);
+      } else if (hat === "turban") {
+        add(rider, box(0.92, 0.16, 0.88, hc), 0, 1.5, 0);
+        add(rider, box(0.72, 0.18, 0.68, hc), -0.04, 1.65, 0);
+        add(rider, box(0.18, 0.18, 0.18, shade(hc, 0.8)), -0.5, 1.5, 0.18);
+        add(rider, box(0.06, 0.32, 0.12, shade(hc, 0.8)), -0.56, 1.3, 0.24);
+      } else if (hat === "bun") {
+        add(rider, box(0.34, 0.3, 0.34, hair), -0.12, 1.74, 0);
+        add(rider, box(0.04, 0.04, 0.62, 0xe0b44c), -0.12, 1.78, 0);
+        add(rider, box(0.1, 0.1, 0.1, accent), -0.12, 1.78, 0.32);
+      } else if (hat === "twinbun") {
+        [-0.3, 0.3].forEach((z) => {
+          add(rider, box(0.28, 0.28, 0.28, hair), -0.08, 1.66, z);
+          add(rider, box(0.06, 0.3, 0.1, accent), -0.1, 1.42, z * 1.25);
+        });
+      } else if (hat === "pony") {
+        add(rider, box(0.22, 0.22, 0.22, hair), -0.4, 1.56, 0);
+        const tail = box(0.18, 0.7, 0.2, hair);
+        tail.position.set(-0.56, 1.2, 0);
+        tail.rotation.z = -0.3;
+        rider.add(tail);
+        add(rider, box(0.1, 0.1, 0.34, accent), -0.44, 1.56, 0);
+      }
+      // 鬍子
+      const bc = hexOf(look.beardColor, 0x17120e);
+      const beard = look.beard || "none";
+      if (beard === "short") add(rider, box(0.06, 0.14, 0.52, bc), 0.43, 0.8, 0);
+      if (beard === "goatee") {
+        add(rider, box(0.06, 0.3, 0.14, bc), 0.43, 0.72, 0);
+        [-0.11, 0.11].forEach((z) => add(rider, box(0.05, 0.04, 0.16, bc), 0.44, 0.93, z));
+      }
+      if (beard === "long") {
+        add(rider, box(0.07, 0.56, 0.3, bc), 0.44, 0.62, 0);
+        [-0.13, 0.13].forEach((z) => add(rider, box(0.05, 0.05, 0.2, bc), 0.45, 0.93, z));
+      }
+      if (beard === "bushy") {
+        add(rider, box(0.1, 0.32, 0.76, bc), 0.42, 0.8, 0);
+        [-0.38, 0.38].forEach((z) => add(rider, box(0.4, 0.42, 0.06, bc), 0.2, 0.98, z));
+      }
+      wp = new T.Group();
+      wp.position.set(0.1, 0.62, h.side === "blue" ? 0.34 : -0.34);
+      rider.add(wp);
+      add(wp, box(0.18, 0.36, 0.18, team), 0, 0, 0);
+      add(rider, box(0.18, 0.34, 0.18, team), 0.02, 0.6, h.side === "blue" ? -0.34 : 0.34); // 另一隻手
+      held = new T.Group();
+      wp.add(held);
     }
-    // 鬍子
-    const bc = hexOf(look.beardColor, 0x17120e);
-    const beard = look.beard || "none";
-    if (beard === "short") add(rider, box(0.06, 0.14, 0.52, bc), 0.43, 0.8, 0);
-    if (beard === "goatee") {
-      add(rider, box(0.06, 0.3, 0.14, bc), 0.43, 0.72, 0);
-      [-0.11, 0.11].forEach((z) => add(rider, box(0.05, 0.04, 0.16, bc), 0.44, 0.93, z));
-    }
-    if (beard === "long") {
-      add(rider, box(0.07, 0.56, 0.3, bc), 0.44, 0.62, 0);
-      [-0.13, 0.13].forEach((z) => add(rider, box(0.05, 0.05, 0.2, bc), 0.45, 0.93, z));
-    }
-    if (beard === "bushy") {
-      add(rider, box(0.1, 0.32, 0.76, bc), 0.42, 0.8, 0);
-      [-0.38, 0.38].forEach((z) => add(rider, box(0.4, 0.42, 0.06, bc), 0.2, 0.98, z));
-    }
-    const wp = new T.Group();
-    wp.position.set(0.1, 0.62, h.side === "blue" ? 0.34 : -0.34);
-    rider.add(wp);
-    add(wp, box(0.18, 0.36, 0.18, team), 0, 0, 0);
-    add(rider, box(0.18, 0.34, 0.18, team), 0.02, 0.6, h.side === "blue" ? -0.34 : 0.34); // 另一隻手
-    const held = new T.Group();
-    wp.add(held);
     const shield = new T.Group();
-    shield.position.set(-0.34, 0.75, 0);
-    rider.add(shield);
-    shield.add(box(0.08, 0.6, 0.5, h.side === "blue" ? 0x2f5590 : 0x8a2e27));
-    shield.add(box(0.1, 0.2, 0.2, 0xe9c46a));
+    if (blk) {
+      // 方塊人：盾背在背上（跟著身體轉）
+      shield.position.set(0, 0.4, -0.2);
+      blk.J.waist.add(shield);
+      add(shield, box(0.5, 0.6, 0.08, h.side === "blue" ? 0x2f5590 : 0x8a2e27), 0, 0, 0);
+      add(shield, box(0.2, 0.2, 0.1, 0xe9c46a), 0, 0, -0.02);
+    } else {
+      shield.position.set(-0.34, 0.75, 0);
+      rider.add(shield);
+      shield.add(box(0.08, 0.6, 0.5, h.side === "blue" ? 0x2f5590 : 0x8a2e27));
+      shield.add(box(0.1, 0.2, 0.2, 0xe9c46a));
+    }
     const ring = new T.Mesh(new T.RingGeometry(0.72, 0.86, 32), new T.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.9, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.19;
     ring.visible = false;
     root.add(ring);
     root.rotation.y = h.side === "blue" ? 0 : Math.PI;
-    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, mood: "normal", side: h.side, act, rider, horse, barding, banner, shield, wp, held, ring, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true };
+    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, blk, mood: "normal", side: h.side, act, pose, rider, horse, barding, banner, shield, wp, held, ring, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true, P: { phase: Math.random() * 6, act: null, a: 0, k: 0, hurt: 0, dodge: 0, win: 0 }, lastX: 0 };
     W3.scene.add(root);
     W3.figs[h.id] = root;
     root.userData.tag = label("nmtag " + h.side, def.name, root, 2.25, Infinity);
@@ -985,27 +1101,52 @@
     u.wtype = type;
     const h = u.held;
     while (h.children.length) h.remove(h.children[0]);
-    if (type === "fist") {
+    if (u.blk) {
+      // 方塊人：像素武器（照測試頁），握把在手上、往上長
+      const { mat, cube } = W3;
+      const Wm = { metal: mat("#d8dde2", 10, 8), wood: mat("#5a3a22", 16, 8), red: mat("#c8302c", 18, 8), gold: mat("#e8b43c", 14, 8), white: mat("#f6f1e6", 10, 8) };
+      if (type === "spear") {
+        cube(0.07, 2.7, 0.07, Wm.wood, 0, 0.55, 0, h);
+        cube(0.16, 0.16, 0.16, Wm.red, 0, 1.85, 0, h);
+        cube(0.2, 0.2, 0.2, Wm.red, 0, 1.72, 0, h);
+        for (let k = 0; k < 9; k++) cube(0.07, 0.07, 0.05, Wm.metal, Math.sin(k * 1.1) * 0.05, 1.95 + k * 0.065, 0, h);
+      } else if (type === "blade") {
+        cube(0.06, 0.32, 0.06, Wm.wood, 0, 0.05, 0, h);
+        cube(0.1, 0.06, 0.3, Wm.gold, 0, 0.24, 0, h);
+        cube(0.05, 1.0, 0.16, Wm.metal, 0, 0.78, 0, h);
+        cube(0.05, 0.12, 0.08, Wm.metal, 0, 1.34, -0.03, h);
+      } else if (type === "fan") {
+        cube(0.05, 0.35, 0.05, Wm.gold, 0, 0.1, 0, h);
+        for (let i = -3; i <= 3; i++) {
+          const f = cube(0.04, 0.5 - Math.abs(i) * 0.04, 0.09, Wm.white, 0, 0.28 + Math.cos(i * 0.2) * 0.22, Math.sin(i * 0.2) * 0.22, h);
+          f.rotation.x = i * 0.2;
+        }
+      } else if (type === "bow") {
+        for (let i = -6; i <= 6; i++) cube(0.07, 0.15, 0.07, Wm.wood, 0.42 * Math.cos((i / 6) * 1.2) - 0.25, 0.15 + i * 0.075, 0, h);
+        cube(0.015, 0.95, 0.015, Wm.white, -0.12, 0.15, 0, h);
+      }
+    }
+    if (type === "fist" && !u.blk) {
       add(h, box(0.21, 0.13, 0.21, 0x8b5a2b), 0, -0.12, 0);
       add(h, box(0.19, 0.17, 0.19, 0xf1c9a0), 0, -0.27, 0);
     }
-    if (type === "blade") {
+    if (type === "blade" && !u.blk) {
       add(h, box(0.06, 0.25, 0.06, 0x3a2a14), 0.04, -0.22, 0.1);
       add(h, box(0.07, 0.05, 0.24, 0xe9c46a), 0.04, -0.08, 0.1);
       add(h, box(0.04, 0.95, 0.15, 0xd8dde2), 0.04, 0.42, 0.1);
     }
-    if (type === "spear") {
+    if (type === "spear" && !u.blk) {
       add(h, box(0.06, 1.8, 0.06, 0x6b4a2b), 0.06, 0.4, 0.1);
       add(h, box(0.08, 0.32, 0.12, 0xcfd6dc), 0.06, 1.45, 0.1);
     }
-    if (type === "bow") {
+    if (type === "bow" && !u.blk) {
       const arc = new T.Mesh(new T.TorusGeometry(0.5, 0.035, 6, 16, Math.PI), M(0x6b3f1f));
       arc.rotation.z = -Math.PI / 2;
       arc.castShadow = true;
       add(h, arc, 0.12, 0.15, 0.12);
       add(h, box(0.015, 1, 0.015, 0xeeeeee), 0.12, 0.15, 0.12);
     }
-    if (type === "fan") {
+    if (type === "fan" && !u.blk) {
       add(h, box(0.05, 0.3, 0.05, 0x6b4a2b), 0.04, -0.25, 0.1);
       const f = new T.Mesh(new T.CircleGeometry(0.4, 12, 0, Math.PI), new T.MeshLambertMaterial({ color: 0xf4ead2, side: T.DoubleSide }));
       f.rotation.y = Math.PI / 2;
@@ -1042,7 +1183,10 @@
       u.horse.visible = off || defH;
       u.barding.visible = defH;
       u.banner.visible = off;
-      u.seat = off || defH ? 0.55 : 0;
+      // 像素馬鞍面高 18.4 格：方塊人坐下時身體降 0.46；Q 版腳插進馬背 0.22
+      u.seat = off || defH ? (u.blk ? 18.4 * 0.065 - 12 * 0.065 + 0.46 : 0.98) : 0;
+      if (u.blk) u.blk.setSit(off || defH);
+      u.winning = g.phase === "final" && !!g.winner && sideOf(g, g.winner) === h.side && h.alive;
       u.shield.visible = !!h.equip.armor;
       u.ring.visible = h.id === actor && h.alive;
       buildWeapon(fig, weaponType(g, h));
@@ -1076,11 +1220,11 @@
       const ah = heroById(g, actor);
       const s = ah && ah.side === "blue" ? 1 : -1;
       const x = W3.tileX(cellOf(ah));
-      W3.wantPos.set(x - s * 6, 2.8, 6.2);
-      W3.wantLook.set(x + s * 2.4, 0.9, -0.2);
+      W3.wantPos.set(x - s * 6.4, 3.4, 7.2);
+      W3.wantLook.set(x + s * 2.4, 1.2, -0.2);
     } else {
-      W3.wantPos.set(0, 4.2, 9.5);
-      W3.wantLook.set(0, 0.6, 0);
+      W3.wantPos.set(0, 5.0, 11.5);
+      W3.wantLook.set(0, 1.0, -0.3);
     }
     if (instant) {
       W3.camPos.copy(W3.wantPos);
@@ -1128,7 +1272,12 @@
       if (name) label("pop info", name, fig, 2.5, 1.2);
       const ty = cardDef(g, l.key).type;
       if (ty === "trick" || ty === "delay") sfx("sx_spell");
-      await tween(0.3, (t) => (fig.userData.wp.rotation.z = -0.8 * Math.sin(t * Math.PI)));
+      const fu = fig.userData;
+      if (fu.blk) {
+        fu.P.act = "cast";
+        await tween(0.4, (t) => (fu.P.k = Math.sin(t * Math.PI)));
+        fu.P.act = null;
+      } else await tween(0.3, (t) => (fu.wp.rotation.z = -0.8 * Math.sin(t * Math.PI)));
       return wait(0.15);
     }
     if (!fig) return;
@@ -1140,6 +1289,7 @@
       setTimeout(() => flash(fig, false), 220);
       label("pop dmg", `-${l.n || 1}${l.element === "fire" ? "🔥" : l.element === "thunder" ? "⚡" : ""}`, fig, 2.2, 1.2);
       const u = fig.userData;
+      if (u.blk) tween(0.75, (t) => (u.P.hurt = t < 0.15 ? ease(t / 0.15) : 1 - ease((t - 0.15) / 0.85)));
       const dir = u.side === "blue" ? -1 : 1;
       await tween(0.45, (t) => (u.act.position.x = 0.6 * Math.sin(t * Math.PI) * (u.side === "blue" ? -1 : -1)));
       void dir;
@@ -1154,7 +1304,8 @@
       u.shield.visible = true;
       await tween(0.35, (t) => {
         u.act.position.x = -0.18 * Math.sin(t * Math.PI);
-        u.rider.rotation.z = 0.25 * Math.sin(t * Math.PI);
+        if (u.blk) u.P.dodge = Math.sin(t * Math.PI);
+        else u.rider.rotation.z = 0.25 * Math.sin(t * Math.PI);
       });
       u.shield.visible = sv;
       return;
@@ -1190,7 +1341,15 @@
     setFace(af, "angry", 1400);
     sfx(type === "bow" ? "sx_arrow" : type === "fan" ? "sx_magic" : "sx_slash");
     if (type === "bow" || type === "fan") {
-      if (type === "bow") await tween(0.4, (t) => {
+      if (a.blk) {
+        // 方塊人：蓄力（拉弓／扇子畫大圈）→ 出手
+        a.P.act = type;
+        await tween(0.45, (t) => (a.P.a = ease(t)));
+        await tween(0.14, (t) => {
+          a.P.k = t;
+          a.P.a = 1 - t;
+        });
+      } else if (type === "bow") await tween(0.4, (t) => {
         a.rider.rotation.z = 0.12 * t;
         wp.position.x = 0.1 + 0.15 * t;
       });
@@ -1199,6 +1358,10 @@
       if (type === "bow") {
         W3.add(m, W3.box(0.7, 0.035, 0.035, 0x6b4a2b), 0, 0, 0);
         W3.add(m, W3.box(0.13, 0.08, 0.08, 0xcfd6dc), 0.38, 0, 0);
+      } else if (a.blk) {
+        const c = new T.Mesh(new T.BoxGeometry(0.3, 0.3, 0.3), new T.MeshBasicMaterial({ color: 0xfff1b0 }));
+        c.add(new T.Mesh(new T.BoxGeometry(0.55, 0.55, 0.55), new T.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.45, depthWrite: false })));
+        m.add(c);
       } else {
         m.add(new T.Mesh(new T.SphereGeometry(0.15, 12, 8), new T.MeshBasicMaterial({ color: 0xfff1b0 })));
         m.add(new T.Mesh(new T.SphereGeometry(0.28, 12, 8), new T.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.35, depthWrite: false })));
@@ -1225,6 +1388,7 @@
         at(t, p);
         at(Math.min(1, t + 0.02), q);
         m.position.copy(p);
+        if (type === "fan" && a.blk) m.rotation.set(t * 8, t * 5, 0);
         if (type === "bow") {
           q.sub(p);
           if (q.lengthSq() > 1e-6) m.quaternion.setFromUnitVectors(X, q.normalize());
@@ -1233,6 +1397,11 @@
       });
       W3.scene.remove(m);
       W3.wantLook.copy(look);
+      if (a.blk) {
+        await tween(0.3, (t) => (a.P.k = 1 - ease(t)));
+        a.P.act = null;
+        return wait(0.2);
+      }
       await tween(0.25, (t) => {
         a.rider.rotation.z *= 1 - t;
         wp.position.x = lerp(wp.position.x, 0.1, t);
@@ -1240,7 +1409,27 @@
       });
       return wait(0.2);
     }
-    const dash = Math.max(0.2, dist * W3.STEP - { fist: 0.8, blade: 1.1, spear: 1.7 }[type]);
+    const dash = Math.max(0.2, dist * W3.STEP - { fist: 0.8, blade: 1.1, spear: a.blk ? 2.0 : 1.7 }[type]);
+    if (a.blk) {
+      // 方塊人：邊衝邊蓄力（後仰／高舉）→ 出手（刺、劈、出拳）→ 收招退回
+      const P = a.P;
+      P.act = type;
+      await tween(0.32, (t) => {
+        a.act.position.x = dash * ease(t);
+        P.a = ease(t);
+      });
+      await tween(0.14, (t) => {
+        P.k = ease(t);
+        P.a = 1 - ease(t);
+      });
+      await wait(0.2);
+      await tween(0.32, (t) => {
+        P.k = 1 - ease(t);
+        a.act.position.x = dash * (1 - ease(t));
+      });
+      P.act = null;
+      return;
+    }
     await tween(0.25, (t) => (a.act.position.x = dash * ease(t)));
     if (type === "fist") await tween(0.12, (t) => (wp.position.x = 0.1 + 0.35 * t));
     if (type === "blade") await tween(0.18, (t) => (wp.rotation.z = -1.5 * t));
