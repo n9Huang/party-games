@@ -195,7 +195,7 @@
         <div class="hh-secret">🤫 ${t("hh.ph.secret")}</div></div>
       ${s.sections
         .map((x) => `<div class="hh-sec ${x.vis}">
-          <div class="hh-sec-h"><b>${esc(x.title)}</b><span class="hh-vis">${tp("hh.vis.", x.vis)}</span></div>
+          <div class="hh-sec-h"><b>${esc(x.title)}</b><span class="hh-vis">${tp("hh.vis.", x.vis)}</span>${flag(g, `#${h ? h.no : "?"} ${h ? h.name : ""} / ${s.name} / ${x.title}`)}</div>
           <div class="hh-sec-t">${esc(x.text)}</div>
           ${x.vis === "reveal" ? (x.revealed ? `<div class="hh-done">✓ ${t("hh.ph.revealed")}</div>` : `<button class="btn small go" data-hp="reveal" data-i="${x.idx}">📢 ${t("hh.ph.reveal")}</button>`) : ""}
         </div>`)
@@ -234,6 +234,8 @@
     if (c.story == null) return `<div class="${cls}">${esc(c.text)}</div>`;
     return `<div class="hh-card-story">${paras(c.story)}</div>${c.rule ? `<div class="hh-rule"><div class="hh-rule-l">${t("hh.ruleLabel")}</div>${paras(c.rule)}</div>` : ""}`;
   }
+  // 🚩 回報（只放在劇本段落）：直接開意見表單，遊戲名稱後面帶上劇本／陣營／段落
+  const flag = (g, detail) => `<a class="hh-flag" href="${esc(PG.feedbackUrl(g, detail))}" target="_blank" rel="noopener" title="${t("hh.report")}">🚩</a>`;
   function myCardView(g) {
     const c = g.defs.cards[g.myCard.id];
     if (!c) return "";

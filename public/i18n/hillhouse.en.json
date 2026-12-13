@@ -172,5 +172,21 @@
   "hh.seeBoardHaunt": "Haunt roll in progress - see the info board",
   "hh.placeOnMap": "Tap a room on the map iPad to place the monster",
   "hh.ruleLabel": "- Rule -",
-  "hh.showRule": "Tap the card to see the result"
+  "hh.showRule": "Tap the card to see the result",
+  "hh.report": "Report a problem (unclear, typo)",
+  "hh.bp.hauntBadge": "Haunt #{no}",
+  "hh.bp.explore": "Exploring",
+  "hh.bp.endTurn": "End turn",
+  "hh.bp.deckName": "{type} deck",
+  "hh.bp.cardBack": "{type} back",
+  "hh.bp.deckDesc.event": "Something stirs in the house",
+  "hh.bp.deckDesc.omen": "Roll the haunt dice after",
+  "hh.bp.deckDesc.item": "Relics found in the house",
+  "hh.bp.dead": "Dead",
+  "hh.bp.walked": "Moved",
+  "hh.bp.steps": "{n}",
+  "hh.bp.ruleLine": "<strong>{title}:</strong> {text}",
+  "hh.bp.roomAt": "{room} ({floor})",
+  "hh.bp.cardBadge": "{type} · {en}",
+  "hh.bp.justDrawn": "Just drawn"
 }

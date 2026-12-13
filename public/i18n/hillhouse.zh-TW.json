@@ -172,5 +172,21 @@
   "hh.seeBoardHaunt": "鬼魂檢定中，請看資訊板",
   "hh.placeOnMap": "請在地圖 iPad 上點房間放置怪物",
   "hh.ruleLabel": "— 規則 —",
-  "hh.showRule": "點擊卡片查看結果"
+  "hh.showRule": "點擊卡片查看結果",
+  "hh.report": "回報問題（看不懂、有錯字）",
+  "hh.bp.hauntBadge": "鬼魂 #{no}",
+  "hh.bp.explore": "探索中",
+  "hh.bp.endTurn": "結束回合",
+  "hh.bp.deckName": "{type}牌堆",
+  "hh.bp.cardBack": "{type}牌背面",
+  "hh.bp.deckDesc.event": "遭遇未知的宅邸異象",
+  "hh.bp.deckDesc.omen": "抽牌後須擲鬼魂骰",
+  "hh.bp.deckDesc.item": "探索宅邸獲得的遺物",
+  "hh.bp.dead": "已陣亡",
+  "hh.bp.walked": "已走",
+  "hh.bp.steps": "{n} 步",
+  "hh.bp.ruleLine": "<strong>{title}：</strong>{text}",
+  "hh.bp.roomAt": "{room}（{floor}）",
+  "hh.bp.cardBadge": "{type}牌 · {en}",
+  "hh.bp.justDrawn": "剛剛抽出"
 }

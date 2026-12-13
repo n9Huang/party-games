@@ -441,6 +441,207 @@
     log.innerHTML = `<div class="hh-h">${t("hh.log")}</div>${entries.map((e) => `<div class="hh-log-row">${logText(g, e)}</div>`).join("")}`;
   }
   const statMemo = {};
+  // ================= 資訊板 iPad：照 Stitch 草稿（山中小屋/設計/iPad_02_資訊板）=================
+  // 上：羊皮紙狀態列（鬼魂／探索、結束回合）；中：六張玩家卡 3×2；右緣：操作紀錄抽屜；下：牌堆往上拉抽牌
+  const MS = (name, cls) => `<span class="material-symbols-outlined ${cls || ""}" aria-hidden="true">${name}</span>`;
+  const SPIRAL = (cls) => GI("event", "hh-spiral " + (cls || ""));
+  // 圖示：game-icons.net（CC BY 3.0，作者 Lorc、Delapouite 等，https://game-icons.net）；事件＝螺旋、預兆＝烏鴉、物品＝牛角（跟實體板塊一樣）
+  const GI_PATH = {"event": "<path fill=\"currentColor\" d=\"M246.406 21.406A236 236 0 0 0 203.812 27l9.5 35.438a198.5 198.5 0 0 1 33.094-4.313zm18.688 0v36.72a198.6 198.6 0 0 1 32.97 4.343l9.53-35.532a236 236 0 0 0-42.5-5.532zm60.562 10.313l-9.53 35.593a198 198 0 0 1 30.78 12.812l18.47-31.97a234 234 0 0 0-39.72-16.436zm-139.875.06a234 234 0 0 0-39.56 16.407l18.343 31.75a197.5 197.5 0 0 1 30.718-12.718zM381.5 57.5l-18.47 32a199.7 199.7 0 0 1 26.345 20.25l26.156-26.156a236 236 0 0 0-34.03-26.094zm-251.47.063A236 236 0 0 0 95.937 83.75l25.876 25.875c8.233-7.492 17.125-14.273 26.53-20.313l-18.312-31.75zM255.626 75.97c-99.678 0-180.656 81.01-180.656 180.686c0 99.65 80.977 180.656 180.655 180.656s180.688-80.98 180.688-180.656c0-45.944-17.214-87.905-45.532-119.812c-1.284-1.8-2.583-3.594-3.936-5.344l-.563.438c-32.917-34.474-79.306-55.97-130.655-55.97zm0 18.686c47.59 0 90.35 20.44 119.97 53.03c13.164 18.447 22.208 39.743 25.842 62c10.112 61.704-26.617 129.948-91.062 139.533c-41.483 6.182-87.313-18.815-93.03-61.94c-1.765-13.308 1.52-27.713 8.686-38.78c7.17-11.067 17.735-18.72 31.44-20.28c7.977-.908 16.773 1.222 23.342 5.593c6.57 4.37 10.854 10.442 11.594 18.437v.03c.094.995.085 2.022 0 3.064a20.4 20.4 0 0 0-14.437-5.938c-11.344 0-20.564 9.19-20.564 20.53c0 11.344 9.22 20.533 20.563 20.533c3.624 0 7.01-.946 9.967-2.595c7.022-2.2 12.792-6.888 16.625-12.47a37.72 37.72 0 0 0 6.47-24.874c-1.3-14.016-9.433-25.333-19.876-32.28c-10.442-6.947-23.257-10.05-35.812-8.625c-19.64 2.238-35.302 13.744-45 28.72c-9.698 14.973-13.907 33.487-11.53 51.405c7.274 54.863 63.562 85.533 114.31 77.97c54.573-8.117 91.783-50.963 104.157-100.75c-5.308 84.757-75.54 151.686-161.655 151.686c-89.58 0-161.97-72.445-161.97-162c0-89.583 72.39-162 161.97-162zm173.094 2.156l-26.16 26.158c7.467 8.202 14.288 17.005 20.313 26.374l32-18.47a236 236 0 0 0-26.156-34.06zm-345.97.157a236 236 0 0 0-26 33.874l31.656 18.28a200 200 0 0 1 20.22-26.28L82.75 96.97zm-35.375 50.06a234 234 0 0 0-16.47 39.75l35.25 9.44a197.5 197.5 0 0 1 12.876-30.94l-31.655-18.25zm416.875 0l-32.063 18.5a197.5 197.5 0 0 1 12.782 30.782l35.75-9.562c-4.285-13.826-9.838-27.117-16.47-39.72zM26.125 204.813a236 236 0 0 0-5.53 42.407H57a199 199 0 0 1 4.344-32.97l-35.22-9.438zm459.375 0l-35.72 9.563a199 199 0 0 1 4.314 32.844h36.937a236 236 0 0 0-5.53-42.407zM20.594 265.906a236 236 0 0 0 5.562 42.594l35.188-9.406A198.7 198.7 0 0 1 57 265.906zm433.5 0a198.7 198.7 0 0 1-4.313 33.063l35.69 9.56a236 236 0 0 0 5.56-42.624h-36.936zm-9.125 51.125a197.4 197.4 0 0 1-12.69 30.626l32 18.47a234 234 0 0 0 16.376-39.532l-35.687-9.563zm-378.814.095l-35.22 9.438c4.277 13.774 9.832 27.003 16.44 39.562l31.562-18.22a197.5 197.5 0 0 1-12.782-30.78m356.813 46.72a200 200 0 0 1-20.376 26.56l26.062 26.064a236 236 0 0 0 26.28-34.19l-31.967-18.436zm-334.69.25l-31.59 18.214a236 236 0 0 0 26.126 34l25.812-25.812c-7.483-8.21-14.307-17.027-20.344-26.406zm301.126 39.53c-8.177 7.454-17.007 14.198-26.344 20.22l18.407 31.905c12.124-7.66 23.476-16.413 33.967-26.094zm-267.594.094L96.03 429.5a236 236 0 0 0 34.062 26.188l18.25-31.625a199.7 199.7 0 0 1-26.53-20.344zm225.125 29.53c-9.812 5.092-20.13 9.363-30.812 12.78l9.5 35.47a234 234 0 0 0 39.688-16.438zm-182.406.188l-18.25 31.625a234 234 0 0 0 39.5 16.375l9.47-35.313a197.4 197.4 0 0 1-30.72-12.688zm133.564 17.437a199 199 0 0 1-33 4.344v36.592a236 236 0 0 0 42.47-5.53zm-84.78.063l-9.47 35.28a235.7 235.7 0 0 0 42.562 5.594V455.25a198.4 198.4 0 0 1-33.094-4.313z\"/>", "omen": "<path fill=\"currentColor\" d=\"M343.313 22.22c-57.33 0-61.26 36.153-91.125 54.874C154.782 42.52 133.115 221.496 169.844 330c-15.396 31.924-30.736 75.9-43.813 134.906c56.828 30.66 119.124 38.655 182.22 9.906c-6.2-37.715-14.18-68.858-21.97-95.375c25.025-12.63 59.594-14.573 86.5 14.407c.24-28.626-19.022-40.956-40.53-42.25l-22.03-47.313c42.606-45.056 74.38-100.18 57.905-157.06c-10.303-38.45 58.203-62.225 122.344-53.75c-24.523-21.164-55.99-30.482-85.845-33.876c-8.843-21.763-32.616-37.375-61.313-37.375zm10.968 21.936c9.808 0 17.783 7.944 17.783 17.75s-7.974 17.75-17.782 17.75s-17.75-7.943-17.75-17.75c0-9.806 7.945-17.75 17.75-17.75zm-58.092 274.25l16.28 34.938c-11.62 2.698-22.325 8.217-29.312 15.687c-3.298-10.84-6.498-20.903-9.47-30.28a500 500 0 0 0 22.502-20.344z\"/>", "item": "<path fill=\"currentColor\" d=\"M73.813 39.28c70.517 36.34 49.052 103.816 8.374 138.22c-88.595 74.925-82.78 199.22 48.25 244.563c-10.524-32.924-9.554-66.272 2.063-99.063c-30.195-25.72-38.378-63.247 11.906-135.656c30.388-43.758 23.922-140.87-70.594-148.063zm361.5 0c-94.516 7.193-100.982 104.306-70.594 148.064c47.774 68.795 42.742 106.107 16.217 131.72c7.033 17.736 12.06 35.84 13.282 54.467c.963 14.702-.57 29.68-5.25 44.72c120.973-48.166 124.15-167.84 37.936-240.75c-40.677-34.404-62.11-101.88 8.406-138.22zm-79.875 268.345c-66.123 9.62-131.398 17.49-196.22.688c-23.464 45.56-24.194 89.256.47 134.656c65.572-6.135 131.11-5.805 196.593.06c15.795-23.503 20.762-45.73 19.283-68.28c-1.44-21.957-9.355-44.356-20.125-67.125z\"/>", "steps": "<path fill=\"currentColor\" d=\"M145.454 182.99c16.485-8.948 34.84 9.218 46.38 32.816c.153 12.414 4.804 23.314 10.484 32.06l-22.083 20.402c-29.716-13.468-59.267-63.634-39.823-81.6a25 25 0 0 1 5.054-3.667zm64.64 74.46l-22.486 20.76c27.48 48.827 65.94-.32 22.485-20.76zm87.67 113.92a25 25 0 0 0-5.054 3.668c-19.444 17.965 10.106 68.13 39.823 81.598l22.083-20.402c-5.68-8.746-10.32-19.645-10.486-32.06c-11.538-23.597-29.893-41.763-46.38-32.816zm64.64 74.462l-22.487 20.757c27.48 48.804 65.942-.332 22.474-20.758zM297.23 207.9c-14.674 11.68-5.112 35.667 12.095 55.502c11.36 4.994 19.586 13.527 25.42 22.166l27.433-12.367c-.805-32.616-35.444-79.41-59.575-68.52a25 25 0 0 0-5.35 3.218zm43.315 88.58c1.846 47.988 62.107 31.763 27.88-12.593zm-206.7-263.423c-11.314 14.957 3.893 35.774 25.443 50.768c12.25 2.012 22.332 8.284 30.12 15.172l23.478-18.78c-8.816-31.398-53.977-68.19-74.65-51.623a25 25 0 0 0-4.392 4.438zm63.905 75.064c13.68 46.036 68.048 15.385 23.894-19.112l-23.882 19.112z\"/>", "log": "<path fill=\"currentColor\" d=\"M103.432 17.844a87 87 0 0 0-3.348.08q-3.822.163-7.604.678c-20.167 2.747-39.158 13.667-52.324 33.67c-24.613 37.4 2.194 98.025 56.625 98.025c.536 0 1.058-.012 1.583-.022v.704h60.565c-10.758 31.994-30.298 66.596-52.448 101.43a283 283 0 0 0-6.29 10.406l34.878 35.733l-56.263 9.423c-32.728 85.966-27.42 182.074 48.277 182.074v-.002l9.31.066c23.83-.57 46.732-4.298 61.325-12.887c4.174-2.458 7.63-5.237 10.467-8.42h-32.446c-20.33 5.95-40.8-6.94-47.396-25.922c-8.956-25.77 7.52-52.36 31.867-60.452a55.6 55.6 0 0 1 17.565-2.834v-.406h178.33c-.57-44.403 16.35-90.125 49.184-126c23.955-26.176 42.03-60.624 51.3-94.846l-41.225-24.932l38.272-6.906l-43.37-25.807h-.005l.002-.002l.002.002l52.127-8.85c-5.232-39.134-28.84-68.113-77.37-68.113C341.14 32.26 222.11 35.29 149.34 28.496c-14.888-6.763-30.547-10.723-45.908-10.652m.464 18.703c13.137.043 27.407 3.804 41.247 10.63l.033-.07c4.667 4.735 8.542 9.737 11.68 14.985H82.92l10.574 14.78c10.608 14.83 19.803 31.99 21.09 42.024c.643 5.017-.11 7.167-1.814 8.836c-1.705 1.67-6.228 3.875-15.99 3.875c-40.587 0-56.878-44.952-41.012-69.06C66.238 46.64 79.582 39.22 95.002 37.12a64 64 0 0 1 8.894-.573M118.5 80.78h46.28c4.275 15.734 3.656 33.07-.544 51.51H131.52c1.9-5.027 2.268-10.574 1.6-15.77c-1.527-11.913-7.405-24.065-14.62-35.74m101.553 317.095c6.44 6.84 11.192 15.31 13.37 24.914c3.797 16.736 3.092 31.208-1.767 43.204c-4.526 11.175-12.576 19.79-22.29 26h237.19c14.448 0 24.887-5.678 32.2-14.318c7.312-8.64 11.2-20.514 10.705-32.352a47.7 47.7 0 0 0-2.407-13.18l-69.91-8.205l42.017-20.528c-8.32-3.442-18.64-5.537-31.375-5.537H220.053zm-42.668.506a37 37 0 0 0-3.457.153a34.8 34.8 0 0 0-7.824 1.63c-15.11 5.02-25.338 21.54-20.11 36.583c3.673 10.57 15.347 17.71 25.654 13.938l1.555-.57h43.354c.946-6.36.754-13.882-1.358-23.192c-3.71-16.358-20.543-28.483-37.815-28.54z\"/>", "pin": "<path fill=\"currentColor\" d=\"M256 17.108c-75.73 0-137.122 61.392-137.122 137.122c.055 23.25 6.022 46.107 11.58 56.262L256 494.892l119.982-274.244h-.063a137.1 137.1 0 0 0 17.202-66.418C393.122 78.5 331.73 17.108 256 17.108m0 68.56a68.56 68.56 0 0 1 68.56 68.562A68.56 68.56 0 0 1 256 222.79a68.56 68.56 0 0 1-68.56-68.56A68.56 68.56 0 0 1 256 85.67z\"/>"};
+  const GI = (k, cls) => `<svg class="hh-gi ${cls || ""}" viewBox="0 0 512 512" aria-hidden="true">${GI_PATH[k]}</svg>`;
+  const IMPORTANT_LOG = ["hh.log.hauntYes", "hh.log.haunt", "hh.log.dead", "hh.log.final"];
+  let logOpen = false;
+  const bpMemo = {};
+  const setHtml = (el, k, s) => {
+    // 內容沒變就不重畫（拉牌拉到一半不會被同步打斷）
+    if (!el || bpMemo[k] === s) return;
+    bpMemo[k] = s;
+    el.innerHTML = s;
+  };
+  function bpHtml() {
+    for (const k in bpMemo) delete bpMemo[k];
+    return `<section class="stage hh-stage hh-bp2" id="hhStage">
+      <div class="hh-hbar event-card" id="hhHbar"></div>
+      <div class="hh-grid" id="hhPlayers"></div>
+      <div class="hh-tray" id="hhTray"></div>
+      <button class="hh-loghandle event-card" data-hh="logOpen">${GI("log", "c-crimson")}<b>${t("hh.log")}</b></button>
+      <div class="hh-logd hidden" id="hhLogD" data-hh="logClose"></div>
+      <div class="hh-dice hidden" id="hhDice"></div>
+      <div class="hh-flash" id="hhFlash"></div>
+      <div class="hh-overlay hidden" id="hhOverlay"></div>
+    </section>`;
+  }
+  function renderBP(g, ctx) {
+    const cur = pl(g, g.turnPid);
+    const h = hauntDef(g);
+    document.body.classList.toggle("hh-haunt-on", !!h); // 鬼魂開始：背景換成潑墨
+    // ---- 狀態列 ----
+    let left = "";
+    let mid = "";
+    let right = "";
+    if (h) {
+      const tr = g.haunt.traitor ? pl(g, g.haunt.traitor) : null;
+      const sideTxt = g.haunt.hidden ? t("hh.hiddenTraitor") : tr ? t("hh.traitorIs", { name: esc(pName(tr)) }) : h.traitor.rule === "solo" ? t("hh.rule.solo") : t("hh.rule.none");
+      left = `<span class="hh-badge crimson">${t("hh.bp.hauntBadge", { no: h.no })}</span><h2 class="hh-hb-name">${esc(h.name)}</h2><span class="hh-hb-side">${sideTxt}</span>`;
+      mid = h.setup
+        .map((s, i) => {
+          const done = g.haunt.setupDone[i];
+          const m = s.monster && g.defs.monsters[s.monster];
+          return `<div class="hh-hb-setup ${done ? "done" : ""}"><button class="hh-hb-check" data-hh="setup" data-i="${i}">${MS(done ? "check_box" : "check_box_outline_blank")}</button>
+            <span>${esc(s.text)}</span>${m && !done ? `<button class="hh-hb-put" data-hh="placeMonster" data-type="${esc(s.monster)}" data-count="${s.count || 1}">${t("hh.putOn")}</button>` : ""}</div>`;
+        })
+        .join("");
+      mid += h.publicRules.map((r) => `<p class="hh-hb-rule">${t("hh.bp.ruleLine", { title: esc(r.title), text: esc(r.text) })}</p>`).join("");
+      mid += g.reveals
+        .filter((r) => !r.hidden)
+        .map((r) => `<p class="hh-hb-rule rev">${t("hh.bp.ruleLine", { title: esc(r.title), text: esc(r.text) })} <button class="hh-hb-x" data-hh="hideReveal" data-id="${r.id}">${MS("close")}</button></p>`)
+        .join("");
+      right = (h.monsters || [])
+        .map((id) => [id, g.defs.monsters[id]])
+        .filter((x) => x[1])
+        .map(([id, m]) => `<button class="hh-hb-btn line" data-hh="placeMonster" data-type="${esc(id)}" data-count="1">${MS("add")}<span>${esc(m.name)}</span></button>`)
+        .join("");
+      right += `<button class="hh-hb-btn crimson" data-hh="finishOpen">${MS("flag")}<span>${t("hh.finish")}</span></button>`;
+    } else {
+      const ch = charOf(g, cur);
+      left = `<span class="hh-badge ink">${t("hh.bp.explore")}</span><h2 class="hh-hb-name">${cur ? esc(pName(cur)) + (ch ? " · " + esc(ch.name) : "") : ""}</h2><span class="hh-hb-side">${t("hh.omenCount", { n: g.omens })}</span>`;
+      if (g.phase === "explore") right = `<button class="hh-hb-btn line" data-hh="suggest">${GI("omen")}<span>${t("hh.manualHaunt")}</span></button>`;
+    }
+    right += `<button class="hh-hb-btn line" data-hh="undo" ${g.canUndo ? "" : "disabled"}>${MS("undo")}<span>${t("hh.undo")}</span></button>
+      <button class="hh-hb-btn ink" data-hh="nextTurn">${t("hh.bp.endTurn")}${MS("skip_next")}</button>`;
+    setHtml(document.getElementById("hhHbar"), "bar", `<div class="hh-hb-l">${left}</div><div class="hh-hb-m">${mid}</div><div class="hh-hb-r">${right}</div>`);
+
+    // ---- 玩家卡 ----
+    const grid = document.getElementById("hhPlayers");
+    setHtml(grid, "players", g.players.map((p) => playerCard(g, p)).join(""));
+    flashStats(g, grid, ".hh-pc");
+
+    // ---- 牌堆 ----
+    const pr = g.prompt;
+    const tab = pr
+      ? `<span class="need">${t("hh.promptDraw", { type: tp("hh.cardType.", pr.type) })}</span>`
+      : `${t("hh.omenCount", { n: g.omens })} · ${t("hh.roomLeft", { n: g.deckLeft.room })}`;
+    setHtml(
+      document.getElementById("hhTray"),
+      "tray",
+      `<div class="hh-tray-tab ${pr ? "need" : ""}"><span>${tab}</span></div>
+      <div class="hh-tray-in">${["event", "omen", "item"].map((ty) => deckCard(g, ty, pr && pr.type === ty)).join("")}</div>`
+    );
+
+    // ---- 操作紀錄抽屜 ----
+    const ld = document.getElementById("hhLogD");
+    ld.classList.toggle("hidden", !logOpen);
+    if (logOpen) {
+      const entries = (g.log || []).slice(-40).reverse();
+      setHtml(
+        ld,
+        "log",
+        `<aside class="hh-logd-in event-card">
+          <header>${GI("log", "c-crimson")}<h2>${t("hh.log")}</h2>
+            <button class="hh-hb-btn line" data-hh="undo" ${g.canUndo ? "" : "disabled"}>${MS("undo")}<span>${t("hh.undo")}</span></button>
+            <button class="hh-logd-x" data-hh="logClose">${MS("close")}</button></header>
+          <ul>${entries.map((e, i) => `<li class="${IMPORTANT_LOG.includes(e.key) ? "imp" : i === 0 ? "new" : ""}">${logText(g, e)}</li>`).join("")}</ul>
+          <div class="hh-logd-foot">${SPIRAL("", 2.6)}</div></aside>`
+      );
+    } else bpMemo.log = "";
+  }
+
+  function playerCard(g, p) {
+    const c = charOf(g, p);
+    const h = g.haunt;
+    const hd = hauntDef(g);
+    const room = p.key ? roomOf(g, p.key) : null;
+    const side = h && h.assign && hd ? hd.sides.find((s) => s.id === h.assign[p.id]) : null;
+    const isTraitor = h && h.traitor === p.id && !h.hidden;
+    const now = p.id === g.turnPid && !p.dead;
+    const hero = now ? g.tokens.find((x) => x.id === p.tokenId) : null;
+    const cards = (p.cards || []).map((id) => g.defs.cards[id]).filter(Boolean);
+    const sub = [p.dead ? t("hh.bp.dead") : side ? esc(side.name) : ""].filter(Boolean);
+    const color = c ? c.color : "#7D7570";
+    const steps =
+      hero && hero.speed != null
+        ? `<div class="hh-steps ${hero.moved > hero.speed ? "over" : ""}"><div>${GI("steps")}<small>${t("hh.bp.walked")}</small><b>${hero.moved}</b><small>/ ${t("hh.bp.steps", { n: hero.speed })}</small></div>
+          <i>${Array.from({ length: Math.max(hero.speed, hero.moved) }, (_, k) => `<u class="${k < hero.moved ? "on" : ""} ${k >= hero.speed ? "x" : ""}"></u>`).join("")}</i></div>`
+        : "";
+    return `<article class="hh-pc blood-card ${now ? "active-turn-card" : ""} ${p.dead ? "dead" : ""}" data-pid="${p.id}" style="--c:${color}">
+      ${c && c.img ? `<img class="hh-pc-img" src="${esc(c.img)}" alt="">` : `<div class="hh-pc-ph">${c ? esc(c.icon) : esc(p.avatar)}</div>`}
+      <div class="hh-pc-shade"></div>
+      <header class="hh-pc-h"><div class="hh-pc-nm"><h3>${esc(pName(p))}${c ? " · " + esc(c.name) : ""}</h3>
+          <p>${sub.map((x) => `<span>${x}</span><span>·</span>`).join("")}${room ? `${GI("pin")}<span class="tr">${t("hh.bp.roomAt", { room: esc(room.name), floor: floorName(parseKey(p.key).floor) })}</span>` : ""}</p></div>
+        <div class="hh-pc-tags">${steps}${isTraitor ? `<span class="hh-crit">${t("hh.traitor")}</span>` : ""}</div></header>
+      <div class="hh-pc-b">
+        ${cards.length ? `<div class="hh-pc-items">${cards.map((cd) => `<span class="hh-chip2 ${cd.type}">${GI(cd.type)}<span>${esc(cd.name)}</span></span>`).join("")}</div>` : ""}
+        <div class="hh-pc-st">${STATS.map((s) => statBox(g, p, s)).join("")}</div>
+      </div>
+      ${p.dead ? `<div class="hh-pc-dead"><img src="/img/hillhouse/dead-skull.jpg" alt=""></div>` : ""}
+    </article>`;
+  }
+  function statBox(g, p, s) {
+    const i = p.stats ? p.stats[s] : null;
+    const n = i == null ? 0 : i + 1;
+    const crit = i != null && i <= 1 && !p.dead;
+    return `<div class="st hh-sb ${crit ? "crit" : ""}" data-st="${s}"><div><span>${tp("hh.stat.", s)}</span><b>${statVal(g, p, s) ?? "-"}</b></div>
+      <i>${Array.from({ length: 8 }, (_, k) => `<u class="${k < n ? "on" : ""}"></u>`).join("")}</i></div>`;
+  }
+  function deckCard(g, ty, glow) {
+    const left = g.deckLeft[ty];
+    const back = ty === "event";
+    const icon = GI(ty, "ic");
+    const bigIcon = GI(ty, "big");
+    return `<article class="hh-deckc ${ty} ${back ? "event-card-back" : "event-card"} ${glow ? "glow" : ""} ${left ? "" : "empty"}" data-deck="${ty}">
+      <div class="hh-deckc-h"><div class="hh-deckc-t">${icon}<div><h3>${t("hh.bp.deckName", { type: tp("hh.cardType.", ty) })}</h3>
+        <p>${ty.toUpperCase()}</p></div></div><span class="hh-deckc-n">${t("hh.left", { n: left })}</span></div>
+      <div class="hh-deckc-m">${bigIcon}<b>${ty.toUpperCase()}</b><span>${tp("hh.bp.deckDesc.", ty)}</span></div>
+      <div class="hh-deckc-f"><span>BETRAYAL</span><span>${t("hh.bp.cardBack", { type: tp("hh.cardType.", ty) })}</span></div>
+    </article>`;
+  }
+  function flashStats(g, root, sel) {
+    for (const p of g.players) {
+      const prev = statMemo[p.id];
+      const now = STATS.map((s) => statVal(g, p, s));
+      if (prev) {
+        STATS.forEach((s, i) => {
+          if (prev[i] !== now[i]) {
+            const el = root.querySelector(`${sel}[data-pid="${p.id}"] .st[data-st="${s}"]`);
+            if (el) PG.fx.restart(el, now[i] < prev[i] ? "hh-hurt" : "hh-heal");
+          }
+        });
+      }
+      statMemo[p.id] = now;
+    }
+  }
+
+  // 牌堆：往上拉超過 90px 放開就抽；點一下也抽
+  let drag = null;
+  document.addEventListener("pointerdown", (e) => {
+    const card = e.target.closest(".hh-deckc");
+    if (!card || card.classList.contains("empty") || !ctxRef) return;
+    drag = { card, y: e.clientY, dy: 0, id: e.pointerId };
+    card.classList.add("dragging");
+    try {
+      card.setPointerCapture(e.pointerId);
+    } catch (x) {}
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.dy = Math.min(0, e.clientY - drag.y);
+    drag.card.style.transform = `translateY(${Math.max(drag.dy, -245)}px)`;
+    drag.card.classList.toggle("ready", drag.dy <= -90);
+  });
+  const endDrag = (e, cancel) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { card, dy } = drag;
+    drag = null;
+    card.classList.remove("dragging", "ready");
+    card.style.transform = "";
+    if (cancel) return;
+    if (dy <= -90 || dy > -8) {
+      if (PG.sfx) PG.sfx.unlock();
+      ctxRef.speech.unlock();
+      ctxRef.cmd("game", { type: "draw", data: { type: card.dataset.deck } });
+    }
+  };
+  document.addEventListener("pointerup", (e) => endDrag(e, false));
+  document.addEventListener("pointercancel", (e) => endDrag(e, true));
   const hauntDef = (g) => (g.haunt ? g.defs.haunts.find((x) => x.no === g.haunt.no) : null);
 
   function renderHauntPanel(g) {
@@ -535,26 +736,23 @@
   function cardHtml(g) {
     const c = g.defs.cards[g.card.id];
     const p = pl(g, g.card.by);
-    // 卡片樣式沿用 C:\Web\BoardGame\cabin.html：金框牌背先出現、翻面後故事打字、點卡片翻出規則
+    // 草稿的羊皮紙卡（設計/iPad_02c_抽出的牌）：深色牌背先出現、翻面後故事打字、點卡片翻出規則
     return `<div class="hh-cab ${c.type}">
-      ${CAB_BACK}
-      <div class="hh-card hh-cab-front ${c.type}" data-hh="cardTap">
-        <button class="hh-cab-tts" data-hh="replay" title="${t("hh.replay")}">🔊</button>
-        <div class="hh-card-type">${SYMBOL_ICON[c.type]} ${tp("hh.cardType.", c.type)}</div>
-        <div class="hh-card-name">${esc(c.name)}</div>
-        <div class="hh-cab-div"></div>
-        ${c.story != null ? eventBody(g, c) : `<div class="hh-card-story">${paras(c.text)}</div>`}
-        ${p ? `<div class="hh-card-who">${t(c.type === "event" ? "hh.cardForEvent" : "hh.cardFor", { name: esc(pName(p)) })}</div>` : ""}
+      <div class="hh-cab-back event-card-back">${SPIRAL("", 2.2)}</div>
+      <div class="hh-card hh-cab-front event-card ${c.type}" data-hh="cardTap">
+        <div class="hh-dc-top"><span class="hh-card-type">${t("hh.bp.cardBadge", { type: tp("hh.cardType.", c.type), en: c.type.toUpperCase() })}</span>
+          <span class="hh-card-who">${p ? t(c.type === "event" ? "hh.cardForEvent" : "hh.cardFor", { name: esc(pName(p)) }) : t("hh.bp.justDrawn")}</span>
+          <button class="hh-cab-tts" data-hh="replay" title="${t("hh.replay")}">${MS("volume_up")}</button></div>
+        <div class="hh-dc-mid">
+          <div class="hh-card-name">${esc(c.name)}</div>
+          ${c.story != null ? eventBody(g, c) : `<div class="hh-rule">${paras(c.text)}</div>`}
+        </div>
+        <div class="hh-dc-foot">${SPIRAL("", 2.6)}<button class="hh-cab-btn big" data-hh="closeCard">${t("hh.done")}</button></div>
       </div>
-      <div class="hh-cab-btns"><button class="hh-cab-btn" data-hh="closeCard">${t("hh.done")}</button></div>
     </div>`;
   }
 
   const CARET = `<span class="hh-caret"></span>`;
-  const CAB_BACK = `<div class="hh-cab-back"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><div class="hh-cab-orn">
-    <svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="50" stroke="#c8a84b" stroke-width="1" stroke-dasharray="4 3"/><circle cx="60" cy="60" r="36" stroke="#c8a84b" stroke-width=".8"/>
-    <path d="M60 24 L64 52 L60 56 L56 52 Z M60 96 L64 68 L60 64 L56 68 Z M24 60 L52 56 L56 60 L52 64 Z M96 60 L68 56 L64 60 L68 64 Z" fill="#c8a84b" opacity=".7"/>
-    <circle cx="60" cy="60" r="6" stroke="#c8a84b" stroke-width="1.5"/><path d="M60 10V20M60 100V110M10 60H20M100 60H110" stroke="#c8a84b" stroke-width=".8"/></svg></div></div>`;
   const paras = (s, caret) => {
     const ps = String(s || "").split(/\n\s*\n/);
     return ps.map((x, i) => `<p>${esc(x.trim())}${caret && i === ps.length - 1 ? CARET : ""}</p>`).join("");
@@ -567,7 +765,7 @@
     const ruleOn = ruleN === n;
     return `<div class="hh-card-story" id="hhStory">${paras(shown, typing)}</div>
       ${c.rule ? (ruleOn
-        ? `<div class="hh-rule"><div class="hh-rule-l">${t("hh.ruleLabel")}</div>${paras(c.rule)}</div>`
+        ? `<div class="hh-rule">${paras(c.rule)}</div>`
         : `<div class="hh-tap-hint ${typing ? "hidden" : ""}">${t("hh.showRule")}</div>`) : ""}`;
   }
   function startStory(g) {
@@ -982,11 +1180,15 @@
       if (!tl.born) continue;
       const a = Math.min(1, (now - tl.born) / 1400);
       tl.top.material.color.setScalar(0.15 + 0.85 * a);
+      // 門的光：先衝亮再回到平常
+      const boost = 1 + 1.4 * Math.sin(Math.PI * Math.min(1, a * 1.3));
+      for (const m of tl.grp.userData.spills || []) m.userData.alpha = m.userData.base * boost;
       if (a >= 1) tl.born = 0;
     }
     if (W.pendingGrp) {
       const s = 0.55 + 0.45 * Math.abs(Math.sin(time * 3));
       W.pendingGrp.userData.top.material.emissive.setRGB(0.16 * s, 0.09 * s, 0.02 * s);
+      for (const m of W.pendingGrp.userData.spills || []) m.userData.alpha = m.userData.base * (0.8 + 0.9 * s);
     }
     for (const gh of W.ghosts) gh.material.opacity = (0.25 + 0.2 * Math.sin(time * 2.4)) * (gh.userData.alpha ?? 1);
     // 閃電
@@ -1001,7 +1203,7 @@
   function makeTile(room, floor, rot, opts) {
     const T = THREE;
     const grp = new T.Group();
-    const S = CELL * 0.96;
+    const S = CELL * 0.98;
     const fadeable = (m, alpha) => {
       m.userData.fadeable = true;
       if (alpha != null) m.userData.alpha = alpha;
@@ -1037,8 +1239,57 @@
         grp.add(beam);
       }
     }
+    // 門透出來的光：門外地上一片漸淡的光＋門口一道光幕（放下新房間時先亮一下）
+    const glow = FLOOR_STYLE[floor].glow;
+    const tex = lightTex();
+    grp.userData.spills = [];
+    for (let d = 0; d < 4; d++) {
+      if (!doors[d]) continue;
+      const [dx, dz] = DIRS[d];
+      const ang = Math.atan2(dx, dz);
+      const spill = fadeable(
+        new T.Mesh(new T.PlaneGeometry(gap * 1.9, 1.1), new T.MeshBasicMaterial({ map: tex, color: glow, transparent: true, depthWrite: false, blending: T.AdditiveBlending })),
+        0.8
+      );
+      spill.rotation.order = "YXZ";
+      spill.rotation.set(-Math.PI / 2, ang, 0);
+      spill.position.set(dx * (S / 2 + 0.55), 0.09, dz * (S / 2 + 0.55));
+      spill.userData.base = 0.8;
+      const curtain = fadeable(
+        new T.Mesh(new T.PlaneGeometry(gap, H), new T.MeshBasicMaterial({ map: tex, color: glow, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })),
+        0.35
+      );
+      curtain.rotation.y = ang;
+      curtain.rotation.z = Math.PI; // 亮的一邊在地上
+      curtain.position.set(dx * (S / 2 - TH / 2), H / 2 + 0.07, dz * (S / 2 - TH / 2));
+      curtain.userData.base = 0.35;
+      grp.add(spill, curtain);
+      grp.userData.spills.push(spill, curtain);
+    }
     if (opts && opts.pending) top.emissive = new T.Color(0.15, 0.09, 0.02);
     return grp;
+  }
+  let lightTexC = null;
+  function lightTex() {
+    if (lightTexC) return lightTexC;
+    lightTexC = textCanvas(128, 128, (c, w, h) => {
+      // 上緣（門那邊）最亮，往下、往兩邊漸淡
+      const v = c.createLinearGradient(0, 0, 0, h);
+      v.addColorStop(0, "rgba(255,255,255,1)");
+      v.addColorStop(0.35, "rgba(255,255,255,.45)");
+      v.addColorStop(1, "rgba(255,255,255,0)");
+      c.fillStyle = v;
+      c.fillRect(0, 0, w, h);
+      c.globalCompositeOperation = "destination-in";
+      const hz = c.createLinearGradient(0, 0, w, 0);
+      hz.addColorStop(0, "rgba(0,0,0,0)");
+      hz.addColorStop(0.3, "rgba(0,0,0,1)");
+      hz.addColorStop(0.7, "rgba(0,0,0,1)");
+      hz.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = hz;
+      c.fillRect(0, 0, w, h);
+    });
+    return lightTexC;
   }
 
   function cellPos(x, y) {
@@ -1239,7 +1490,7 @@
     if (!W) return;
     if (W.focus) {
       const b = bounds(g, W.focus);
-      W.want = { dist: Math.max(9, b.span * 1.25), tx: b.cx, ty: FLOOR_ORDER.indexOf(W.focus) * FLOOR_GAP, tz: b.cz };
+      W.want = { dist: Math.max(7.2, b.span * 1.05), tx: b.cx, ty: FLOOR_ORDER.indexOf(W.focus) * FLOOR_GAP, tz: b.cz };
     } else {
       const b = bounds(g, null);
       W.want = { dist: Math.max(18, b.span * 1.2 + 10), tx: b.cx, ty: FLOOR_GAP * 1.7, tz: b.cz };
@@ -1531,6 +1782,13 @@
       }
       case "cardTap":
         return cardTap();
+      case "logOpen":
+        logOpen = true;
+        return renderBP(g, ctxRef);
+      case "logClose":
+        if (a === "logClose" && el.id === "hhLogD" && e.target !== el) return; // 點抽屜裡面不關
+        logOpen = false;
+        return renderBP(g, ctxRef);
       case "unsel":
         sel = null;
         syncScene(g, false);
@@ -1643,18 +1901,7 @@
     },
     html(g, ctx) {
       if (g.phase === "pick" || g.phase === "final") return html(g, ctx);
-      return `<section class="stage hh-stage hh-boardpage" id="hhStage">
-        <div class="hh-bp-col">
-          <div class="hh-turn" id="hhTurn"></div>
-          <div class="hh-decks" id="hhDecks"></div>
-          <div class="hh-haunt" id="hhHaunt"></div>
-        </div>
-        <div class="hh-bp-players hh-players" id="hhPlayers"></div>
-        <div class="hh-bp-col hh-log" id="hhLog"></div>
-        <div class="hh-dice hidden" id="hhDice"></div>
-        <div class="hh-flash" id="hhFlash"></div>
-        <div class="hh-overlay hidden" id="hhOverlay"></div>
-      </section>`;
+      return bpHtml();
     },
     enter(g, ctx) {
       ctxRef = ctx;
@@ -1663,9 +1910,10 @@
     update(g, ctx) {
       ctxRef = ctx;
       gRef = g;
+      document.body.classList.remove("hh-haunt-on");
       if (g.phase === "pick") return updatePick(g, ctx);
       if (g.phase === "final") return;
-      renderBoard(g, ctx);
+      renderBP(g, ctx);
       renderOverlay(g, ctx);
       effects(g, ctx);
     },
