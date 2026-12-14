@@ -356,10 +356,17 @@
       if (w && g.phase !== "final") {
         const sides = w.to.filter((p) => !w.answered.includes(p)).map((p) => sideName(sideOf(g, p)));
         wait.style.display = "";
-        wait.innerHTML = `<span>⏳ 等待 ${sides.join("、")}：${KIND_NAME[w.kind] || "選擇"}</span>${g.timerDue || g.paused ? `<span class="num" id="sxDue"></span>` : ""}`;
+        const ab = w.kind === "wuxie" && w.about;
+        const tg = ab && ab.target ? heroById(g, ab.target) : null;
+        const about = ab ? `（${ab.cancelled ? "反擋" : "擋"}【${esc(cardDef(g, ab.trick).name)}】${tg ? ` → <b class="${tg.side === "red" ? "sx-red" : "sx-blue"}" style="color:${tg.side === "red" ? "#ff9b8f" : "#9cc3ff"}">${esc(heroName(g, tg.key))}</b>` : ""}）` : "";
+        wxMark(tg ? tg.id : null);
+        wait.innerHTML = `<span>⏳ 等待 ${sides.join("、")}：${KIND_NAME[w.kind] || "選擇"}${about}</span>${g.timerDue || g.paused ? `<span class="num" id="sxDue"></span>` : ""}`;
         const due = document.getElementById("sxDue");
         if (due) ctx.setDue(due, g);
-      } else wait.style.display = "none";
+      } else {
+        wait.style.display = "none";
+        wxMark(null);
+      }
     }
     const fin = document.getElementById("sxFinal");
     if (fin) {
@@ -422,6 +429,8 @@
       W3.renderer.dispose();
     } catch (e) {}
     W3 = null;
+    pend = null;
+    jd = null;
   }
 
   function buildScene(field, g) {
@@ -724,6 +733,7 @@
           hu.legs.forEach((l, i) => (l.rotation.z = gallop * (i % 2 ? 0.5 : -0.5) - (i < 2 ? o.rear * 0.8 : 0)));
         }
       });
+      if (W3.glowMats) Object.values(W3.glowMats).forEach((m) => (m.opacity = still ? 0.8 : 0.55 + 0.35 * Math.sin(t * 3.2)));
       const k = 1 - Math.exp(-dt * 3);
       W3.camPos.lerp(W3.wantPos, k);
       W3.camLook.lerp(W3.wantLook, k);
@@ -1075,6 +1085,7 @@
       blk.J.waist.add(shield);
       add(shield, box(0.5, 0.6, 0.08, h.side === "blue" ? 0x2f5590 : 0x8a2e27), 0, 0, 0);
       add(shield, box(0.2, 0.2, 0.1, 0xe9c46a), 0, 0, -0.02);
+      glowEdge(shield, 0x7fe0ff);
     } else {
       shield.position.set(-0.34, 0.75, 0);
       rider.add(shield);
@@ -1092,6 +1103,25 @@
     W3.figs[h.id] = root;
     root.userData.tag = label("nmtag " + h.side, def.name, root, 2.25, Infinity);
     return root;
+  }
+  // 裝備螢光外框（12-14）：武器金黃、防具（背上的盾）水藍；每個方塊外面包一層稍大的反面殼，亮度會呼吸
+  function glowEdge(group, color) {
+    const T = THREE;
+    W3.glowMats = W3.glowMats || {};
+    const m = (W3.glowMats[color] = W3.glowMats[color] || new T.MeshBasicMaterial({ color, side: T.BackSide, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
+    const list = [];
+    group.traverse((o) => {
+      if (o.isMesh && !o.userData.glow && o.geometry && o.geometry.type === "BoxGeometry") list.push(o);
+    });
+    list.forEach((o) => {
+      const p = o.geometry.parameters;
+      const t = 0.1;
+      const e = new T.Mesh(new T.BoxGeometry(p.width + t, p.height + t, p.depth + t), m);
+      e.userData.glow = true;
+      e.castShadow = false;
+      e.renderOrder = 1;
+      o.add(e);
+    });
   }
   function buildWeapon(fig, type) {
     const T = THREE;
@@ -1126,6 +1156,7 @@
         cube(0.015, 0.95, 0.015, Wm.white, -0.12, 0.15, 0, h);
       }
     }
+    if (type !== "fist") glowEdge(h, 0xffd84a);
     if (type === "fist" && !u.blk) {
       add(h, box(0.21, 0.13, 0.21, 0x8b5a2b), 0, -0.12, 0);
       add(h, box(0.19, 0.17, 0.19, 0xf1c9a0), 0, -0.27, 0);
@@ -1239,12 +1270,21 @@
     if (first) {
       layout(g, true);
       lastLogI = maxI;
+      // 剛開戰：起始手牌照順序一人一張輪流發（重整後不重播）
+      const start = logs.filter((l) => l.type === "draw" && /起始手牌/.test(l.text || ""));
+      if (start.length && g.round <= 1 && ctxRef && ctxRef.firstTime("sx-deal-" + (g.heroes || []).map((h) => h.id + h.key).join())) {
+        animQueue = animQueue.then(() => wait(0.8)).then(() => dealCards(start.map((l) => ({ hero: l.hero, n: l.n || 5 })))).catch(() => {});
+      }
       return;
     }
     const fresh = logs.filter((l) => l.i > lastLogI);
     lastLogI = Math.max(lastLogI, maxI);
     layout(g, false);
+    // 起始手牌：四個人的發牌合成一次輪流發
+    const start = fresh.filter((l) => l.type === "draw" && /起始手牌/.test(l.text || ""));
+    if (start.length) animQueue = animQueue.then(() => dealCards(start.map((l) => ({ hero: l.hero, n: l.n || 5 })))).catch(() => {});
     fresh.forEach((l) => {
+      if (start.includes(l)) return;
       animQueue = animQueue.then(() => playLog(g, l)).catch(() => {});
     });
   }
@@ -1260,14 +1300,55 @@
     sfx("sx_horse");
   }
   const flash = (fig, on) => fig.userData.mats.forEach((m) => m.emissive && m.emissive.setHex(on ? 0x991111 : 0));
+  // 出殺等回應（12-14）：出殺先蓄力指著對方，等對方出閃／不出，才衝過去 → 閃開或中招
+  let pend = null; // { g, aid, tid, type, mark }
+  const PEND_KEEP = new Set(["respond", "pass", "judge", "skill", "info", "timing", "draw", "mod"]);
+  // 語音唱牌（12-14）：出牌、打出牌都唸牌名（🔊 關掉就不唸；連續出牌時後面的蓋掉前面的）
+  function sayCard(g, l) {
+    if (!ctxRef || !ctxRef.speech || !ctxRef.state || !ctxRef.state.room || !ctxRef.state.room.voice) return;
+    let name = "";
+    if (l.type === "use" && !/重鑄/.test(l.text || "")) name = cardDef(g, l.key).name;
+    else if (l.type === "respond") name = ((l.text || "").match(/【(.+?)】/) || [])[1] || "";
+    if (name) ctxRef.speech.speak(name, undefined, "excited");
+  }
   async function playLog(g, l) {
     if (!W3) return;
+    sayCard(g, l);
     const F = W3.figs;
     const fig = l.hero && F[l.hero];
+    // 判定：畫面中間亮大牌、再丟判定牌上去
+    if (jd && !(l.type === "judge" || (l.type === "info" && l.hero === jd.hero) || (l.type === "respond" && l.hero === jd.hero && /八卦/.test(l.text || "")))) await closeJudge();
+    if (l.type === "delayed" && /的判定區：/.test(l.text || "")) return judgeOpen(g, l, true);
+    if (l.type === "judge") return judgeThrow(g, l);
+    if (jd && l.hero === jd.hero && (l.type === "info" || l.type === "respond")) {
+      judgeStamp(!/沒有|不是|失敗/.test(l.text || ""));
+      await wait(0.9);
+      await closeJudge();
+      if (l.type === "info") return;
+    }
+    if (pend) {
+      const hit = l.type === "damage" && l.hero === pend.tid;
+      const miss = l.type === "dodged" && l.hero === pend.tid;
+      if (hit || miss) {
+        const p = pend;
+        pend = null;
+        return strike(p, () => (hit ? hurtAnim(F[p.tid], l) : dodgeAnim(F[p.tid])));
+      }
+      if (l.type === "respond" && l.need === "shan" && l.hero === pend.tid) {
+        label("pop blk", "閃", fig, 2.2, 1.1);
+        sfx("sx_block");
+        return wait(0.25);
+      }
+      if (!PEND_KEEP.has(l.type)) {
+        const p = pend;
+        pend = null;
+        await strike(p, null);
+      }
+    }
     if (l.type === "use" && fig) {
       const sha = /^sha/.test(l.key || "");
       const target = (l.targets || [])[0];
-      if (sha && target && F[target]) return attack(g, l.hero, target);
+      if (sha && target && F[target]) return windup(g, l.hero, target);
       const name = cardDef(g, l.key).name;
       if (name) label("pop info", name, fig, 2.5, 1.2);
       const ty = cardDef(g, l.key).type;
@@ -1281,79 +1362,98 @@
       return wait(0.15);
     }
     if (!fig) return;
-    if (l.type === "draw") return void sfx("sx_draw");
+    if (l.type === "draw") return dealCards([{ hero: l.hero, n: l.n || 1 }]);
     if (l.type === "damage") {
-      flash(fig, true);
-      sfx("sx_hurt");
-      setFace(fig, "hurt", 900);
-      setTimeout(() => flash(fig, false), 220);
-      label("pop dmg", `-${l.n || 1}${l.element === "fire" ? "🔥" : l.element === "thunder" ? "⚡" : ""}`, fig, 2.2, 1.2);
-      const u = fig.userData;
-      if (u.blk) tween(0.75, (t) => (u.P.hurt = t < 0.15 ? ease(t / 0.15) : 1 - ease((t - 0.15) / 0.85)));
-      const dir = u.side === "blue" ? -1 : 1;
-      await tween(0.45, (t) => (u.act.position.x = 0.6 * Math.sin(t * Math.PI) * (u.side === "blue" ? -1 : -1)));
-      void dir;
+      await hurtAnim(fig, l);
       return wait(0.1);
     }
-    if (l.type === "dodged" || (l.type === "respond" && l.need === "shan")) {
-      label("pop blk", "閃", fig, 2.2, 1.1);
-      sfx("sx_block");
-      setFace(fig, "angry", 700);
-      const u = fig.userData;
-      const sv = u.shield.visible;
-      u.shield.visible = true;
-      await tween(0.35, (t) => {
-        u.act.position.x = -0.18 * Math.sin(t * Math.PI);
-        if (u.blk) u.P.dodge = Math.sin(t * Math.PI);
-        else u.rider.rotation.z = 0.25 * Math.sin(t * Math.PI);
-      });
-      u.shield.visible = sv;
-      return;
-    }
+    if (l.type === "dodged" || (l.type === "respond" && l.need === "shan")) return dodgeAnim(fig);
     if (l.type === "respond" && l.need === "sha") return void label("pop info", "殺", fig, 2.3, 1);
     if (l.type === "recover") sfx("sx_heal");
     if (l.type === "equip") sfx("sx_equip");
     if (l.type === "skill") sfx("sx_spell");
-    if (l.type === "judge") sfx("sx_judge");
     if (l.type === "dying") sfx("sx_dying");
     if (l.type === "death") sfx("sx_death");
     if (l.type === "recover") return void label("pop heal", `+${l.n || 1}♥`, fig, 2.2, 1.3);
     if (l.type === "equip") return void label("pop info", "裝備 " + ((l.text.match(/【(.+?)】/) || [])[1] || ""), fig, 2.5, 1.3);
     if (l.type === "skill") return void label("pop info", "【" + ((l.text.match(/^(.+?)：/) || [])[1] || "技能") + "】", fig, 2.6, 1.3);
-    if (l.type === "judge") return void label("pop info", "判定", fig, 2.5, 1);
     if (l.type === "dying") return void label("pop dmg", "瀕死", fig, 2.6, 1.4);
     if (l.type === "death") return wait(0.6);
   }
 
-  // 出殺：近戰衝前、遠程射箭／光球（鏡頭跟著飛）
-  async function attack(g, aid, tid) {
-    const T = THREE;
+  // 中招：閃紅、扣血字、往後彈
+  async function hurtAnim(fig, l) {
+    if (!fig) return;
+    flash(fig, true);
+    sfx("sx_hurt");
+    setFace(fig, "hurt", 900);
+    setTimeout(() => flash(fig, false), 220);
+    label("pop dmg", `-${l.n || 1}${l.element === "fire" ? "🔥" : l.element === "thunder" ? "⚡" : ""}`, fig, 2.2, 1.2);
+    const u = fig.userData;
+    if (u.blk) tween(0.75, (t) => (u.P.hurt = t < 0.15 ? ease(t / 0.15) : 1 - ease((t - 0.15) / 0.85)));
+    await tween(0.45, (t) => (u.act.position.x = -0.6 * Math.sin(t * Math.PI)));
+  }
+  // 閃開：舉盾、側身往後讓
+  async function dodgeAnim(fig) {
+    if (!fig) return;
+    label("pop blk", "閃", fig, 2.2, 1.1);
+    sfx("sx_block");
+    setFace(fig, "angry", 700);
+    const u = fig.userData;
+    const sv = u.shield.visible;
+    u.shield.visible = true;
+    await tween(0.45, (t) => {
+      u.act.position.x = -0.35 * Math.sin(t * Math.PI);
+      if (u.blk) u.P.dodge = Math.sin(t * Math.PI);
+      else u.rider.rotation.z = 0.25 * Math.sin(t * Math.PI);
+    });
+    u.shield.visible = sv;
+  }
+
+  // 出殺第一段：蓄力（後仰／舉兵器／拉弓）停著，對方頭上掛「殺」等回應
+  async function windup(g, aid, tid) {
     const F = W3.figs;
     const a = F[aid].userData;
-    const af = F[aid];
-    const tf = F[tid];
     const ah = heroById(g, aid);
-    const th = heroById(g, tid);
     const type = ah ? weaponType(g, ah) : "fist";
+    setFace(F[aid], "angry", 2500);
+    const mark = label("pop aim", "殺", F[tid], 2.6, Infinity);
+    pend = { g, aid, tid, type, mark };
+    if (a.blk) {
+      a.P.act = type;
+      a.P.k = 0;
+      await tween(0.4, (t) => (a.P.a = ease(t)));
+    } else if (type === "bow") await tween(0.4, (t) => (a.rider.rotation.z = 0.12 * t));
+    return wait(0.1);
+  }
+
+  // 出殺第二段：衝過去（遠程就射出去）出手；打到的瞬間播對方的反應（閃開／中招／null＝沒反應）
+  async function strike(p, react) {
+    const T = THREE;
+    const F = W3.figs;
+    if (p.mark) p.mark.life = p.mark.age + 0.01;
+    const af = F[p.aid];
+    const tf = F[p.tid];
+    if (!af || !tf) return react ? react() : undefined;
+    const a = af.userData;
+    const ah = heroById(p.g, p.aid);
+    const th = heroById(p.g, p.tid);
+    const type = p.type;
     const s = a.side === "blue" ? 1 : -1;
     const dist = Math.abs((ah ? ah.cell : 0) - (th ? th.cell : 0)) || 1;
     const wp = a.wp;
-    setFace(af, "angry", 1400);
+    let reacted = null;
+    const fire = () => (reacted = reacted || (react ? react() : Promise.resolve()));
     sfx(type === "bow" ? "sx_arrow" : type === "fan" ? "sx_magic" : "sx_slash");
     if (type === "bow" || type === "fan") {
       if (a.blk) {
-        // 方塊人：蓄力（拉弓／扇子畫大圈）→ 出手
         a.P.act = type;
-        await tween(0.45, (t) => (a.P.a = ease(t)));
+        a.P.a = 1;
         await tween(0.14, (t) => {
           a.P.k = t;
           a.P.a = 1 - t;
         });
-      } else if (type === "bow") await tween(0.4, (t) => {
-        a.rider.rotation.z = 0.12 * t;
-        wp.position.x = 0.1 + 0.15 * t;
-      });
-      else await tween(0.45, (t) => (wp.rotation.z = -0.9 * Math.sin(t * Math.PI * 2)));
+      } else if (type === "fan") await tween(0.45, (t) => (wp.rotation.z = -0.9 * Math.sin(t * Math.PI * 2)));
       const m = new T.Group();
       if (type === "bow") {
         W3.add(m, W3.box(0.7, 0.035, 0.035, 0x6b4a2b), 0, 0, 0);
@@ -1368,7 +1468,7 @@
       }
       const from = new T.Vector3();
       const to = new T.Vector3();
-      const p = new T.Vector3();
+      const v = new T.Vector3();
       const q = new T.Vector3();
       const X = new T.Vector3(1, 0, 0);
       af.getWorldPosition(from);
@@ -1377,60 +1477,63 @@
       tf.getWorldPosition(to);
       to.y += 1 + tf.userData.seat;
       const peak = type === "bow" ? 0.8 + dist * 0.25 : 0.35;
-      const at = (t, v) => {
-        v.lerpVectors(from, to, t);
-        v.y += Math.sin(t * Math.PI) * peak;
-        return v;
+      const at = (t, o) => {
+        o.lerpVectors(from, to, t);
+        o.y += Math.sin(t * Math.PI) * peak;
+        return o;
       };
       W3.scene.add(m);
       const look = W3.wantLook.clone();
       await tween(0.35 + dist * 0.12, (t) => {
-        at(t, p);
+        if (t > 0.72) fire(); // 快到的時候對方開始閃／被打中
+        at(t, v);
         at(Math.min(1, t + 0.02), q);
-        m.position.copy(p);
+        m.position.copy(v);
         if (type === "fan" && a.blk) m.rotation.set(t * 8, t * 5, 0);
         if (type === "bow") {
-          q.sub(p);
+          q.sub(v);
           if (q.lengthSq() > 1e-6) m.quaternion.setFromUnitVectors(X, q.normalize());
         }
-        W3.wantLook.copy(p);
+        W3.wantLook.copy(v);
       });
       W3.scene.remove(m);
       W3.wantLook.copy(look);
+      fire();
       if (a.blk) {
         await tween(0.3, (t) => (a.P.k = 1 - ease(t)));
         a.P.act = null;
-        return wait(0.2);
-      }
-      await tween(0.25, (t) => {
-        a.rider.rotation.z *= 1 - t;
-        wp.position.x = lerp(wp.position.x, 0.1, t);
-        wp.rotation.z *= 1 - t;
-      });
+      } else
+        await tween(0.25, (t) => {
+          a.rider.rotation.z *= 1 - t;
+          wp.position.x = lerp(wp.position.x, 0.1, t);
+          wp.rotation.z *= 1 - t;
+        });
+      await reacted;
       return wait(0.2);
     }
     const dash = Math.max(0.2, dist * W3.STEP - { fist: 0.8, blade: 1.1, spear: a.blk ? 2.0 : 1.7 }[type]);
     if (a.blk) {
-      // 方塊人：邊衝邊蓄力（後仰／高舉）→ 出手（刺、劈、出拳）→ 收招退回
+      // 方塊人：帶著蓄力姿勢衝過去 → 出手（刺、劈、出拳），出手的同時對方閃／中招 → 收招退回
       const P = a.P;
       P.act = type;
-      await tween(0.32, (t) => {
-        a.act.position.x = dash * ease(t);
-        P.a = ease(t);
-      });
+      P.a = 1;
+      await tween(0.3, (t) => (a.act.position.x = dash * ease(t)));
+      fire();
       await tween(0.14, (t) => {
         P.k = ease(t);
         P.a = 1 - ease(t);
       });
-      await wait(0.2);
+      await wait(0.22);
       await tween(0.32, (t) => {
         P.k = 1 - ease(t);
         a.act.position.x = dash * (1 - ease(t));
       });
       P.act = null;
+      await reacted;
       return;
     }
     await tween(0.25, (t) => (a.act.position.x = dash * ease(t)));
+    fire();
     if (type === "fist") await tween(0.12, (t) => (wp.position.x = 0.1 + 0.35 * t));
     if (type === "blade") await tween(0.18, (t) => (wp.rotation.z = -1.5 * t));
     if (type === "spear") {
@@ -1444,6 +1547,133 @@
     wp.rotation.z = 0;
     wp.position.x = 0.1;
     await tween(0.3, (t) => (a.act.position.x = dash * (1 - ease(t))));
+    await reacted;
+  }
+
+  // 等無懈可擊時：被這張錦囊指到的人頭上掛「無懈？」，大家知道是在擋誰的
+  function wxMark(id) {
+    if (!W3) return;
+    if (W3.wx && W3.wx.id === id) return;
+    if (W3.wx) W3.wx.L.life = W3.wx.L.age + 0.01;
+    W3.wx = null;
+    const fig = id && W3.figs[id];
+    if (fig) W3.wx = { id, L: label("pop wx", "🛡 無懈？", fig, 2.9, Infinity) };
+  }
+
+  // ================= 發牌（12-14）：牌從戰場上方的牌堆一張張飛向武將；多人時輪流發 =================
+  function dealCards(list) {
+    const ov = document.getElementById("sxOv");
+    if (!ov || !W3) return Promise.resolve();
+    const deck = document.createElement("div");
+    deck.className = "sx-deck";
+    ov.appendChild(deck);
+    const x0 = W3.field.clientWidth / 2;
+    const y0 = 70;
+    deck.style.left = x0 + "px";
+    deck.style.top = y0 + "px";
+    const order = [];
+    const rem = list.map((x) => ({ hero: x.hero, n: x.n }));
+    while (rem.some((x) => x.n > 0)) rem.forEach((x) => x.n-- > 0 && order.push(x.hero));
+    const one = (hid, k) =>
+      new Promise((res) =>
+        setTimeout(() => {
+          const p = W3 && figScreen(W3.figs[hid]);
+          if (!p) return res();
+          if (k % 2 === 0) sfx("sx_draw");
+          const c = document.createElement("div");
+          c.className = "sx-dealt";
+          c.style.left = x0 + "px";
+          c.style.top = y0 + "px";
+          ov.appendChild(c);
+          const dx = p.x - x0;
+          const dy = p.y - y0;
+          const spin = dx > 0 ? 200 : -200;
+          const an = c.animate(
+            [
+              { transform: "translate(-50%, -50%) rotate(0deg)", opacity: 1 },
+              { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${spin}deg) scale(.55)`, opacity: 1, offset: 0.8 },
+              { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + 10}px)) rotate(${spin}deg) scale(.4)`, opacity: 0 },
+            ],
+            { duration: 560, easing: "cubic-bezier(.25,.6,.35,1)" }
+          );
+          an.onfinish = () => {
+            c.remove();
+            res();
+          };
+        }, k * 110)
+      );
+    return Promise.all(order.map(one)).then(() => {
+      deck.classList.add("out");
+      setTimeout(() => deck.remove(), 300);
+    });
+  }
+
+  // ================= 判定：畫面中間亮大牌，1 秒後把判定牌丟上去；多判就多丟（12-14）=================
+  let jd = null; // { el, hero, reason, n }
+  const SUIT_RED = { "♥": 1, "♦": 1 };
+  function figScreen(fig) {
+    const field = W3 && W3.field;
+    if (!fig || !field) return null;
+    const v = new THREE.Vector3();
+    fig.getWorldPosition(v);
+    v.y += 1.2;
+    v.project(W3.cam);
+    return { x: ((v.x + 1) / 2) * field.clientWidth, y: ((1 - v.y) / 2) * field.clientHeight };
+  }
+  async function judgeOpen(g, l, delayed) {
+    const field = W3 && W3.field;
+    if (!field) return;
+    if (jd) await closeJudge();
+    const reason = delayed ? ((l.text.match(/【(.+?)】/) || [])[1] || "") : l.reason || "";
+    const def = Object.values((g.defs && g.defs.cards) || {}).find((c) => c.name === reason);
+    const kind = delayed ? "延時錦囊" : def ? TYPE_NAME[def.type] || "卡牌" : "技能";
+    const h = heroById(g, l.hero);
+    const el = document.createElement("div");
+    el.className = "sx-jd";
+    el.innerHTML = `<div class="big ${def || delayed ? "" : "skill"}"><small>${esc(kind)}</small><b>${esc(reason || "判定")}</b><em>${h ? esc(heroName(g, h.key)) + " 判定" : "判定"}</em></div>`;
+    field.appendChild(el);
+    jd = { el, hero: l.hero, reason, n: 0 };
+    sfx("sx_judge");
+    await wait(delayed ? 1.0 : 0.7);
+  }
+  async function judgeThrow(g, l) {
+    if (!jd || jd.hero !== l.hero || jd.reason !== l.reason) await judgeOpen(g, l, false);
+    const m = (l.text || "").match(/【([^】]+)】\s*([♠♥♣♦])\s*(\S+)\s*$/);
+    const c = document.createElement("div");
+    const red = m && SUIT_RED[m[2]];
+    c.className = "card " + (red ? "red" : "black");
+    c.innerHTML = m ? `<i>${esc(m[3])}${m[2]}</i><b>${esc(m[1])}</b><i class="bt">${m[2]}</i>` : `<b>${esc(l.text || "")}</b>`;
+    c.style.setProperty("--dx", 28 + jd.n * 22 + "px");
+    c.style.setProperty("--dy", 18 + jd.n * 10 + "px");
+    c.style.setProperty("--rz", (jd.n % 2 ? -1 : 1) * (6 + jd.n * 2) + "deg");
+    jd.el.appendChild(c);
+    jd.n++;
+    sfx("sx_draw");
+    await wait(0.75);
+  }
+  function judgeStamp(ok) {
+    if (!jd || jd.el.querySelector(".stamp")) return;
+    const s = document.createElement("i");
+    s.className = "stamp " + (ok ? "ok" : "no");
+    s.textContent = ok ? "生效" : "失效";
+    jd.el.appendChild(s);
+  }
+  async function closeJudge() {
+    const j = jd;
+    jd = null;
+    if (!j) return;
+    const p = figScreen(W3 && W3.figs[j.hero]);
+    const r = j.el.getBoundingClientRect();
+    const f = W3.field.getBoundingClientRect();
+    const dx = p ? p.x - (r.left - f.left + r.width / 2) : 0;
+    const dy = p ? p.y - (r.top - f.top + r.height / 2) : 0;
+    j.el.style.animation = "none";
+    void j.el.offsetWidth;
+    j.el.style.transition = "transform .45s cubic-bezier(.4,0,1,1), opacity .45s";
+    j.el.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.12)`;
+    j.el.style.opacity = "0";
+    await wait(0.45);
+    j.el.remove();
   }
 
   // ================= enter／update =================
@@ -1457,7 +1687,11 @@
       bindToss(root);
     }
     const rv = root.querySelector(".sx-reveal");
-    if (rv) setTimeout(() => rv.remove(), 3600);
+    if (rv) {
+      setTimeout(() => rv.classList.add("out"), 3100);
+      setTimeout(() => rv.remove(), 3600);
+    }
+    transition(g, root, !!rv);
     if (g.phase !== "battle" && g.phase !== "final") {
       disposeScene();
       sndTurn = null;
@@ -1469,6 +1703,76 @@
     ctxRef = ctx;
     gRef = g;
     if (g.phase === "battle" || g.phase === "final") updateBattle(g, ctx);
+    else {
+      const sc = document.querySelector(".sx-screen .sx-scroll");
+      ghost = sc ? sc.cloneNode(true) : null; // 下一幕換場時拿來飛出去
+    }
+  }
+
+  // ================= 換幕過場：舊畫面飛出、新畫面飛入（照設計檔 heroEnter／popIn／flipReveal，12-14）=================
+  let shownPhase = null;
+  let shownStep = -1;
+  let shownPool = null;
+  let ghost = null;
+  function transition(g, root, revealing) {
+    const ph = g.phase === "final" ? "battle" : g.phase;
+    const step = g.phase === "draft" ? g.draft.step : -1;
+    const sc = root.querySelector(".sx-scroll");
+    if (ph !== shownPhase) {
+      const out = ghost && shownPhase ? flyOut(root, ghost) : false;
+      if (sc && !(ph === "battle" && shownPhase === "battle")) flyIn(sc, revealing ? 3.3 : out ? 0.35 : 0);
+    } else if (ph === "draft" && step !== shownStep && shownPool) flyPicks(root, g, shownPool);
+    shownPhase = ph;
+    shownStep = step;
+    shownPool = {};
+    (g.pool || []).forEach((p) => (shownPool[p.slot] = p.by || null));
+    ghost = null;
+  }
+  function flyIn(sc, delay) {
+    sc.style.setProperty("--d", delay + "s");
+    const items = sc.querySelectorAll(".sx-toss .sx-token, .sx-pool .sx-hero, .sx-wait2 .sx-side, .sx-show .col");
+    items.forEach((el, i) => el.style.setProperty("--i", i));
+    sc.classList.add("sx-in");
+    // 動畫跑完就拿掉（不然會蓋過拖兵符、點選武將的位移）
+    setTimeout(() => sc.classList.remove("sx-in"), (delay + 0.9 + items.length * 0.055) * 1000);
+  }
+  function flyOut(root, old) {
+    old.classList.add("sx-ghost");
+    old.classList.remove("sx-in");
+    old.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+    old.querySelectorAll(".sx-reveal").forEach((el) => el.remove());
+    old.querySelectorAll(".sx-toss .sx-token, .sx-pool .sx-hero, .sx-wait2 .sx-side, .sx-show .col").forEach((el, i) => el.style.setProperty("--i", i));
+    root.appendChild(old);
+    setTimeout(() => old.remove(), 1100);
+    return true;
+  }
+  // 輪選：剛被選走的牌從原位飛進該隊的區域
+  function flyPicks(root, g, prev) {
+    (g.pool || []).forEach((p) => {
+      if (!p.by || prev[p.slot]) return;
+      const side = sideOf(g, p.by);
+      const el = root.querySelector(`.sx-pool [data-slot="${p.slot}"]`);
+      const zone = root.querySelector(`.sx-zone.${side}`);
+      if (!el || !zone) return;
+      const a = el.getBoundingClientRect();
+      const b = zone.getBoundingClientRect();
+      const c = el.cloneNode(true);
+      c.classList.remove("taken", "by-red", "by-blue", "sel");
+      c.classList.add("sx-flying");
+      Object.assign(c.style, { left: a.left + "px", top: a.top + "px", width: a.width + "px", height: a.height + "px", fontSize: getComputedStyle(el).fontSize });
+      root.appendChild(c);
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+      const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      const an = c.animate(
+        [
+          { transform: "none", opacity: 1 },
+          { transform: "translateY(-18px) scale(1.08)", opacity: 1, offset: 0.25 },
+          { transform: `translate(${dx}px, ${dy}px) scale(.35) rotate(${side === "red" ? -10 : 10}deg)`, opacity: 0.6 },
+        ],
+        { duration: 650, easing: "cubic-bezier(.5,0,.7,1)", fill: "forwards" }
+      );
+      an.onfinish = () => c.remove();
+    });
   }
 
   function nextLabel(g) {

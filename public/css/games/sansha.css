@@ -287,5 +287,103 @@
 .sx-done h2 { font-family: var(--sx-serif); font-size: 2.2rem; margin: 4px 0; }
 .sx-gx { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 
+/* ===== 換幕過場（12-14）：照設計檔 heroEnter／popIn；舊畫面（.sx-ghost）飛出、新畫面（.sx-in）飛入 ===== */
+.sx-screen { position: relative; }
+.sx-in { --d: 0s; }
+.sx-in .sx-head { animation: sxDrop .5s cubic-bezier(.2, 0, 0, 1) both; animation-delay: var(--d); }
+.sx-in .sx-zone.red { animation: sxInL .55s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--d) + .08s); }
+.sx-in .sx-zone.blue { animation: sxInR .55s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--d) + .08s); }
+.sx-in .sx-toss .sx-token, .sx-in .sx-pool .sx-hero, .sx-in .sx-wait2 .sx-side, .sx-in .sx-show .col {
+  animation: sxHeroEnter .42s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--d) + .18s + var(--i, 0) * 55ms); }
+.sx-in .sx-foot, .sx-in .sx-hint, .sx-in .sx-seq { animation: sxPopIn .3s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--d) + .45s); }
+.sx-in .sx-left { animation: sxInL2 .6s cubic-bezier(.2, 0, 0, 1) both; animation-delay: var(--d); }
+.sx-in .sx-field { animation: sxPopIn .6s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--d) + .12s); }
+@keyframes sxHeroEnter { 0% { opacity: 0; transform: translateY(-28px) scale(.86); } 70% { opacity: 1; transform: translateY(4px) scale(1.02); } 100% { opacity: 1; transform: none; } }
+@keyframes sxPopIn { 0% { opacity: 0; transform: scale(.92) translateY(8px); } 100% { opacity: 1; transform: none; } }
+@keyframes sxDrop { 0% { opacity: 0; transform: translateY(-40px); } 100% { opacity: 1; transform: none; } }
+@keyframes sxInL { 0% { opacity: 0; transform: translate(-110%, -50%); } 100% { opacity: 1; transform: translate(0, -50%); } }
+@keyframes sxInR { 0% { opacity: 0; transform: translate(110%, -50%); } 100% { opacity: 1; transform: translate(0, -50%); } }
+@keyframes sxInL2 { 0% { opacity: 0; transform: translateX(-60px); } 100% { opacity: 1; transform: none; } }
+.sx-ghost { position: absolute !important; top: 10px; left: 14px; right: 14px; bottom: 70px; z-index: 30; pointer-events: none; animation: sxGhost .75s ease both; }
+.sx-ghost .sx-toss .sx-token, .sx-ghost .sx-pool .sx-hero, .sx-ghost .sx-wait2 .sx-side, .sx-ghost .sx-show .col {
+  animation: sxOut .4s cubic-bezier(.4, 0, 1, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.sx-ghost .sx-head, .sx-ghost .sx-foot, .sx-ghost .sx-hint { animation: sxOutUp .35s cubic-bezier(.4, 0, 1, 1) both; }
+.sx-ghost .sx-zone.red { animation: sxOutL .45s cubic-bezier(.4, 0, 1, 1) both; }
+.sx-ghost .sx-zone.blue { animation: sxOutR .45s cubic-bezier(.4, 0, 1, 1) both; }
+@keyframes sxGhost { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sxOut { 100% { opacity: 0; transform: translateY(-46px) scale(.8) rotate(-5deg); } }
+@keyframes sxOutUp { 100% { opacity: 0; transform: translateY(-30px); } }
+@keyframes sxOutL { 0% { transform: translate(0, -50%); } 100% { opacity: 0; transform: translate(-110%, -50%); } }
+@keyframes sxOutR { 0% { transform: translate(0, -50%); } 100% { opacity: 0; transform: translate(110%, -50%); } }
+.sx-reveal { animation: sxPopIn .3s ease both; }
+.sx-reveal.out { animation: sxGhostOut .45s ease both; }
+.sx-reveal.out .sx-token { transition: transform .45s cubic-bezier(.4, 0, 1, 1), opacity .45s; transform: translateY(-60px) scale(.5); opacity: 0; }
+@keyframes sxGhostOut { 100% { opacity: 0; } }
+.sx-flying { position: fixed !important; z-index: 60; pointer-events: none; margin: 0; box-shadow: 0 14px 30px rgba(0, 0, 0, .35); }
+
+/* ===== 判定（12-14）：畫面中間亮大牌，判定牌丟在上面，蓋「生效／失效」章，再縮小飛回那個人 ===== */
+.sx-jd { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; animation: sxJdIn .35s cubic-bezier(.2, 0, 0, 1) both; }
+.sx-jd .big { width: clamp(120px, 19vh, 190px); aspect-ratio: 2 / 3; background: var(--sx-paper); border: 4px solid var(--sx-gold); border-radius: 8px; box-shadow: 0 16px 34px rgba(0, 0, 0, .5);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 10px; position: relative; }
+.sx-jd .big::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(166, 124, 46, .6); border-radius: 3px; }
+.sx-jd .big small { font-weight: 800; font-size: .8rem; color: var(--sx-plum); }
+.sx-jd .big.skill small { color: var(--sx-red); }
+.sx-jd .big b { font-family: var(--sx-serif); font-size: clamp(1.3rem, 3.4vh, 2rem); font-weight: 900; line-height: 1.15; }
+.sx-jd .big em { font-style: normal; font-weight: 800; font-size: .85rem; color: var(--sx-muted); }
+.sx-jd .card { position: absolute; left: 50%; top: 50%; width: clamp(78px, 12vh, 120px); aspect-ratio: 2 / 3; background: #fffdf6; border: 2px solid #3a2a1e; border-radius: 6px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, .45); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px;
+  transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rz)); animation: sxThrow .5s cubic-bezier(.2, .6, .3, 1) both; }
+.sx-jd .card.red { color: #c0261c; } .sx-jd .card.black { color: #1f1915; }
+.sx-jd .card i { position: absolute; left: 7px; top: 5px; font-style: normal; font-weight: 900; font-size: 1.05rem; }
+.sx-jd .card i.bt { left: auto; top: auto; right: 7px; bottom: 5px; transform: rotate(180deg); }
+.sx-jd .card b { font-family: var(--sx-serif); font-size: clamp(1rem, 2.4vh, 1.4rem); font-weight: 900; color: #1f1915; }
+.sx-jd .stamp { position: absolute; left: 50%; bottom: -6%; transform: translateX(-50%) rotate(-12deg); font: 900 clamp(1.3rem, 3.6vh, 2rem) var(--sx-serif); font-style: normal; padding: .1em .45em;
+  border: 4px solid currentColor; border-radius: 6px; background: rgba(255, 250, 240, .85); z-index: 3; animation: sxStamp .3s cubic-bezier(.2, 0, 0, 1.4) both; }
+.sx-jd .stamp.ok { color: #b3261e; } .sx-jd .stamp.no { color: #5e5043; }
+@keyframes sxJdIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6) rotateY(80deg); } 100% { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes sxThrow { 0% { opacity: 0; transform: translate(calc(-50% + 260px), calc(-50% - 220px)) rotate(200deg) scale(.7); } 100% { opacity: 1; } }
+@keyframes sxStamp { 0% { opacity: 0; transform: translateX(-50%) rotate(-12deg) scale(2.2); } 100% { opacity: 1; } }
+.sx-ov .pop.aim { color: #ff6b5a; font-size: 26px; animation: sxAim .8s ease-in-out infinite alternate; }
+@keyframes sxAim { 100% { filter: drop-shadow(0 0 8px #ff3b2a); } }
+@media (prefers-reduced-motion: reduce) { .sx-in *, .sx-ghost, .sx-ghost *, .sx-jd, .sx-jd * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* 手機卡片飛入（12-14）：五將掉進來（heroEnter）、新手牌從右邊飛進手牌列 */
+.sx-ph .sx-enter { animation: sxHeroEnter .42s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.sx-ph .sx-new { animation: sxCardIn .45s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes sxCardIn { 0% { opacity: 0; transform: translate(120px, -30px) rotate(12deg) scale(.8); } 70% { opacity: 1; transform: translate(-4px, 2px) rotate(-1deg); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sx-ph .sx-enter, .sx-ph .sx-new { animation: none; } }
+
+/* 發牌（12-14）：戰場上方的牌堆＋飛出去的牌背 */
+.sx-ov .sx-deck, .sx-ov .sx-dealt { position: absolute; width: 58px; height: 87px; border-radius: 5px; border: 2px solid #c9a24a;
+  background: linear-gradient(160deg, #3a2a1e, #1f1611); box-shadow: 0 6px 14px rgba(0, 0, 0, .45); }
+.sx-ov .sx-deck { transform: translate(-50%, -50%); box-shadow: 3px 3px 0 #2b1d14, 6px 6px 0 #c9a24a, 0 10px 18px rgba(0, 0, 0, .5); animation: sxPopIn .25s ease both; transition: opacity .3s; }
+.sx-ov .sx-deck.out { opacity: 0; }
+.sx-ov .sx-deck::after, .sx-ov .sx-dealt::after { content: "令"; position: absolute; inset: 0; display: grid; place-items: center; font: 900 20px var(--sx-serif); color: #c9a24a; }
+
+/* 無懈可擊：iPad 頭上標記、手機目標名字；手機打自己人警告（12-14） */
+.sx-ov .pop.wx { color: #fff; font-size: 17px; background: rgba(39, 107, 83, .9); padding: 2px 10px; border-radius: 999px; text-shadow: none; animation: sxAim .8s ease-in-out infinite alternate; }
+.sx-wx { font-weight: 900; padding: 0 .35em; border-radius: 3px; color: #fff; }
+.sx-wx.red { background: var(--sx-red); } .sx-wx.blue { background: var(--sx-blue); }
+.sx-ffwarn { color: var(--sx-red); font-weight: 900; animation: sxAim .6s ease-in-out infinite alternate; }
+
+/* 手機發牌（12-14）：牌堆＋飛過來的牌背，到位後正面翻出來 */
+.sx-ph .sx-phdeck, .sx-ph .sx-phback { position: fixed; z-index: 70; pointer-events: none; border-radius: 6px; border: 2px solid #c9a24a;
+  background: linear-gradient(160deg, #3a2a1e, #1f1611); box-shadow: 0 8px 18px rgba(0, 0, 0, .4); }
+.sx-ph .sx-phdeck { width: 54px; height: 81px; transform: translate(-50%, -50%); box-shadow: 3px 3px 0 #2b1d14, 6px 6px 0 #c9a24a, 0 10px 18px rgba(0, 0, 0, .45); animation: sxPopIn .2s ease both; transition: opacity .3s; }
+.sx-ph .sx-phdeck.out { opacity: 0; }
+.sx-ph .sx-phdeck::after, .sx-ph .sx-phback::after { content: "令"; position: absolute; inset: 0; display: grid; place-items: center; font: 900 22px var(--sx-serif); color: #c9a24a; }
+.sx-ph .sx-wait { visibility: hidden; }
+.sx-ph .sx-flipin { animation: sxFlipIn .25s ease-out both; }
+@keyframes sxFlipIn { 0% { transform: rotateY(90deg); } 100% { transform: none; } }
+
 /* 武將立繪（public/img/sansha/<key>.webp）：臉在圖上方，方框裁切靠上 */
 img[src^="/img/sansha/"] { object-position: 50% 14%; }
+
+/* 牌背圖（12-14 使用者給的水墨金字「殺」）：iPad／手機的牌堆和發出去的牌背都用它 */
+.sx-ov .sx-deck, .sx-ov .sx-dealt, .sx-ph .sx-phdeck, .sx-ph .sx-phback { background: #2b1d14 url("/img/sansha-ui/card-back.webp") center / cover no-repeat; }
+.sx-ov .sx-deck::after, .sx-ov .sx-dealt::after, .sx-ph .sx-phdeck::after, .sx-ph .sx-phback::after { content: none; }
+
+/* 武將牌背（12-14 使用者給的「將」）：輪選、設定主副將的暗將 */
+.sx-hero.dark { background: #15121a url("/img/sansha-ui/hero-back.webp") center / cover no-repeat; border-color: #6b6f78; justify-content: flex-end; }
+.sx-hero.dark .seal { display: none; }
+.sx-hero.dark .nm { background: rgba(10, 8, 12, .72); color: #f3d77a; padding: .15em .6em; border-radius: 3px; margin-bottom: .4em; font-size: .85em; }

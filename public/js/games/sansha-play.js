@@ -426,6 +426,17 @@
         ${bagua ? btn("bagua", "八卦陣判定", "jade") : ""}${zb ? `<button class="sx-tg ${sel.zhangba ? "on" : ""}" data-sx="zhangba" type="button">丈八：兩張當殺</button>` : ""}
         ${d.ways.length ? "" : `<span class="sx-waitmsg">沒有能出的牌</span>`}</div>`;
     }
+    if (t === "wuxie" && d.target && heroById(g, d.target)) {
+      // 講清楚擋的是哪張錦囊、對誰（我方／對方），打出去的結果是什麼（12-14）
+      const tg = heroById(g, d.target);
+      const us = d.user ? heroById(g, d.user) : null;
+      const mine = tg.owner === meId();
+      const nm = esc(heroName(g, tg.key));
+      const trick = esc(cardDef(g, d.trick).name);
+      const res = d.cancelled ? `對方已經用無懈擋下；再打一張＝【${trick}】照常對 ${nm} 生效` : `打出＝【${trick}】對 ${nm} 無效`;
+      return `<div class="sx-ask"><div class="q">${us ? esc(heroName(g, us.key)) + " 的" : ""}【${trick}】→ <span class="sx-wx ${tg.side}">${mine ? "我方" : "對方"}・${nm}</span>
+        <small>${res}・${d.options.length ? "點亮的牌再按打出" : "你沒有能出的牌"}</small></div></div>`;
+    }
     if (t === "wuxie" || t === "rescue") {
       const has = d.options.length;
       return `<div class="sx-ask"><div class="q ${t === "rescue" ? "sx-red" : ""}">${prompt}<small>${has ? "點亮的牌再按確認" : "你沒有能出的牌"}</small></div></div>`;
@@ -460,7 +471,10 @@
           const cOk = o.type !== "skill" || !o.cards || (sel.cards.length >= o.minC && sel.cards.length <= o.maxC);
           ok = tOk && cOk;
         }
-        btns = b("end", "結束出牌", "") + b("confirm", "確認出牌", "main", !ok);
+        const own = o && ok ? ffTargets(g, o) : [];
+        if (own.length && sel.ffOk === ffKey(o))
+          btns = `<span class="sx-ffwarn">⚠ ${own.map((x) => esc(heroName(g, x.key))).join("、")} 是自己人！</span>` + b("cancel", "取消", "") + b("confirm", "確定打自己人", "main");
+        else btns = b("end", "結束出牌", "") + b("confirm", "確認出牌", "main", !ok);
       } else if (t === "respond") {
         const ok = sel.zhangba ? sel.cards.length === 2 : !!sel.cards[0];
         btns = b("pass", "不出", "") + b("confirm", "打出", "main", !ok);
@@ -486,6 +500,71 @@
       }
     }
     if (g.phase !== "assign") assignPick = { main: null, sub: null };
+    if (changed) cardsIn(g);
+  }
+
+  // 手機發牌（12-14）：畫面上方出現牌堆，牌背一張張飛到手牌的位置，到了再翻成正面
+  function dealIn(root, fresh) {
+    const box = root.getBoundingClientRect();
+    const deck = document.createElement("div");
+    deck.className = "sx-phdeck";
+    const dx0 = box.left + box.width / 2;
+    const dy0 = box.top + 70;
+    Object.assign(deck.style, { left: dx0 + "px", top: dy0 + "px" });
+    root.appendChild(deck);
+    fresh.forEach((el, i) => {
+      const r = el.getBoundingClientRect();
+      el.classList.add("sx-wait");
+      const back = document.createElement("div");
+      back.className = "sx-phback";
+      Object.assign(back.style, { left: dx0 - r.width / 2 + "px", top: dy0 - r.height / 2 + "px", width: r.width + "px", height: r.height + "px" });
+      root.appendChild(back);
+      const tx = r.left - (dx0 - r.width / 2);
+      const ty = r.top - (dy0 - r.height / 2);
+      const an = back.animate(
+        [
+          { transform: "scale(.55) rotate(0deg)", opacity: 1 },
+          { transform: `translate(${tx}px, ${ty}px) scale(1) rotate(${tx > 0 ? 6 : -6}deg)`, opacity: 1, offset: 0.85 },
+          { transform: `translate(${tx}px, ${ty}px) scale(1) rotateY(90deg)`, opacity: 1 },
+        ],
+        { duration: 520, delay: i * 140, easing: "cubic-bezier(.25,.6,.35,1)", fill: "both" }
+      );
+      an.onfinish = () => {
+        back.remove();
+        el.classList.remove("sx-wait");
+        el.classList.add("sx-flipin");
+        el.addEventListener("animationend", () => el.classList.remove("sx-flipin"), { once: true });
+        if (i === fresh.length - 1) {
+          deck.classList.add("out");
+          setTimeout(() => deck.remove(), 300);
+        }
+      };
+    });
+  }
+
+  // 卡片飛入（12-14，照設計檔 1.html heroEnter）：剛進「設定主副將」五將一張張掉進來；手牌只有新拿到的牌從右邊飛進來
+  let inPhase = null;
+  let seenCards = null;
+  function cardsIn(g) {
+    const root = document.querySelector(".sx-ph");
+    if (!root) return;
+    if (g.phase === "assign" && inPhase !== "assign") {
+      root.querySelectorAll(".sx-assign .sx-hero").forEach((el, i) => {
+        el.style.setProperty("--i", i);
+        el.classList.add("sx-enter");
+        el.addEventListener("animationend", () => el.classList.remove("sx-enter"), { once: true });
+      });
+    }
+    inPhase = g.phase;
+    if (g.phase !== "battle") {
+      seenCards = null;
+      return;
+    }
+    const els = [...root.querySelectorAll("#sxHand .sx-card[data-card]")];
+    const fresh = seenCards ? els.filter((el) => !seenCards.has(el.dataset.card)) : els;
+    if (fresh.length) dealIn(root, fresh);
+    seenCards = seenCards || new Set();
+    els.forEach((el) => seenCards.add(el.dataset.card));
   }
 
   // ================= 點擊 =================
@@ -648,6 +727,14 @@
     else if (k === "confirm") {
       if (t === "play" && sel.opt) {
         const o = sel.opt;
+        // 打到自己人：先擋一次，再按一次才真的出（12-14 使用者常按錯）
+        const own = ffTargets(g, o);
+        if (own.length && sel.ffOk !== ffKey(o)) {
+          sel.ffOk = ffKey(o);
+          bump();
+          return true;
+        }
+        sel.ffOk = null;
         if (o.type === "skill") send({ type: "skill", skill: o.skill, cards: sel.cards, targets: sel.targets });
         else send({ type: "card", cardId: o.cardId, targets: sel.targets, fire: sel.fire || undefined });
         sel.opt = null;
@@ -665,6 +752,14 @@
     }
     bump();
     return true;
+  }
+
+  // 會傷到人的牌（殺、決鬥、火攻、拆、順、樂、兵糧、借刀）選了自己人當目標
+  const HARM = new Set(["sha", "sha_fire", "sha_thunder", "juedou", "huogong", "chai", "shun", "lebu", "bingliang", "jiedao"]);
+  const ffKey = (o) => o.cardId + ":" + sel.targets.join();
+  function ffTargets(g, o) {
+    if (o.type !== "card" || !HARM.has(o.key)) return [];
+    return sel.targets.map((id) => heroById(g, id)).filter((x) => x && x.owner === meId());
   }
 
   // ---- 長按說明（武將、牌、技能）----
