@@ -270,7 +270,7 @@
           })
           .join("");
         return `<div class="col ${s}"><div class="pic">${pic(g, h.key)}</div><h2>${kd(g, h.key)}${esc(d.name)}</h2>
-          <div class="role">${sideName(s)}・${role === "main" ? "主將（後排）" : "副將（前排）"}・體力 ${h.maxHp}</div><div class="skl">${sk}</div></div>`;
+          <div class="role">${sideName(s)}・${role === "main" ? "主將（後排）" : "副將（前排）"}・體力 ${h.maxHp}${role === "main" ? "（主將 +1）" : ""}</div><div class="skl">${sk}</div></div>`;
       })
       .join("");
     const st = (s) => {
@@ -733,6 +733,21 @@
           hu.legs.forEach((l, i) => (l.rotation.z = gallop * (i % 2 ? 0.5 : -0.5) - (i < 2 ? o.rear * 0.8 : 0)));
         }
       });
+      Object.values(W3.figs).forEach((f) => {
+        const u = f.userData;
+        if (u.ring.visible) u.ring.scale.setScalar(1 + (still ? 0 : 0.05 * Math.sin(t * 4)));
+        if (u.motes.visible)
+          u.motes.children.forEach((m) => {
+            const d = m.userData;
+            const k = still ? 0.5 : (t * d.sp + d.off) % 1;
+            const a = d.a + k * 1.2;
+            m.position.set(Math.cos(a) * d.r * (1 - k * 0.35), 0.2 + k * 2.2, Math.sin(a) * d.r * (1 - k * 0.35));
+            m.rotation.set(t * 2 + d.off * 6, t * 3, 0);
+            m.material.opacity = Math.sin(k * Math.PI) * 0.95;
+          });
+        u.aim.visible = u.aimN > 0 && u.alive;
+        if (u.aim.visible) u.aim.rotation.z = still ? 0 : t * 1.2;
+      });
       if (W3.glowMats) Object.values(W3.glowMats).forEach((m) => (m.opacity = still ? 0.8 : 0.55 + 0.35 * Math.sin(t * 3.2)));
       const k = 1 - Math.exp(-dt * 3);
       W3.camPos.lerp(W3.wantPos, k);
@@ -1097,8 +1112,32 @@
     ring.position.y = 0.19;
     ring.visible = false;
     root.add(ring);
+    // 行動中：光圈上往上飄的金色方塊粒子（12-14）
+    const motes = new T.Group();
+    motes.visible = false;
+    for (let i = 0; i < 22; i++) {
+      const m = new T.Mesh(new T.BoxGeometry(0.11, 0.11, 0.11), new T.MeshBasicMaterial({ color: i % 3 ? 0xfff3a0 : 0xffc94a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+      m.userData = { a: (i / 22) * Math.PI * 2 + Math.random() * 0.3, off: Math.random(), sp: 0.35 + Math.random() * 0.25, r: 0.62 + Math.random() * 0.22 };
+      motes.add(m);
+    }
+    root.add(motes);
+    // 被指定的目標：腳下一圈較細的紅色虛線圈，慢慢轉（12-14）
+    const aim = new T.Group();
+    // 白色虛線（紅藍地板上都看得清楚）＋底下一圈淡黑邊襯
+    const aimMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false });
+    const aimShade = new T.Mesh(new T.RingGeometry(0.76, 0.94, 40), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+    aim.add(aimShade);
+    for (let i = 0; i < 12; i++) {
+      const seg = new T.Mesh(new T.RingGeometry(0.79, 0.9, 6, 1, (i / 12) * Math.PI * 2, ((Math.PI * 2) / 12) * 0.55), aimMat);
+      seg.position.z = 0.002;
+      aim.add(seg);
+    }
+    aim.rotation.x = -Math.PI / 2;
+    aim.position.y = 0.2;
+    aim.visible = false;
+    root.add(aim);
     root.rotation.y = h.side === "blue" ? 0 : Math.PI;
-    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, blk, mood: "normal", side: h.side, act, pose, rider, horse, barding, banner, shield, wp, held, ring, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true, P: { phase: Math.random() * 6, act: null, a: 0, k: 0, hurt: 0, dodge: 0, win: 0 }, lastX: 0 };
+    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, blk, mood: "normal", side: h.side, act, pose, rider, horse, barding, banner, shield, wp, held, ring, motes, aim, aimN: 0, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true, P: { phase: Math.random() * 6, act: null, a: 0, k: 0, hurt: 0, dodge: 0, win: 0 }, lastX: 0 };
     W3.scene.add(root);
     W3.figs[h.id] = root;
     root.userData.tag = label("nmtag " + h.side, def.name, root, 2.25, Infinity);
@@ -1220,6 +1259,7 @@
       u.winning = g.phase === "final" && !!g.winner && sideOf(g, g.winner) === h.side && h.alive;
       u.shield.visible = !!h.equip.armor;
       u.ring.visible = h.id === actor && h.alive;
+      u.motes.visible = u.ring.visible;
       buildWeapon(fig, weaponType(g, h));
       if (!h.alive && u.alive) {
         u.alive = false;
@@ -1351,6 +1391,7 @@
       if (sha && target && F[target]) return windup(g, l.hero, target);
       const name = cardDef(g, l.key).name;
       if (name) label("pop info", name, fig, 2.5, 1.2);
+      aimFlash((l.targets || []).filter((x) => x !== l.hero), 1.6);
       const ty = cardDef(g, l.key).type;
       if (ty === "trick" || ty === "delay") sfx("sx_spell");
       const fu = fig.userData;
@@ -1418,6 +1459,7 @@
     const type = ah ? weaponType(g, ah) : "fist";
     setFace(F[aid], "angry", 2500);
     const mark = label("pop aim", "殺", F[tid], 2.6, Infinity);
+    aimOn(tid, true);
     pend = { g, aid, tid, type, mark };
     if (a.blk) {
       a.P.act = type;
@@ -1432,6 +1474,7 @@
     const T = THREE;
     const F = W3.figs;
     if (p.mark) p.mark.life = p.mark.age + 0.01;
+    setTimeout(() => aimOn(p.tid, false), 700);
     const af = F[p.aid];
     const tf = F[p.tid];
     if (!af || !tf) return react ? react() : undefined;
@@ -1550,14 +1593,30 @@
     await reacted;
   }
 
+  // 目標圈：被殺、錦囊指到的人腳下亮紅色虛線圈（可疊加：殺等回應、無懈、出牌時各自開關）
+  function aimOn(id, on) {
+    const f = W3 && id && W3.figs[id];
+    if (f) f.userData.aimN = Math.max(0, f.userData.aimN + (on ? 1 : -1));
+  }
+  function aimFlash(ids, sec) {
+    (ids || []).forEach((id) => aimOn(id, true));
+    setTimeout(() => (ids || []).forEach((id) => aimOn(id, false)), sec * 1000);
+  }
+
   // 等無懈可擊時：被這張錦囊指到的人頭上掛「無懈？」，大家知道是在擋誰的
   function wxMark(id) {
     if (!W3) return;
     if (W3.wx && W3.wx.id === id) return;
-    if (W3.wx) W3.wx.L.life = W3.wx.L.age + 0.01;
+    if (W3.wx) {
+      W3.wx.L.life = W3.wx.L.age + 0.01;
+      aimOn(W3.wx.id, false);
+    }
     W3.wx = null;
     const fig = id && W3.figs[id];
-    if (fig) W3.wx = { id, L: label("pop wx", "🛡 無懈？", fig, 2.9, Infinity) };
+    if (fig) {
+      W3.wx = { id, L: label("pop wx", "🛡 無懈？", fig, 2.9, Infinity) };
+      aimOn(id, true);
+    }
   }
 
   // ================= 發牌（12-14）：牌從戰場上方的牌堆一張張飛向武將；多人時輪流發 =================

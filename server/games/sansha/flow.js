@@ -114,6 +114,7 @@ module.exports = {
     this.setup.assigned = answers;
     // 建立 4 位武將；行動順序：先攻方副將 → 後攻方副將 → 先攻方主將 → 後攻方主將
     const { CELLS } = require("./engine");
+    const MAIN_HP_BONUS = 1; // 主將（後排）體力上限 +1（12-14 使用者：主將血量要加）
     for (const pid of this.pids) {
       const side = this.P[pid].side;
       for (const role of ["main", "sub"]) {
@@ -124,8 +125,8 @@ module.exports = {
           key,
           owner: pid,
           role,
-          hp: d.hp,
-          maxHp: d.hp,
+          hp: d.hp + (role === "main" ? MAIN_HP_BONUS : 0),
+          maxHp: d.hp + (role === "main" ? MAIN_HP_BONUS : 0),
           alive: true,
           hand: [],
           equip: { weapon: null, armor: null, offHorse: null, defHorse: null, treasure: null },
