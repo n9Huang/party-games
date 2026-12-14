@@ -754,8 +754,9 @@
     return true;
   }
 
-  // 會傷到人的牌（殺、決鬥、火攻、拆、順、樂、兵糧、借刀）選了自己人當目標
-  const HARM = new Set(["sha", "sha_fire", "sha_thunder", "juedou", "huogong", "chai", "shun", "lebu", "bingliang", "jiedao"]);
+  // 會傷到人的牌（決鬥、火攻、拆、順、樂、兵糧、借刀）選了自己人當目標
+  // 殺不在這裡：殺自己人時伺服器會要你再選一張基本牌棄掉（12-14 家規），那一步就是確認
+  const HARM = new Set(["juedou", "huogong", "chai", "shun", "lebu", "bingliang", "jiedao"]);
   const ffKey = (o) => o.cardId + ":" + sel.targets.join();
   function ffTargets(g, o) {
     if (o.type !== "card" || !HARM.has(o.key)) return [];

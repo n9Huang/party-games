@@ -361,6 +361,11 @@ module.exports = {
     yield* this.trigger("death", { hero: h, source, allowDead: false });
     if (this.turn && this.turn.hero === h) this.turn.ended = true;
     if (h.role === "main") throw new GameOver(this.pids.find((p) => p !== h.owner));
+    // 打死自己的副將：兇手棄掉所有手牌和裝備（使用者的家規 12-14）
+    if (source && source !== h && source.alive && source.owner === h.owner) {
+      const all = this.cardsOf(source, { hand: true, equip: true });
+      if (all.length) yield* this.discardFrom(source, all, "打死自己的副將");
+    }
     // 副將陣亡：主將往前補位
     const m = Object.values(this.heroes).find((x) => x.owner === h.owner && x.role === "main" && x.alive);
     if (m) {

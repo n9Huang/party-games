@@ -220,6 +220,13 @@ class Engine {
   isEnemy(a, b) {
     return a.owner !== b.owner;
   }
+  // 殺自己人要再棄的基本牌候選（exclude：出殺用掉的牌）
+  ffBasics(h, exclude = []) {
+    return h.hand.filter((c) => !exclude.includes(c.id) && this.cardDefs[c.key] && this.cardDefs[c.key].type === "basic");
+  }
+  ffShaOk(h, x, exclude) {
+    return x.owner !== h.owner || this.ffBasics(h, exclude).length > 0;
+  }
   teammate(h) {
     const t = Object.values(this.heroes).find((x) => x.owner === h.owner && x !== h);
     return t && t.alive ? t : null;

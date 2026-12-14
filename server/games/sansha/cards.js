@@ -16,7 +16,7 @@ module.exports = {
     const opts = [];
     const others = this.others(h);
     const canSha = t.shaCount < this.killLimit(h);
-    const shaTargets = () => others.filter((x) => (this.inAttackRange(h, x, true) || this.query("shaNoRange", false, { hero: h })) && this.canTarget(h, x, "sha")).map((x) => x.id);
+    const shaTargets = () => others.filter((x) => (this.inAttackRange(h, x, true) || this.query("shaNoRange", false, { hero: h })) && this.canTarget(h, x, "sha") && this.ffShaOk(h, x)).map((x) => x.id);
     const push = (o) => {
       if (o.minT > 0 && (!o.targets || o.targets.length < o.minT) && !o.recastOk) return;
       opts.push(o);
@@ -118,7 +118,7 @@ module.exports = {
     const t = this.turn;
     const others = this.others(h);
     const canSha = t.shaCount < this.killLimit(h);
-    const shaTargets = () => others.filter((x) => (this.inAttackRange(h, x, true) || this.query("shaNoRange", false, { hero: h })) && this.canTarget(h, x, "sha")).map((x) => x.id);
+    const shaTargets = () => others.filter((x) => (this.inAttackRange(h, x, true) || this.query("shaNoRange", false, { hero: h })) && this.canTarget(h, x, "sha") && this.ffShaOk(h, x, [c.id])).map((x) => x.id);
     let out = null;
     const push = (o) => {
       if (o.minT > 0 && (!o.targets || o.targets.length < o.minT) && !o.recastOk) return;
@@ -279,6 +279,25 @@ module.exports = {
   // 使用一張牌（實體或轉化的虛擬牌）
   *playCard(h, c, targets, ans) {
     const k = c.key;
+    // 殺自己人：要再棄一張基本牌，這張殺才成立（使用者的家規 12-14）
+    if (this.isSha(c)) {
+      const mates = targets.filter((x) => x !== h && x.owner === h.owner);
+      if (mates.length) {
+        const used = c.virtual ? c.subs.map((x) => x.id) : [c.id];
+        const basics = this.ffBasics(h, used);
+        if (!basics.length) {
+          for (const x of mates) this.log(`沒有基本牌可棄，【殺】不能對自己人 ${this.heroName(x)} 使用`, { type: "info", hero: x.id });
+          targets = targets.filter((x) => !mates.includes(x));
+          if (!targets.length) {
+            for (const x of c.virtual ? c.subs : [c]) if (x.zone !== "hand" && x.zone !== "discard") this.toDiscard(x);
+            return;
+          }
+        } else {
+          const a = yield this.ask(h.owner, "ffBasic", A.pickCards(`殺自己人（${mates.map((x) => this.heroName(x)).join("、")}）：再棄一張基本牌，這張殺才成立`, basics, { data: { hero: h.id, ff: mates.map((x) => x.id) } }));
+          yield* this.discardFrom(h, a.cards.map((id) => this.cards[id]), "殺自己人");
+        }
+      }
+    }
     if (DISTANCE_CARDS.has(k)) this.doAdvance(h);
     yield* this.useCards(h, c.virtual ? c.subs : [c]);
     // 帷幕、智遲…：結算前再檢查一次目標（轉化牌的顏色這時才知道）

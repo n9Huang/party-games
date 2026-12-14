@@ -395,12 +395,14 @@ test("方天畫戟：殺是最後一張手牌時可以指定最多 3 個目標",
   K.equip(e, "lvmeng", "fangtian");
   const s = K.give(e, "lvmeng", "sha");
   K.play(e, "lvmeng");
-  assert.equal(K.opt(e, (o) => o.cardId === s.id).maxT, 3);
-  K.act(e, { type: "card", cardId: s.id, targets: ["diaochan", "zhoutai", "liubei"] });
+  const o = K.opt(e, (o) => o.cardId === s.id);
+  assert.equal(o.maxT, 3);
+  // 家規：殺是最後一張手牌 → 沒有基本牌可棄，不能選自己人
+  assert.ok(!o.targets.includes("liubei"));
+  K.act(e, { type: "card", cardId: s.id, targets: ["diaochan", "zhoutai"] });
   K.skipUntil(e, "play");
   assert.equal(K.hp(e, "diaochan"), 2);
   assert.equal(K.hp(e, "zhoutai"), 3);
-  assert.equal(K.hp(e, "liubei"), 3);
 });
 
 test("朱雀羽扇：普通殺可以改成火殺", () => {
@@ -501,4 +503,57 @@ test("木牛流馬：連同下面的牌交給寶物欄空著的角色；離開�
   K.run(e, e.discardFrom(d, [mn], "測試"));
   assert.equal(a.zone, "discard");
   assert.equal(d.muniu.length, 0);
+});
+
+// ---------- 家規（12-14）----------
+test("家規：殺自己人要再棄一張基本牌才成立；沒有基本牌就不能選自己人", () => {
+  const e = K.battle(B1);
+  const c = K.give(e, "lvmeng", "sha");
+  K.play(e, "lvmeng");
+  let o = K.opt(e, (x) => x.cardId === c.id);
+  assert.ok(!o.targets.includes("liubei")); // 手上沒別的基本牌
+  K.finish(e);
+  const e2 = K.battle(B1);
+  const s = K.give(e2, "lvmeng", "sha");
+  const t = K.give(e2, "lvmeng", "tao");
+  K.give(e2, "lvmeng", "wuzhong");
+  K.play(e2, "lvmeng");
+  o = K.opt(e2, (x) => x.cardId === s.id);
+  assert.ok(o.targets.includes("liubei"));
+  K.act(e2, { type: "card", cardId: s.id, targets: ["liubei"] });
+  const q = K.ask(e2, "R");
+  assert.equal(q.data.type, "pickCards");
+  assert.deepStrictEqual(q.data.cards, [t.id]); // 只能選基本牌、不含出的這張殺
+  e2.answer("R", { cards: [t.id] });
+  assert.equal(t.zone, "discard");
+  e2.timeout(); // 劉備不出閃
+  assert.equal(K.hp(e2, "liubei"), 3);
+});
+
+test("家規：打死自己的副將，兇手棄掉所有手牌和裝備（判定區不算）", () => {
+  const e = K.battle(B1);
+  e.heroes.lvmeng.hp = 1;
+  K.equip(e, "liubei", "zhuge");
+  K.give(e, "liubei", "shan");
+  K.give(e, "liubei", "tao");
+  const s = K.give(e, "liubei", "sha");
+  K.play(e, "liubei");
+  K.act(e, { type: "card", cardId: s.id, targets: ["lvmeng"] });
+  K.ask(e, "R");
+  e.answer("R", { cards: [K.ask(e, "R").data.cards[0]] });
+  K.skipUntil(e, "play", "R");
+  assert.equal(e.heroes.lvmeng.alive, false);
+  assert.equal(e.heroes.liubei.hand.length, 0);
+  assert.equal(e.heroes.liubei.equip.weapon, null);
+  assert.ok(K.logHas(e, /打死自己的副將/));
+});
+
+test("家規：被敵人打死的副將，不會讓主將棄牌", () => {
+  const e = K.battle(B1);
+  e.heroes.lvmeng.hp = 1;
+  K.give(e, "liubei", "shan");
+  sha(e, "diaochan", "lvmeng");
+  K.skipUntil(e, "play", "B");
+  assert.equal(e.heroes.lvmeng.alive, false);
+  assert.equal(e.heroes.liubei.hand.length, 1);
 });
