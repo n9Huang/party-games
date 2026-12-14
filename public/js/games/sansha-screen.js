@@ -1834,6 +1834,26 @@
     }
   }
 
+  // ================= 背景音樂（12-14 使用者給的 Heavy_Artillery）：iPad 上小聲循環，跟 🎵 音效開關一起開關 =================
+  const BGM_VOL = 0.14;
+  let bgm = null;
+  function bgmTick() {
+    const want = !!document.querySelector(".sx-screen") && !(window.PG && PG.sfx && !PG.sfx.on);
+    if (!want) {
+      if (bgm && !bgm.paused) bgm.pause();
+      return;
+    }
+    if (!bgm) {
+      bgm = new Audio("/audio/sansha-bgm.mp3");
+      bgm.loop = true;
+      bgm.preload = "auto";
+    }
+    bgm.volume = BGM_VOL;
+    if (bgm.paused) bgm.play().catch(() => {}); // iPad 要先點過畫面才放得出聲，下一次再試
+  }
+  setInterval(bgmTick, 1000);
+  document.addEventListener("pointerdown", () => setTimeout(bgmTick, 0), true);
+
   // ================= 換幕過場：舊畫面飛出、新畫面飛入（照設計檔 heroEnter／popIn／flipReveal，12-14）=================
   let shownPhase = null;
   let shownStep = -1;
