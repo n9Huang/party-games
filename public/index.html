@@ -31,6 +31,7 @@
         <p data-i18n="home.joinDesc"></p>
         <input class="code-input" id="codeInput" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters">
         <button class="btn" type="submit" data-i18n="home.join"></button>
+        <button class="btn small secondary" type="button" id="watchBtn" data-i18n="home.watch"></button>
       </form>
     </div>
     <a class="btn small secondary" id="feedbackLink" target="_blank" rel="noopener" data-i18n="common.feedback"></a>
@@ -52,6 +53,13 @@
       e.preventDefault();
       const code = document.getElementById("codeInput").value.trim().toUpperCase();
       location.href = "play.html" + (code ? "?room=" + encodeURIComponent(code) : "");
+    });
+    // 遠端觀看（12-14）：用房號開大螢幕畫面，只看不能按
+    document.getElementById("watchBtn").addEventListener("click", () => {
+      const input = document.getElementById("codeInput");
+      const code = input.value.trim().toUpperCase();
+      if (code.length !== 4) return input.focus();
+      location.href = "screen.html?room=" + encodeURIComponent(code) + "&watch=1";
     });
   </script>
 </body>

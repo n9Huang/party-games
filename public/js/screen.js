@@ -9,6 +9,9 @@
   // 資訊板模式（12-12 山中小屋雙 iPad）：screen.html?room=XXXX&board=一次性密碼。只顯示遊戲模組的 board 畫面、不能主持
   const boardKey = params.get("board") || null;
   if (boardKey) document.body.classList.add("is-board");
+  // 遠端觀看（12-14）：screen.html?room=XXXX&watch=1。看到跟大螢幕一樣的畫面，什麼都不能按；可多人
+  const watch = !boardKey && params.get("watch") === "1" && !!code;
+  if (watch) document.body.classList.add("is-watch");
   let state = null;
   let info = null;
   let lastKey = null;
@@ -176,6 +179,24 @@
   };
   speech.init();
 
+  // 觀看端：瀏覽器規定要先點一下才能出聲，所以先蓋一層「點一下開始觀看」；角落標「觀看中」
+  if (watch) {
+    const gate = document.createElement("div");
+    gate.className = "watch-gate";
+    const badge = document.createElement("div");
+    badge.className = "watch-badge";
+    PG.i18n.ready.then(() => {
+      gate.innerHTML = `<div class="watch-gate-box"><div class="big-icon">👀</div><h1 class="title">${t("screen.watchTap")}</h1><div class="muted">${t("screen.watchTapDesc", { code })}</div></div>`;
+      badge.textContent = t("screen.watching");
+    });
+    gate.addEventListener("click", () => {
+      speech.unlock();
+      if (PG.sfx && PG.sfx.unlock) PG.sfx.unlock();
+      gate.remove();
+    });
+    document.body.append(gate, badge);
+  }
+
   // ---------- 房間 ----------
   fetch("/api/info")
     .then((r) => r.json())
@@ -189,6 +210,11 @@
     .catch(() => {});
 
   async function ensureRoom() {
+    if (watch) {
+      const r = await emit("watch:join", { code });
+      if (!r.ok) PG.showOverlay(errText(r), true);
+      return;
+    }
     if (boardKey) {
       const r = await emit("board:join", { code, key: boardKey });
       if (!r.ok) PG.showOverlay(errText(r), true);
@@ -239,7 +265,7 @@
     setTimeout(() => el.remove(), 2600);
   });
   socket.on("state", (s) => {
-    if (s.role !== (boardKey ? "board" : "screen")) return;
+    if (s.role !== (boardKey ? "board" : watch ? "watch" : "screen")) return;
     state = s;
     checkLang2();
     render();
@@ -279,6 +305,7 @@
   });
 
   function cmd(c, payload) {
+    if (watch) return Promise.resolve({ ok: false }); // 觀看端不送任何指令
     return emit("screen:cmd", { cmd: c, payload }).then((r) => {
       if (!r.ok) toast(errText(r));
       return r;
@@ -349,6 +376,15 @@
     }
     renderTopbar();
     if (boardKey) return renderBoard(g);
+    if (watch && state.room.watchBlocked) {
+      hostBar.classList.add("hidden");
+      if (lastKey !== "watch:blocked") {
+        lastKey = "watch:blocked";
+        clearAnims();
+        main.innerHTML = `<section class="stage center"><div class="big-icon pop">👀</div><h1 class="title">${t("screen.watchBlocked")}</h1><div class="muted">${t("screen.watchBlockedDesc")}</div></section>`;
+      }
+      return;
+    }
     // 開始前的玩法說明卡（伺服器 games/index.js 的 HowtoGate）：主持人講解完按「開始遊戲」
     if (g && g.phase === "howto") {
       if (lastKey !== "howto:" + g.id) {
@@ -979,7 +1015,7 @@
   }
 
   function renderHostBar(g, mod) {
-    if (!g || g.phase === "final") {
+    if (watch || !g || g.phase === "final") {
       hostBar.classList.add("hidden");
       return;
     }
@@ -1005,6 +1041,7 @@
     esc,
     fx,
     isBoard: !!boardKey,
+    isWatch: watch,
     // 資訊板網址（地圖那台秀 QR Code 用）
     boardUrl(key) {
       return baseUrl() + "/screen.html?room=" + code + "&board=" + encodeURIComponent(key);

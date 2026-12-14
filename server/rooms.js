@@ -14,6 +14,9 @@ const REACT_EMOJIS = ["👏", "😂", "🔥", "❤️", "🎉", "😱"];
 const REACT_GAP_MS = 600; // 表情：每人 0.6 秒最多 1 個
 const STREAM_PER_SEC = 30; // 即時通道：每支手機每秒最多幾筆
 const POKE_GAP_MS = 2000; // 戳一下：每人 2 秒 1 次
+// 遠端觀看（12-14）：只看大螢幕畫面、不能按；先只開放這些遊戲（大廳也能看）
+const WATCH_GAMES = ["sansha"];
+const MAX_WATCHERS = 10;
 
 const cleanLang = (x) => (LANGS.includes(x) ? x : null);
 
@@ -27,6 +30,8 @@ class Room {
     // 第二台大螢幕「資訊板」（12-12 山中小屋雙 iPad）：收大螢幕同一份畫面資料，只能送遊戲指令；
     // 要拿遊戲給的一次性密碼（game.boardKey）才連得上，遊戲沒提供就不能連
     this.boardSocketId = null;
+    // 遠端觀看：可多人，收大螢幕同一份畫面資料，不能送任何指令（socket.io 房間 watch:代號）
+    this.watchers = new Set();
     this.players = new Map(); // playerId -> player
     this.game = null;
     this.voice = true;
@@ -118,12 +123,12 @@ class Room {
       if (!REACT_EMOJIS.includes(emoji) || !(inLobby || inFinal)) return;
       if (now - last.emoji < REACT_GAP_MS) return;
       last.emoji = now;
-      this.io.to(this.screenSocketId).emit("react", { kind, emoji, playerId: p.id, avatar: p.avatar });
+      this.io.to(this.screenSocketId).to(this.watchChannel()).emit("react", { kind, emoji, playerId: p.id, avatar: p.avatar });
     } else if (kind === "poke") {
       if (!inLobby || this.lobby.step !== 1) return;
       if (now - last.poke < POKE_GAP_MS) return;
       last.poke = now;
-      this.io.to(this.screenSocketId).emit("react", { kind, playerId: p.id, avatar: p.avatar });
+      this.io.to(this.screenSocketId).to(this.watchChannel()).emit("react", { kind, playerId: p.id, avatar: p.avatar });
     } else return;
     this.reactAt.set(p.id, last);
   }
@@ -157,6 +162,16 @@ class Room {
         game: this.game ? this.game.screenView() : null,
       });
     }
+    if (this.watchers.size) {
+      const blocked = !!this.game && !WATCH_GAMES.includes(this.lobby.gameId); // 開局時 lobby.gameId = 這局的遊戲
+      this.io.to(this.watchChannel()).emit("state", {
+        role: "watch",
+        serverNow,
+        theme: this.themeFor("screen"),
+        room: { code: this.code, voice: this.voice, lobby: this.lobby, players: players.map((p) => this.publicPlayer(p)), counts, langs: this.langs(), watchBlocked: !!blocked, screenConnected: !!this.screenSocketId },
+        game: this.game && !blocked ? this.game.screenView() : null,
+      });
+    }
     for (const p of players) {
       if (!p.socketId) continue;
       this.io.to(p.socketId).emit("state", {
@@ -168,6 +183,10 @@ class Room {
         game: this.game ? this.game.playerView(p.id) : null,
       });
     }
+  }
+
+  watchChannel() {
+    return "watch:" + this.code;
   }
 
   // ---- 遊戲 ----
@@ -300,6 +319,21 @@ class RoomManager {
       socket.data.code = room.code;
       room.lastActive = Date.now();
       if (room.game && room.game.onPresenceChange) room.game.onPresenceChange();
+      room.requestSync();
+      reply(ack, { ok: true, code: room.code });
+    });
+
+    // 遠端觀看：只要房號，可多人；只收畫面，不能送指令（screen:cmd 只認大螢幕／資訊板）
+    socket.on("watch:join", (data, ack) => {
+      const room = this.get(data && data.code);
+      if (!room) return reply(ack, errorPayload(new GameError("err.roomGone", "房間已不存在")));
+      if (!room.watchers.has(socket.id) && room.watchers.size >= MAX_WATCHERS) {
+        return reply(ack, errorPayload(new GameError("err.watchFull", `觀看人數已滿（最多 ${MAX_WATCHERS} 人）`, { max: MAX_WATCHERS })));
+      }
+      room.watchers.add(socket.id);
+      socket.join(room.watchChannel());
+      socket.data.role = "watch";
+      socket.data.code = room.code;
       room.requestSync();
       reply(ack, { ok: true, code: room.code });
     });
@@ -478,6 +512,8 @@ class RoomManager {
       room.lastActive = Date.now();
       if (socket.data.role === "screen" && room.screenSocketId === socket.id) {
         room.screenSocketId = null;
+      } else if (socket.data.role === "watch") {
+        room.watchers.delete(socket.id);
       } else if (socket.data.role === "board" && room.boardSocketId === socket.id) {
         room.boardSocketId = null;
         if (room.game && room.game.onPresenceChange) room.game.onPresenceChange();
