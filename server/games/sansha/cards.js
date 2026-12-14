@@ -6,7 +6,7 @@
 const A = require("./asks");
 const { bad } = require("./engine-errors");
 
-const DISTANCE_CARDS = new Set(["sha", "sha_fire", "sha_thunder", "shun", "bingliang"]);
+const DISTANCE_CARDS = new Set(["sha", "sha_fire", "sha_thunder", "shun", "bingliang", "shengdong"]);
 
 module.exports = {
   // ---------- 列出出牌階段的選項 ----------
@@ -16,7 +16,7 @@ module.exports = {
     const opts = [];
     const others = this.others(h);
     const canSha = t.shaCount < this.killLimit(h);
-    const shaTargets = () => others.filter((x) => (this.inAttackRange(h, x, true) || this.query("shaNoRange", false, { hero: h })) && this.canTarget(h, x, "sha")).map((x) => x.id);
+    const shaTargets = () => others.filter((x) => (this.inAttackRange(h, x, true) || this.query("shaNoRange", false, { hero: h })) && this.canTarget(h, x, "sha") && this.ffShaOk(h, x)).map((x) => x.id);
     const push = (o) => {
       if (o.minT > 0 && (!o.targets || o.targets.length < o.minT) && !o.recastOk) return;
       opts.push(o);
@@ -118,7 +118,7 @@ module.exports = {
     const t = this.turn;
     const others = this.others(h);
     const canSha = t.shaCount < this.killLimit(h);
-    const shaTargets = () => others.filter((x) => (this.inAttackRange(h, x, true) || this.query("shaNoRange", false, { hero: h })) && this.canTarget(h, x, "sha")).map((x) => x.id);
+    const shaTargets = () => others.filter((x) => (this.inAttackRange(h, x, true) || this.query("shaNoRange", false, { hero: h })) && this.canTarget(h, x, "sha") && this.ffShaOk(h, x, [c.id])).map((x) => x.id);
     let out = null;
     const push = (o) => {
       if (o.minT > 0 && (!o.targets || o.targets.length < o.minT) && !o.recastOk) return;
@@ -170,6 +170,18 @@ module.exports = {
       push(Object.assign(base, { targets: others.filter((x) => this.trickReach(h, x) && this.canTarget(h, x, k, c) && !this.hasDelayed(x, "bingliang")).map((x) => x.id), minT: 1, maxT: 1 }));
     } else if (k === "shandian") {
       if (!this.hasDelayed(h, "shandian")) push(Object.assign(base, { targets: [h.id], minT: 1, maxT: 1 }));
+    } else if (k === "shuiyan") {
+      push(Object.assign(base, { targets: others.filter((x) => this.canTarget(h, x, k, c) && this.cardsOf(x, { hand: false, equip: true }).length).map((x) => x.id), minT: 1, maxT: 1 }));
+    } else if (k === "caomu") {
+      push(Object.assign(base, { targets: others.filter((x) => !this.hasDelayed(x, "caomu") && this.canTarget(h, x, k, c)).map((x) => x.id), minT: 1, maxT: 1 }));
+    } else if (k === "shengdong") {
+      // 使用者 12-14：場上不到三個人不能用；還要有另一張手牌可以給
+      const own = c.virtual ? (c.subs || []).map((x) => x.id) : [c.id];
+      if (this.alive().length >= 3 && h.hand.some((x) => !own.includes(x.id))) {
+        push(Object.assign(base, { targets: others.filter((x) => this.trickReach(h, x) && this.canTarget(h, x, k, c)).map((x) => x.id), minT: 1, maxT: 1 }));
+      }
+    } else if (k === "zengbing") {
+      push(Object.assign(base, { targets: this.alive().filter((x) => x === h || this.canTarget(h, x, k, c)).map((x) => x.id), minT: 1, maxT: 1 }));
     } else if (def && ["weapon", "armor", "offHorse", "defHorse", "treasure"].includes(def.type)) {
       push(Object.assign(base, { targets: [h.id], minT: 1, maxT: 1 }));
     }
@@ -279,6 +291,25 @@ module.exports = {
   // 使用一張牌（實體或轉化的虛擬牌）
   *playCard(h, c, targets, ans) {
     const k = c.key;
+    // 殺自己人：要再棄一張基本牌，這張殺才成立（使用者的家規 12-14）
+    if (this.isSha(c)) {
+      const mates = targets.filter((x) => x !== h && x.owner === h.owner);
+      if (mates.length) {
+        const used = c.virtual ? c.subs.map((x) => x.id) : [c.id];
+        const basics = this.ffBasics(h, used);
+        if (!basics.length) {
+          for (const x of mates) this.log(`沒有基本牌可棄，【殺】不能對自己人 ${this.heroName(x)} 使用`, { type: "info", hero: x.id });
+          targets = targets.filter((x) => !mates.includes(x));
+          if (!targets.length) {
+            for (const x of c.virtual ? c.subs : [c]) if (x.zone !== "hand" && x.zone !== "discard") this.toDiscard(x);
+            return;
+          }
+        } else {
+          const a = yield this.ask(h.owner, "ffBasic", A.pickCards(`殺自己人（${mates.map((x) => this.heroName(x)).join("、")}）：再棄一張基本牌，這張殺才成立`, basics, { data: { hero: h.id, ff: mates.map((x) => x.id) } }));
+          yield* this.discardFrom(h, a.cards.map((id) => this.cards[id]), "殺自己人");
+        }
+      }
+    }
     if (DISTANCE_CARDS.has(k)) this.doAdvance(h);
     yield* this.useCards(h, c.virtual ? c.subs : [c]);
     // 帷幕、智遲…：結算前再檢查一次目標（轉化牌的顏色這時才知道）
@@ -362,7 +393,16 @@ module.exports = {
         this.log(`${this.heroName(x)} ${x.chained ? "被橫置" : "重置回正常"}`, { type: "chain", hero: x.id, chained: x.chained, timing: "role.chain" });
         yield* this.trigger("role.chain", { hero: x });
       }
-    } else if (k === "lebu" || k === "bingliang" || k === "shandian") {
+    } else if (k === "shuiyan") {
+      const x = targets[0];
+      if (!(yield* this.wuxie(k, x, h))) yield* this.doShuiyan(h, x, c);
+    } else if (k === "shengdong") {
+      const x = targets[0];
+      if (!(yield* this.wuxie(k, x, h))) yield* this.doShengdong(h, x);
+    } else if (k === "zengbing") {
+      const x = targets[0];
+      if (!(yield* this.wuxie(k, x, h))) yield* this.doZengbing(x);
+    } else if (k === "lebu" || k === "bingliang" || k === "shandian" || k === "caomu") {
       if (c.virtual) this.placeDelayed(targets[0], c.subs[0], k);
       else this.placeDelayed(targets[0], c);
       return;
@@ -435,6 +475,51 @@ module.exports = {
     if (!pick.cards.length) return;
     yield* this.discardFrom(h, [this.cards[pick.cards[0]]], "火攻");
     yield* this.damage({ source: h, target: x, n: 1, element: "fire", card: c });
+  },
+
+  // ---------- 12-14 使用者加的錦囊 ----------
+  // 水淹七軍：目標選「棄置裝備區所有牌」或「受到 1 點雷電傷害」（時間到＝受傷害）
+  *doShuiyan(h, x, c) {
+    const eq = this.cardsOf(x, { hand: false, equip: true });
+    if (!x.alive || !eq.length) return;
+    const ans = yield this.ask(
+      x.owner,
+      "skill",
+      A.pickOne(`水淹七軍：${this.heroName(x)} 選一項`, [{ v: "equip", label: `棄置裝備區所有牌（${eq.length} 張）` }, { v: "damage", label: "受到 1 點雷電傷害" }], { def: "damage", data: { hero: x.id } })
+    );
+    if (ans.v === "equip") yield* this.discardFrom(x, eq, "水淹七軍");
+    else yield* this.damage({ source: h, target: x, n: 1, element: "thunder", card: c });
+  },
+  // 聲東擊西：給目標一張手牌 → 指定另一人（不是自己、不是目標）→ 目標交給那人兩張手牌（不夠就全給）
+  *doShengdong(h, x) {
+    if (!x.alive || !h.hand.length) return;
+    const a = yield this.ask(h.owner, "chooseCard", A.pickCards(`聲東擊西：選一張手牌交給 ${this.heroName(x)}`, h.hand, { min: 1, max: 1, data: { hero: h.id } }));
+    yield* this.moveToHand(h, x, a.cards.map((id) => this.cards[id]), "聲東擊西", true);
+    const rest = this.alive().filter((y) => y !== h && y !== x);
+    if (!rest.length || !x.alive || !x.hand.length) return;
+    const b = yield this.ask(h.owner, "skill", A.pickTargets(`聲東擊西：${this.heroName(x)} 要把兩張手牌交給誰？`, rest.map((y) => y.id), { min: 1, max: 1, data: { hero: h.id } }));
+    const y = this.heroes[b.targets[0]];
+    const n = Math.min(2, x.hand.length);
+    const g = yield this.ask(x.owner, "chooseCard", A.pickCards(`聲東擊西：選 ${n} 張手牌交給 ${this.heroName(y)}`, x.hand, { min: n, max: n, data: { hero: x.id } }));
+    yield* this.moveToHand(x, y, g.cards.map((id) => this.cards[id]), "聲東擊西", true);
+  },
+  // 增兵減灶：摸三張，然後棄一張非基本牌、或棄兩張牌（沒有非基本牌就只能棄兩張）
+  *doZengbing(x) {
+    if (!x.alive) return;
+    yield* this.drawCards(x, 3, "增兵減灶");
+    if (!x.alive) return;
+    const all = this.cardsOf(x);
+    if (!all.length) return;
+    const nb = (c) => this.cardDefs[c.key].type !== "basic";
+    const hasNb = all.some(nb);
+    if (!hasNb && all.length <= 2) return yield* this.discardFrom(x, all, "增兵減灶");
+    const def = hasNb ? [all.filter(nb)[0].id] : x.hand.slice(-2).map((c) => c.id);
+    const a = yield this.ask(
+      x.owner,
+      "chooseCard",
+      A.pickCards("增兵減灶：棄一張非基本牌，或棄兩張牌", all, { min: hasNb ? 1 : 2, max: 2, def, check: (cs) => cs.length === 2 || nb(this.cards[cs[0]]), data: { hero: x.id } })
+    );
+    yield* this.discardFrom(x, a.cards.map((id) => this.cards[id]), "增兵減灶");
   },
 
   // ---------- 主動技 ----------

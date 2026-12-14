@@ -19,21 +19,23 @@ const CARD_TEXT = require("../../../data/sansha/card-text.json").cards;
 
 // 畫面用的靜態資料（武將、技能說明、牌名）：每次同步都帶，畫面不用另外載
 // 頭像：放 public/img/sansha/<武將代號>.jpg（或 .webp／.png）就自動使用，沒有圖就顯示名字字卡
-const IMG_DIR = path.join(__dirname, "../../../public/img/sansha");
-function heroImg(key) {
+// 卡牌插圖：放 public/img/sansha-cards/<牌代號>.webp（12-14 使用者給的水墨方圖縮 360²），沒有圖就顯示大字
+function findImg(dir, key) {
   for (const ext of ["webp", "jpg", "png"]) {
     try {
-      const st = fs.statSync(path.join(IMG_DIR, `${key}.${ext}`));
-      return `/img/sansha/${key}.${ext}?v=${Math.round(st.mtimeMs / 1000)}`; // 換圖後網址跟著變，不會吃到舊快取
+      const st = fs.statSync(path.join(__dirname, "../../../public/img", dir, `${key}.${ext}`));
+      return `/img/${dir}/${key}.${ext}?v=${Math.round(st.mtimeMs / 1000)}`; // 換圖後網址跟著變，不會吃到舊快取
     } catch (e) {}
   }
   return null;
 }
+const heroImg = (key) => findImg("sansha", key);
+const cardImg = (key) => findImg("sansha-cards", key);
 const DEFS = (() => {
   const heroes = {};
   for (const h of HERO_DATA.heroes) heroes[h.key] = { key: h.key, name: h.name, kingdom: h.kingdom, hp: h.hp, gender: h.gender, skills: h.skills, img: heroImg(h.key), look: h.look || {} };
   const cards = {};
-  for (const [k, d] of Object.entries(CARD_DATA.defs)) cards[k] = { name: d.name, type: d.type, range: d.range || null, motion: d.motion || null, desc: CARD_TEXT[k] || "" };
+  for (const [k, d] of Object.entries(CARD_DATA.defs)) cards[k] = { name: d.name, type: d.type, range: d.range || null, motion: d.motion || null, img: cardImg(k), desc: CARD_TEXT[k] || "" };
   return { heroes, skills: SKILL_TEXT, cards };
 })();
 // 輪選順序（同 flow.js 的 DRAFT）：選將方 1 → 先攻方 2 → 選將方 2 → 先攻方 2 → 選將方 2 → 先攻方 1

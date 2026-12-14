@@ -140,6 +140,7 @@ module.exports = {
         this.log(`${need === "shan" ? "護駕" : "激將"}：${this.heroName(t)} 替 ${this.heroName(h)} 打出 ${this.cardText(c)}`, { type: "respond", hero: h.id, need, card: c.id });
       }
       if (need === "sha" && this.turn && this.turn.hero === h) this.turn.shaUsedOrPlayed = true;
+      yield* this.yinyue(h, card);
       yield* this.trigger("card.respond.after", { hero: h, need, card });
       return { ok: true, card };
     }
@@ -189,6 +190,7 @@ module.exports = {
       const by = this.heroes[c.owner];
       yield* this.discardPlayed(by, [c]);
       cancelled = !cancelled;
+      yield* this.yinyue(by, c);
       this.log(`${this.heroName(by)} 打出【無懈可擊】${cancelled ? `，【${this.cardDefs[trickKey].name}】${target ? `對 ${this.heroName(target)} ` : ""}無效` : "，抵消了無懈可擊"}`, { type: "wuxie", hero: by.id, cancelled });
     }
     return cancelled;
@@ -218,6 +220,10 @@ module.exports = {
     if (armor === "baiyin" && n > 1) {
       n = 1;
       this.log("白銀獅子：傷害減為 1 點", { type: "mod", hero: t.id });
+    }
+    if (armor === "leishen" && ctx.element && n > 1) {
+      n = 1;
+      this.log("雷神盾：屬性傷害減為 1 點", { type: "mod", hero: t.id });
     }
     ctx.n = n;
     t.hp -= n;
@@ -361,6 +367,11 @@ module.exports = {
     yield* this.trigger("death", { hero: h, source, allowDead: false });
     if (this.turn && this.turn.hero === h) this.turn.ended = true;
     if (h.role === "main") throw new GameOver(this.pids.find((p) => p !== h.owner));
+    // 打死自己的副將：兇手棄掉所有手牌和裝備（使用者的家規 12-14）
+    if (source && source !== h && source.alive && source.owner === h.owner) {
+      const all = this.cardsOf(source, { hand: true, equip: true });
+      if (all.length) yield* this.discardFrom(source, all, "打死自己的副將");
+    }
     // 副將陣亡：主將往前補位
     const m = Object.values(this.heroes).find((x) => x.owner === h.owner && x.role === "main" && x.alive);
     if (m) {
@@ -421,6 +432,9 @@ module.exports = {
       if (j && key === "lebu" && j.suit !== "heart") {
         this.turn.skip.play = true;
         this.log(`樂不思蜀生效：${this.heroName(h)} 跳過出牌階段`, { type: "info", hero: h.id });
+      } else if (j && key === "caomu" && j.suit !== "club") {
+        this.turn.caomu = true;
+        this.log(`草木皆兵生效：${this.heroName(h)} 抽牌階段少抽一張，結束時距離 1 的角色各摸一張`, { type: "info", hero: h.id });
       } else if (j && key === "bingliang" && j.suit !== "club") {
         this.turn.skip.draw = true;
         this.log(`兵糧寸斷生效：${this.heroName(h)} 跳過抽牌階段`, { type: "info", hero: h.id });
@@ -444,6 +458,11 @@ module.exports = {
     const mine = t && t.hero === user;
     if (mine && opts.counted) t.shaCount++;
     if (mine) t.shaUsedOrPlayed = true;
+    // 連環鎧：記這個出牌階段對誰用過殺
+    if (mine && t.phase === "play") {
+      t.shaAt = t.shaAt || {};
+      for (const x of targets) t.shaAt[x.id] = (t.shaAt[x.id] || 0) + 1;
+    }
     const k = card.as || card.key;
     let element = k === "sha_fire" ? "fire" : k === "sha_thunder" ? "thunder" : null;
     if (opts.fire) element = "fire";
@@ -485,6 +504,10 @@ module.exports = {
         this.log(`仁王盾：黑色【殺】對 ${this.heroName(tg)} 無效`, { type: "info", hero: tg.id });
         continue;
       }
+      if (armor === "leishen" && element) {
+        this.log(`雷神盾：屬性【殺】對 ${this.heroName(tg)} 無效`, { type: "info", hero: tg.id });
+        continue;
+      }
       if (armor === "tengjia" && !element) {
         this.log(`藤甲：普通【殺】對 ${this.heroName(tg)} 無效`, { type: "info", hero: tg.id });
         continue;
@@ -508,6 +531,22 @@ module.exports = {
       yield* this.damage({ source: user, target: tg, n, element: ctx.element, card, viaSha: true, ignoreArmor: ctx.ignoreArmor });
     }
     this.finishCard(card);
+  },
+
+  // ---------- 銀月槍（12-14 使用者加）：自己回合外，使用或打出黑色牌後，可以指定攻擊範圍內一人出閃，不出就失去 1 點體力 ----------
+  *yinyue(h, card) {
+    if (!h || !h.alive || !card || !h.equip.weapon || h.equip.weapon.key !== "yinyue") return;
+    if (!this.turn || this.turn.hero === h) return;
+    const black = card.virtual ? card.color === "black" : this.isBlack(card, h);
+    if (!black) return;
+    const cands = this.alive().filter((x) => this.inAttackRange(h, x)).map((x) => x.id);
+    if (!cands.length) return;
+    const a = yield this.ask(h.owner, "skill", A.pickTargets("銀月槍：要指定一人出【閃】嗎？（不出就失去 1 點體力）", cands, { min: 0, max: 1, def: [], data: { hero: h.id, skill: "eq:yinyue" } }));
+    if (!a.targets.length) return;
+    const x = this.heroes[a.targets[0]];
+    this.log(`銀月槍：${this.heroName(h)} 要 ${this.heroName(x)} 出【閃】`, { type: "skill", hero: h.id, skill: "eq:yinyue" });
+    const r = yield* this.needCard(x, "shan", { source: h });
+    if (!r.ok) yield* this.loseHp(x, 1, "銀月槍");
   },
 
   // ---------- 決鬥：從目標開始輪流出殺，先不出的人受到 1 點傷害 ----------

@@ -277,6 +277,29 @@ const SKILLS = {
   muniu: { name: "木牛流馬" }, // 出牌階段一次：手牌蓋到下面、可交給別人（cards.js） // 出牌階段把兩張手牌當殺（cards.js）
 
   // ================= 裝備技 =================
+  "eq:yinyue": { name: "銀月槍" }, // 效果在 combat.js yinyue()
+  "eq:leishen": { name: "雷神盾" }, // 效果在 combat.js（殺、傷害）和 engine.js afterLose
+  "eq:lianhuan": {
+    name: "連環鎧",
+    mod: {
+      // 鎖定技：任何角色在自己的出牌階段只能對你用一張殺（決鬥裡出的殺不算，那不是「使用」）
+      canTarget(h, v, ctx) {
+        if (!v || ctx.target !== h || !/^sha/.test(String(ctx.key || ""))) return v;
+        const t = this.turn;
+        if (!t || t.hero !== ctx.user || t.phase !== "play") return v;
+        return t.shaAt && t.shaAt[h.id] ? false : v;
+      },
+    },
+  },
+  "eq:yuxi": {
+    name: "傳國玉璽",
+    mod: {
+      // 12-14 使用者加：鎖定技，抽牌階段多抽一張（被兵糧寸斷跳過就沒有）
+      drawCount(h, v, ctx) {
+        return ctx.hero === h ? v + 1 : v;
+      },
+    },
+  },
   "eq:zhuge": {
     name: "諸葛連弩",
     mod: {

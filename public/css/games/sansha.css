@@ -70,6 +70,15 @@
 .sx-card.off { opacity: .42; }
 .sx-card.sel { transform: translateY(-14px) scale(1.05); border-width: 3px; box-shadow: 0 0 0 2px var(--sx-gold), 0 10px 18px rgba(0, 0, 0, .3); z-index: 3; }
 .sx-card .chip { position: absolute; left: 6px; right: 6px; bottom: 18px; background: var(--sx-red); color: #fff; font-size: .7rem; font-weight: 900; text-align: center; border-radius: 3px; padding: 2px 0; }
+/* 12-14 使用者選「C＋」：牌名列整條上色（基本＝紅藍綠、裝備＝紫、錦囊＝金褐）、字白；中間插圖左右貼到外框、上下貼兩條線；五字牌名縮一行 */
+.sx-card .t { margin: -5px -6px 0; padding: 4px 6px 3px; border-bottom: 0; border-radius: 2px 2px 0 0; }
+.sx-card .t b { white-space: nowrap; }
+.sx-card .t b.xl { font-size: .68rem; line-height: 1.8; letter-spacing: -.02em; }
+.sx-card .t b, .sx-card .t .st, .sx-card .t .st.r, .sx-card .t .st.b { color: var(--sx-paper) !important; }
+.sx-card.k-basic-r .t { background: var(--sx-red); } .sx-card.k-basic-b .t { background: var(--sx-blue); } .sx-card.k-basic-g .t { background: var(--sx-jade); }
+.sx-card.k-equip .t { background: var(--sx-plum); } .sx-card.k-trick .t { background: #8a6420; }
+.sx-card .ic.pic { margin: 0 -6px; background: center / cover no-repeat; opacity: 1; font-size: 0; }
+.sx-card .ft { margin: 0 -6px -5px; padding: 3px 0 4px; }
 
 /* 說明彈窗（長按武將／牌） */
 .sx-pop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(20, 12, 6, .55); padding: 16px; }
@@ -340,6 +349,11 @@
 .sx-jd .stamp { position: absolute; left: 50%; bottom: -6%; transform: translateX(-50%) rotate(-12deg); font: 900 clamp(1.3rem, 3.6vh, 2rem) var(--sx-serif); font-style: normal; padding: .1em .45em;
   border: 4px solid currentColor; border-radius: 6px; background: rgba(255, 250, 240, .85); z-index: 3; animation: sxStamp .3s cubic-bezier(.2, 0, 0, 1.4) both; }
 .sx-jd .stamp.ok { color: #b3261e; } .sx-jd .stamp.no { color: #5e5043; }
+/* 12-14 判定大牌／判定牌放卡牌插圖 */
+.sx-jd .big .pic { display: block; width: 84%; aspect-ratio: 1; background: center / cover no-repeat; border-radius: 3px; margin: 3px 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.sx-jd .card.has-pic { flex-direction: column; justify-content: flex-start; padding-top: 22%; gap: 2px; }
+.sx-jd .card .pic { position: static; display: block; width: 80%; aspect-ratio: 1; background: center / cover no-repeat; border-radius: 3px; transform: none; }
+.sx-jd .card.has-pic b { font-size: clamp(.85rem, 2vh, 1.1rem); }
 @keyframes sxJdIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6) rotateY(80deg); } 100% { opacity: 1; transform: translate(-50%, -50%); } }
 @keyframes sxThrow { 0% { opacity: 0; transform: translate(calc(-50% + 260px), calc(-50% - 220px)) rotate(200deg) scale(.7); } 100% { opacity: 1; } }
 @keyframes sxStamp { 0% { opacity: 0; transform: translateX(-50%) rotate(-12deg) scale(2.2); } 100% { opacity: 1; } }
@@ -387,3 +401,68 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-hero.dark { background: #15121a url("/img/sansha-ui/hero-back.webp") center / cover no-repeat; border-color: #6b6f78; justify-content: flex-end; }
 .sx-hero.dark .seal { display: none; }
 .sx-hero.dark .nm { background: rgba(10, 8, 12, .72); color: #f3d77a; padding: .15em .6em; border-radius: 3px; margin-bottom: .4em; font-size: .85em; }
+
+/* ===== 12-14 戰鬥畫面新版面（使用者的 戰鬥畫面.html）：上排四張武將卡＋最近動作一列＋全寬戰場 ===== */
+.sx-screen .sx-scroll:has(> .sx-battle.v2) { flex: 1 1 auto; }
+.sx-battle.v2 { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.sx-top { display: grid; grid-template-columns: 1fr 1fr 34px 1fr 1fr; gap: 8px; align-items: stretch; flex: none; }
+.sx-top .vs { align-self: center; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--sx-wood); border: 2px solid var(--sx-gold);
+  color: var(--sx-paper); font: 900 .8rem var(--sx-serif); box-shadow: 0 4px 10px rgba(0, 0, 0, .35); }
+.sx-hc { position: relative; min-width: 0; background: var(--sx-paper); border: 2px solid var(--sx-edge); border-radius: 3px; padding: 7px 9px 7px; overflow: hidden; cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .18); transition: box-shadow .25s, transform .25s, filter .4s; }
+.sx-hc.blue { border-color: #6f8fb6; } .sx-hc.red { border-color: #c47a70; }
+.sx-hc.empty { visibility: hidden; }
+/* 主將：金色雙框＋四角（照草稿「更華麗邊框」） */
+.sx-hc.main { border: 2px solid var(--sx-gold); box-shadow: 0 4px 12px rgba(0, 0, 0, .25), inset 0 0 0 3px var(--sx-paper), inset 0 0 0 4px rgba(166, 124, 46, .7); }
+.sx-hc.main.blue { outline: 2px solid rgba(39, 76, 119, .45); } .sx-hc.main.red { outline: 2px solid rgba(158, 42, 34, .45); }
+.sx-hc.main::before, .sx-hc.main::after { content: ""; position: absolute; width: 12px; height: 12px; pointer-events: none; z-index: 3; }
+.sx-hc.main::before { left: 0; top: 0; border-left: 4px solid; border-top: 4px solid; }
+.sx-hc.main::after { right: 0; bottom: 0; border-right: 4px solid; border-bottom: 4px solid; }
+.sx-hc.main.blue::before, .sx-hc.main.blue::after { border-color: var(--sx-blue); } .sx-hc.main.red::before, .sx-hc.main.red::after { border-color: var(--sx-red); }
+/* 立繪：右半邊、往左淡出 */
+.sx-hc .art { position: absolute; right: 0; top: 0; bottom: 0; width: 52%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); opacity: .9; }
+.sx-hc .art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; }
+.sx-hc .art .ch { position: absolute; right: 6px; top: -4px; font: 900 4.2rem var(--sx-serif); opacity: .12; }
+.sx-hc .bd { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
+.sx-hc .hd { display: flex; align-items: center; gap: 5px; }
+.sx-hc .hd b { font: 900 1.25rem/1.1 var(--sx-serif); text-shadow: 0 0 6px var(--sx-paper), 0 0 2px var(--sx-paper); }
+.sx-hc .hd small { font-size: .66rem; font-weight: 800; color: var(--sx-muted); background: rgba(250, 243, 227, .85); padding: 0 3px; border-radius: 2px; }
+.sx-hc .sx-hearts { font-size: 1.05rem; text-shadow: 0 0 3px var(--sx-paper); }
+.sx-hc .ln { display: flex; flex-wrap: wrap; gap: 3px; font-size: .66rem; font-weight: 800; }
+.sx-hc .ln span { background: rgba(250, 243, 227, .92); border: 1px solid var(--sx-gold); color: var(--sx-ink); border-radius: 2px; padding: 0 4px; white-space: nowrap; }
+.sx-hc .ln .hand { background: var(--sx-ink); color: var(--sx-paper); border-color: var(--sx-ink); }
+.sx-hc .ln .st { background: var(--sx-plum); color: #fff; border-color: var(--sx-plum); }
+.sx-hc .eq { display: flex; flex-wrap: wrap; gap: 3px; border-top: 1px solid var(--sx-edge); padding-top: 4px; min-height: 22px; }
+.sx-hc .eq .e { display: inline-flex; align-items: center; gap: 3px; font-size: .68rem; font-weight: 900; color: #fff; border-radius: 2px; padding: 1px 5px; white-space: nowrap; }
+.sx-hc .eq .e i { font-style: normal; font-size: .72rem; }
+.sx-hc .eq .weapon { background: var(--sx-red); } .sx-hc .eq .armor { background: var(--sx-blue); } .sx-hc .eq .offHorse { background: #8a5a2b; }
+.sx-hc .eq .defHorse { background: #5b6b7a; } .sx-hc .eq .treasure { background: var(--sx-jade); } .sx-hc .eq .none { background: transparent; color: var(--sx-muted); padding-left: 0; }
+/* 判定區：右上角小牌 */
+.sx-hc .jdz { position: absolute; right: 5px; top: 5px; z-index: 2; display: flex; gap: 3px; }
+.sx-hc .jdz i { width: 20px; height: 28px; display: grid; place-items: center; font: 900 .78rem var(--sx-serif); font-style: normal; background: #fffdf6; color: var(--sx-plum);
+  border: 2px solid var(--sx-plum); border-radius: 3px; box-shadow: 0 2px 4px rgba(0, 0, 0, .35); transform: rotate(6deg); }
+.sx-hc .jdz i:nth-child(2) { transform: rotate(-5deg); }
+/* 行動中、陣亡 */
+.sx-hc.act { transform: translateY(-2px); box-shadow: 0 0 0 3px #fff3a0, 0 0 16px 5px rgba(255, 220, 90, .75); }
+.sx-hc.dead { filter: grayscale(1) brightness(.62); }
+.sx-hc.dead .bd::after { content: "陣亡"; position: absolute; right: 8px; bottom: 4px; font: 900 1.4rem var(--sx-serif); color: #fff; text-shadow: 0 2px 6px #000; }
+/* 鐵索橫置：整張卡片被鐵鍊鍊起來（交叉兩條鍊＋外圈） */
+.sx-hc.chained { box-shadow: 0 0 0 3px #6b6b6b, 0 4px 10px rgba(0, 0, 0, .3); }
+.sx-hc .chain { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.sx-hc .chain::before, .sx-hc .chain::after { content: ""; position: absolute; left: -20%; right: -20%; top: 50%; height: 14px; margin-top: -7px; opacity: .8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='14'%3E%3Crect x='1.5' y='2.5' width='15' height='9' rx='4.5' fill='none' stroke='%23444' stroke-width='3'/%3E%3Crect x='14' y='5' width='11' height='4' rx='2' fill='%23777'/%3E%3C/svg%3E") repeat-x center / 26px 14px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }
+.sx-hc .chain::before { transform: rotate(16deg); } .sx-hc .chain::after { transform: rotate(-16deg); }
+/* 最近動作一列 */
+.sx-logrow { flex: none; display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 8px; align-items: center; background: rgba(20, 12, 6, .82); border: 1px solid rgba(166, 124, 46, .7); border-radius: 4px; padding: 6px 8px; }
+.sx-logrow .lb { display: flex; flex-direction: column; align-items: center; background: var(--sx-paper); border: 1px solid var(--sx-gold); color: var(--sx-ink); font: 900 .8rem var(--sx-serif); padding: 2px 8px; border-radius: 2px; }
+.sx-logrow .lb small { font: 700 .62rem var(--font); color: var(--sx-muted); }
+.sx-logrow p { margin: 0; min-width: 0; display: flex; align-items: center; gap: 6px; border: 1px solid rgba(250, 243, 227, .18); border-radius: 3px; padding: 4px 6px; color: var(--sx-paper); font-size: .78rem; font-weight: 700; }
+.sx-logrow p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-logrow p:nth-of-type(n + 2) { opacity: .7; }
+.sx-logrow em { flex: none; font-style: normal; font-size: .66rem; font-weight: 900; padding: 1px 5px; border-radius: 2px; background: var(--sx-paper); color: var(--sx-ink); }
+.sx-logrow em.red { background: var(--sx-red); color: #fff; } .sx-logrow em.blue { background: var(--sx-blue); color: #fff; }
+.sx-battle.v2 .sx-field { flex: 1; min-height: 200px; }
+.sx-battle.v2 .sx-turn { top: 0; border-top: 0; border-radius: 0 0 8px 8px; padding: 3px 18px 5px; }
+.sx-in .sx-top { animation: sxDrop .5s cubic-bezier(.2, 0, 0, 1) both; animation-delay: var(--d); }
+.sx-in .sx-logrow { animation: sxPopIn .4s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--d) + .1s); }

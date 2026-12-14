@@ -36,6 +36,8 @@ function reset(e) {
     e._put(c, "deckBottom");
   }
   for (const h of Object.values(e.heroes)) {
+    // 卡牌、技能的測試都用武將原本的體力（主將 +1 另外在 sansha-flow 測）
+    h.maxHp = e.heroDefs[h.key].hp;
     h.hp = h.maxHp;
     h.alive = true;
     h.chained = false;

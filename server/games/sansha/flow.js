@@ -114,6 +114,7 @@ module.exports = {
     this.setup.assigned = answers;
     // 建立 4 位武將；行動順序：先攻方副將 → 後攻方副將 → 先攻方主將 → 後攻方主將
     const { CELLS } = require("./engine");
+    const MAIN_HP_BONUS = 1; // 主將（後排）體力上限 +1（12-14 使用者：主將血量要加）
     for (const pid of this.pids) {
       const side = this.P[pid].side;
       for (const role of ["main", "sub"]) {
@@ -124,8 +125,8 @@ module.exports = {
           key,
           owner: pid,
           role,
-          hp: d.hp,
-          maxHp: d.hp,
+          hp: d.hp + (role === "main" ? MAIN_HP_BONUS : 0),
+          maxHp: d.hp + (role === "main" ? MAIN_HP_BONUS : 0),
           alive: true,
           hand: [],
           equip: { weapon: null, armor: null, offHorse: null, defHorse: null, treasure: null },
@@ -252,8 +253,12 @@ module.exports = {
     if (this.turn.skip.draw) return yield* this.phaseSkipped(h, "draw");
     const ctx = yield* this.trigger("phase.draw.before", { hero: h, n: this.query("drawCount", 2, { hero: h }), skip: false });
     if (ctx.skip) return;
-    yield* this.drawCards(h, ctx.n, "抽牌階段");
+    let n = ctx.n;
+    if (this.turn.caomu) n = Math.max(0, n - 1); // 草木皆兵：少抽一張
+    yield* this.drawCards(h, n, "抽牌階段");
     yield* this.trigger("phase.draw.after", { hero: h });
+    // 草木皆兵：抽牌階段結束時，跟他距離 1 的角色各摸一張
+    if (this.turn.caomu) for (const x of this.fromNext(h)) if (x.alive && x !== h && this.distance(h, x) === 1) yield* this.drawCards(x, 1, "草木皆兵");
   },
 
   *phase_play(h) {

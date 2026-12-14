@@ -38,8 +38,8 @@
     const name = d.name;
     const ic = c.key === "sha_fire" ? "火" : c.key === "sha_thunder" ? "雷" : name.slice(0, 1);
     return `<button class="sx-card ${cardKind(g, c)} ${o.cls || ""}" data-card="${esc(c.id)}" data-lp="card:${esc(c.key)}" type="button">
-      <div class="t"><b class="${name.length > 2 ? "long" : ""}">${esc(name)}</b><span class="st ${isRed(c) ? "r" : "b"}">${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}</span></div>
-      <div class="ic">${esc(ic)}</div>${o.chip ? `<div class="chip">${esc(o.chip)}</div>` : ""}
+      <div class="t"><b class="${name.length > 4 ? "xl" : name.length > 2 ? "long" : ""}">${esc(name)}</b><span class="st ${isRed(c) ? "r" : "b"}">${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}</span></div>
+      ${d.img ? `<div class="ic pic" style="background-image:url('${esc(d.img)}')"></div>` : `<div class="ic">${esc(ic)}</div>`}${o.chip ? `<div class="chip">${esc(o.chip)}</div>` : ""}
       <div class="ft">${TYPE_NAME[d.type] || ""}${d.range ? `・距${d.range}` : ""}</div></button>`;
   }
   // 長按說明：武將（技能全文）／牌（效果）
@@ -754,8 +754,9 @@
     return true;
   }
 
-  // 會傷到人的牌（殺、決鬥、火攻、拆、順、樂、兵糧、借刀）選了自己人當目標
-  const HARM = new Set(["sha", "sha_fire", "sha_thunder", "juedou", "huogong", "chai", "shun", "lebu", "bingliang", "jiedao"]);
+  // 會傷到人的牌（決鬥、火攻、拆、順、樂、兵糧、借刀）選了自己人當目標
+  // 殺不在這裡：殺自己人時伺服器會要你再選一張基本牌棄掉（12-14 家規），那一步就是確認
+  const HARM = new Set(["juedou", "huogong", "chai", "shun", "lebu", "bingliang", "jiedao", "shuiyan", "caomu"]);
   const ffKey = (o) => o.cardId + ":" + sel.targets.join();
   function ffTargets(g, o) {
     if (o.type !== "card" || !HARM.has(o.key)) return [];

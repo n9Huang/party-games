@@ -102,6 +102,7 @@ test("諸葛亮・空城：沒有手牌時不能成為殺、決鬥的目標", ()
   const e = K.battle({ red: ["liubei", "zhugeliang"], blue: ["zhoutai", "lvmeng"] });
   const s = K.give(e, "lvmeng", "sha");
   const j = K.give(e, "lvmeng", "juedou");
+  K.give(e, "lvmeng", "shan"); // 家規：有基本牌可棄，殺才選得到自己人（不然這張殺沒有目標）
   K.play(e, "lvmeng");
   assert.ok(!K.opt(e, (o) => o.cardId === s.id).targets.includes("zhugeliang"));
   assert.ok(!K.opt(e, (o) => o.cardId === j.id).targets.includes("zhugeliang"));

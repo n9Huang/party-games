@@ -52,6 +52,12 @@ test("開局：先後手抽牌、1-2-2-2-2-1 輪選、六明四暗、主副將�
   assert.equal(e.heroes[sub.R].cell, 3);
   assert.equal(e.heroes[main.B].cell, 1);
   assert.equal(e.heroes[sub.B].cell, 2);
+  // 主將體力上限 +1、副將照原本（12-14）
+  for (const s of ["R", "B"]) {
+    assert.equal(e.heroes[main[s]].maxHp, e.heroDefs[main[s]].hp + 1);
+    assert.equal(e.heroes[main[s]].hp, e.heroDefs[main[s]].hp + 1);
+    assert.equal(e.heroes[sub[s]].maxHp, e.heroDefs[sub[s]].hp);
+  }
   // 開戰展示：雙方都按開始
   assert.equal(e.pending.kind, "ready");
   e.answer("R", {});

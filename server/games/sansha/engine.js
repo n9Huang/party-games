@@ -220,6 +220,13 @@ class Engine {
   isEnemy(a, b) {
     return a.owner !== b.owner;
   }
+  // 殺自己人要再棄的基本牌候選（exclude：出殺用掉的牌）
+  ffBasics(h, exclude = []) {
+    return h.hand.filter((c) => !exclude.includes(c.id) && this.cardDefs[c.key] && this.cardDefs[c.key].type === "basic");
+  }
+  ffShaOk(h, x, exclude) {
+    return x.owner !== h.owner || this.ffBasics(h, exclude).length > 0;
+  }
   teammate(h) {
     const t = Object.values(this.heroes).find((x) => x.owner === h.owner && x !== h);
     return t && t.alive ? t : null;
@@ -441,6 +448,11 @@ class Engine {
     for (const x of equips) {
       // 白銀獅子：失去時回復 1 點體力
       if (x.card.key === "baiyin" && h.alive) yield* this.recover(h, 1, h);
+      // 雷神盾：失去時受到 1 點雷電傷害（12-14 使用者加）
+      if (x.card.key === "leishen" && h.alive) {
+        this.log(`雷神盾離開 ${this.heroName(h)} 的裝備區`, { type: "info", hero: h.id });
+        yield* this.damage({ source: null, target: h, n: 1, element: "thunder" });
+      }
       yield* this.trigger("equip.off", { hero: h, card: x.card });
     }
     if (lost.some((x) => x.from.zone === "hand")) {

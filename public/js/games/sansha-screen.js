@@ -270,7 +270,7 @@
           })
           .join("");
         return `<div class="col ${s}"><div class="pic">${pic(g, h.key)}</div><h2>${kd(g, h.key)}${esc(d.name)}</h2>
-          <div class="role">${sideName(s)}・${role === "main" ? "主將（後排）" : "副將（前排）"}・體力 ${h.maxHp}</div><div class="skl">${sk}</div></div>`;
+          <div class="role">${sideName(s)}・${role === "main" ? "主將（後排）" : "副將（前排）"}・體力 ${h.maxHp}${role === "main" ? "（主將 +1）" : ""}</div><div class="skl">${sk}</div></div>`;
       })
       .join("");
     const st = (s) => {
@@ -283,9 +283,9 @@
 
   // ================= 戰鬥 =================
   function battleHtml(g) {
-    return `<div class="sx-battle"><div class="sx-turn" id="sxTurn"><b>開戰</b><small></small></div>
-      <section class="sx-left" id="sxLeft"></section>
-      <section class="sx-field" id="sxField"><div class="sx-fieldmsg" id="sxLoad">載入 3D 戰場中…</div><div class="sx-ov" id="sxOv"></div>
+    // 12-14 使用者的新版面：上排四張武將卡（藍主｜藍副 VS 紅副｜紅主，跟戰場站位一樣）＋一列最近動作＋全寬戰場
+    return `<div class="sx-battle v2"><section class="sx-top" id="sxLeft"></section><section class="sx-logrow" id="sxLogRow"></section>
+      <section class="sx-field" id="sxField"><div class="sx-turn" id="sxTurn"><b>開戰</b><small></small></div><div class="sx-fieldmsg" id="sxLoad">載入 3D 戰場中…</div><div class="sx-ov" id="sxOv"></div>
         <div class="sx-waitbox" id="sxWait"></div></section>
       <div id="sxFinal"></div></div>`;
   }
@@ -326,6 +326,43 @@
     return `<div class="sx-team ${side}"><div class="lbl"><span class="sx-badge ${side}">${sideName(side)}</span>${esc(p.avatar || "")} ${esc(p.name || "")}</div>
       <div class="sx-rows">${row(back, "back")}${row(front, "front")}</div></div>`;
   }
+  // ---- 新版面：一張武將卡 ----
+  const EQ_ICON = { weapon: "⚔", armor: "🛡", offHorse: "🐎-1", defHorse: "🐎+1", treasure: "◈" };
+  function heroCard(g, h, actor) {
+    if (!h) return `<div class="sx-hc empty"></div>`;
+    const eq = ["weapon", "armor", "offHorse", "defHorse", "treasure"]
+      .filter((s) => h.equip[s])
+      .map((s) => `<span class="e ${s}"><i>${EQ_ICON[s]}</i>${esc(cardDef(g, h.equip[s].key).name)}${s === "treasure" && h.muniuCount ? `・${h.muniuCount}` : ""}</span>`)
+      .join("");
+    const extra = [];
+    if (h.flipped) extra.push(`<span class="st">蓋牌</span>`);
+    if (h.onCard.length) extra.push(`<span class="st">不屈 ${h.onCard.length}</span>`);
+    if (h.tian && h.tian.length) extra.push(`<span class="st">田 ${h.tian.length}</span>`);
+    const sk = h.skills
+      .filter((s) => s !== "buji" && s !== "gujun")
+      .map((s) => `<span>${esc(skillName(g, s))}</span>`)
+      .join("");
+    const jd = h.judge.map((c) => `<i title="${esc(cardDef(g, c.key).name)}">${esc(cardDef(g, c.key).name.slice(0, 1))}</i>`).join("");
+    const cls = ["sx-hc", h.side, h.role === "main" ? "main" : "sub", h.id === actor ? "act" : "", h.alive ? "" : "dead", h.chained ? "chained" : ""].join(" ");
+    return `<div class="${cls}" data-lp="${esc(h.key)}" data-hero="${esc(h.id)}"><div class="art">${pic(g, h.key)}</div>
+      ${jd ? `<div class="jdz">${jd}</div>` : ""}
+      <div class="bd"><div class="hd">${kd(g, h.key)}<b>${esc(heroName(g, h.key))}</b><small>${h.role === "main" ? "主將" : "副將"}</small></div>${hearts(h)}
+      <div class="ln"><span class="hand">手牌 ${h.handCount}</span>${sk}${extra.join("")}</div>
+      <div class="eq">${eq || `<span class="e none">空手</span>`}</div></div>${h.chained ? `<div class="chain" aria-label="橫置"></div>` : ""}</div>`;
+  }
+  function topHtml(g) {
+    const actor = g.turn ? g.turn.hero : null;
+    const H = (side, role) => (g.heroes || []).find((h) => h.side === side && h.role === role);
+    return `${heroCard(g, H("blue", "main"), actor)}${heroCard(g, H("blue", "sub"), actor)}<div class="vs">VS</div>${heroCard(g, H("red", "sub"), actor)}${heroCard(g, H("red", "main"), actor)}`;
+  }
+  function logRowHtml(g) {
+    const ls = (g.log || []).filter((l) => l.type !== "timing" && !l.debug).slice(-3).reverse();
+    const tag = (l) => {
+      const h = l.hero ? heroById(g, l.hero) : null;
+      return h ? `<em class="${h.side}">${h.side === "red" ? "紅" : "藍"}</em>` : `<em>戰局</em>`;
+    };
+    return `<span class="lb">最近動作<small>牌堆 ${g.deckCount}</small></span>${ls.map((l) => `<p>${tag(l)}<span>${esc(l.text)}</span></p>`).join("")}`;
+  }
   function logHtml(g) {
     const ls = (g.log || []).filter((l) => !["timing", "pass"].includes(l.type) || l.type === "pass").slice(-4).reverse();
     return `<div class="sx-log"><h3><span>最近動作</span><span>牌堆 ${g.deckCount}</span></h3>${ls.map((l) => `<p>${esc(l.text)}</p>`).join("")}</div>`;
@@ -335,7 +372,9 @@
   function updateBattle(g, ctx) {
     const left = document.getElementById("sxLeft");
     if (!left) return;
-    left.innerHTML = teamHtml(g, "blue") + logHtml(g) + teamHtml(g, "red");
+    left.innerHTML = topHtml(g);
+    const lr = document.getElementById("sxLogRow");
+    if (lr) lr.innerHTML = logRowHtml(g);
     // 輪到誰一聲戰鼓、分出勝負吹號角（剛進畫面不響）
     const turnKey = g.turn ? `${g.round}:${g.turn.hero}` : "";
     if (sndTurn !== null && turnKey && turnKey !== sndTurn && g.phase === "battle") sfx("sx_turn");
@@ -684,7 +723,7 @@
       if (!w || !h) return;
       renderer.setSize(w, h, false);
       cam.aspect = w / h;
-      cam.fov = w / h < 1.1 ? 50 : 40;
+      cam.fov = w / h < 1.1 ? 50 : w / h > 2 ? 30 : 40; // 新版面戰場又寬又矮：縮小視角，人物才不會變小
       cam.updateProjectionMatrix();
     };
     W3.ro = new ResizeObserver(resize);
@@ -732,6 +771,21 @@
           const gallop = moving && !still ? Math.sin(ht * 14) : 0;
           hu.legs.forEach((l, i) => (l.rotation.z = gallop * (i % 2 ? 0.5 : -0.5) - (i < 2 ? o.rear * 0.8 : 0)));
         }
+      });
+      Object.values(W3.figs).forEach((f) => {
+        const u = f.userData;
+        if (u.ring.visible) u.ring.scale.setScalar(1 + (still ? 0 : 0.05 * Math.sin(t * 4)));
+        if (u.motes.visible)
+          u.motes.children.forEach((m) => {
+            const d = m.userData;
+            const k = still ? 0.5 : (t * d.sp + d.off) % 1;
+            const a = d.a + k * 1.2;
+            m.position.set(Math.cos(a) * d.r * (1 - k * 0.35), 0.2 + k * 2.2, Math.sin(a) * d.r * (1 - k * 0.35));
+            m.rotation.set(t * 2 + d.off * 6, t * 3, 0);
+            m.material.opacity = Math.sin(k * Math.PI) * 0.85;
+          });
+        u.aim.visible = u.aimN > 0 && u.alive;
+        if (u.aim.visible) u.aim.rotation.z = still ? 0 : t * 1.2;
       });
       if (W3.glowMats) Object.values(W3.glowMats).forEach((m) => (m.opacity = still ? 0.8 : 0.55 + 0.35 * Math.sin(t * 3.2)));
       const k = 1 - Math.exp(-dt * 3);
@@ -1097,15 +1151,99 @@
     ring.position.y = 0.19;
     ring.visible = false;
     root.add(ring);
+    // 行動中：光圈上往上飄的金色方塊粒子（12-14）
+    const motes = new T.Group();
+    motes.visible = false;
+    for (let i = 0; i < 40; i++) {
+      const m = new T.Mesh(new T.BoxGeometry(0.045, 0.045, 0.045), new T.MeshBasicMaterial({ color: i % 3 ? 0xfff3a0 : 0xffc94a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+      m.userData = { a: (i / 40) * Math.PI * 2 + Math.random() * 0.3, off: Math.random(), sp: 0.35 + Math.random() * 0.25, r: 0.62 + Math.random() * 0.22 };
+      motes.add(m);
+    }
+    root.add(motes);
+    // 被指定的目標：腳下一圈較細的紅色虛線圈，慢慢轉（12-14）
+    const aim = new T.Group();
+    // 白色虛線（紅藍地板上都看得清楚）＋底下一圈淡黑邊襯
+    const aimMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false });
+    const aimShade = new T.Mesh(new T.RingGeometry(0.76, 0.94, 40), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+    aim.add(aimShade);
+    for (let i = 0; i < 12; i++) {
+      const seg = new T.Mesh(new T.RingGeometry(0.79, 0.9, 6, 1, (i / 12) * Math.PI * 2, ((Math.PI * 2) / 12) * 0.55), aimMat);
+      seg.position.z = 0.002;
+      aim.add(seg);
+    }
+    aim.rotation.x = -Math.PI / 2;
+    aim.position.y = 0.2;
+    aim.visible = false;
+    root.add(aim);
+    // 木牛流馬（寶物）：站在旁邊的方塊木車；糧箱照「下面藏了幾張牌」堆糧袋（12-14）
+    const cart = makeCart();
+    cart.position.set(-0.95, 0, h.side === "blue" ? 0.8 : -0.8); // 兩隊都放在靠鏡頭那邊
+    cart.visible = false;
+    root.add(cart);
     root.rotation.y = h.side === "blue" ? 0 : Math.PI;
-    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, blk, mood: "normal", side: h.side, act, pose, rider, horse, barding, banner, shield, wp, held, ring, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true, P: { phase: Math.random() * 6, act: null, a: 0, k: 0, hurt: 0, dodge: 0, win: 0 }, lastX: 0 };
+    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, blk, mood: "normal", side: h.side, act, pose, rider, horse, barding, banner, shield, wp, held, ring, motes, aim, aimN: 0, cart, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true, P: { phase: Math.random() * 6, act: null, a: 0, k: 0, hurt: 0, dodge: 0, win: 0 }, lastX: 0 };
     W3.scene.add(root);
     W3.figs[h.id] = root;
     root.userData.tag = label("nmtag " + h.side, def.name, root, 2.25, Infinity);
     return root;
   }
+  function makeCart() {
+    const T = THREE;
+    const { mat, cube } = W3;
+    const g = new T.Group();
+    const wood = mat("#c89a62", 14, 8);
+    const dark = mat("#8a6136", 14, 8);
+    const S = 0.68; // 整台大約到人的腰
+    const c = (w, h, d, m, x, y, z, p = g) => cube(w * S, h * S, d * S, m, x * S, y * S, z * S, p);
+    // 糧箱：底＋四面（上寬下窄的感覺用前後板高一點）
+    c(1.3, 0.08, 0.9, wood, 0, 0.95, 0);
+    c(1.3, 0.55, 0.08, wood, 0, 1.25, 0.45);
+    c(1.3, 0.55, 0.08, wood, 0, 1.25, -0.45);
+    c(0.08, 0.55, 0.9, wood, 0.65, 1.25, 0);
+    c(0.08, 0.55, 0.9, wood, -0.65, 1.25, 0);
+    // 箱口四邊的深色邊條（中間是空的，看得到裡面有沒有糧）
+    c(1.38, 0.06, 0.1, dark, 0, 1.54, 0.45);
+    c(1.38, 0.06, 0.1, dark, 0, 1.54, -0.45);
+    c(0.1, 0.06, 0.98, dark, 0.65, 1.54, 0);
+    c(0.1, 0.06, 0.98, dark, -0.65, 1.54, 0);
+    // 前面的牛頭＋兩根彎角
+    c(0.35, 0.3, 0.3, wood, 1.0, 1.05, 0);
+    c(0.2, 0.18, 0.24, dark, 1.22, 0.98, 0);
+    c(0.08, 0.25, 0.06, dark, 0.95, 1.32, 0.16);
+    c(0.08, 0.25, 0.06, dark, 0.95, 1.32, -0.16);
+    c(0.14, 0.06, 0.06, dark, 1.0, 1.45, 0.2);
+    c(0.14, 0.06, 0.06, dark, 1.0, 1.45, -0.2);
+    // 車架、後面兩根推把、兩支腳
+    c(1.9, 0.08, 0.08, dark, -0.1, 0.85, 0.3);
+    c(1.9, 0.08, 0.08, dark, -0.1, 0.85, -0.3);
+    c(0.08, 0.6, 0.08, dark, -0.75, 0.5, 0.3);
+    c(0.08, 0.6, 0.08, dark, -0.75, 0.5, -0.3);
+    // 前輪（像素圓：外圈 12 塊＋輻條）
+    const wheel = new T.Group();
+    wheel.position.set(0.55 * S, 0.45 * S, 0);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const b = c(0.2, 0.09, 0.1, dark, Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0, wheel);
+      b.rotation.z = a + Math.PI / 2;
+    }
+    for (let i = 0; i < 4; i++) c(0.8, 0.05, 0.06, wood, 0, 0, 0, wheel).rotation.z = (i / 4) * Math.PI;
+    c(0.12, 0.12, 0.16, dark, 0, 0, 0, wheel);
+    g.add(wheel);
+    // 糧袋：最多 5 袋（木牛流馬最多藏 5 張）
+    const sacks = [];
+    const spots = [[-0.35, 0.15], [0.05, -0.18], [0.35, 0.15], [-0.15, -0.05], [0.18, 0.05]];
+    spots.forEach(([x, z], i) => {
+      const sk = c(0.42, 0.32, 0.34, mat(i % 2 ? "#e2c98f" : "#d2b67c", 18, 8), x, 1.42 + (i > 2 ? 0.28 : 0), z);
+      c(0.1, 0.08, 0.1, mat("#8d6b3a", 10, 8), 0, 0.2 / S, 0, sk); // 袋口綁繩
+      sk.visible = false;
+      sacks.push(sk);
+    });
+    g.userData = { wheel, sacks };
+    return g;
+  }
+
   // 裝備螢光外框（12-14）：武器金黃、防具（背上的盾）水藍；每個方塊外面包一層稍大的反面殼，亮度會呼吸
-  function glowEdge(group, color) {
+  function glowEdge(group, color, t = 0.1) {
     const T = THREE;
     W3.glowMats = W3.glowMats || {};
     const m = (W3.glowMats[color] = W3.glowMats[color] || new T.MeshBasicMaterial({ color, side: T.BackSide, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
@@ -1115,7 +1253,6 @@
     });
     list.forEach((o) => {
       const p = o.geometry.parameters;
-      const t = 0.1;
       const e = new T.Mesh(new T.BoxGeometry(p.width + t, p.height + t, p.depth + t), m);
       e.userData.glow = true;
       e.castShadow = false;
@@ -1219,7 +1356,15 @@
       if (u.blk) u.blk.setSit(off || defH);
       u.winning = g.phase === "final" && !!g.winner && sideOf(g, g.winner) === h.side && h.alive;
       u.shield.visible = !!h.equip.armor;
+      const mu = !!(h.equip.treasure && h.equip.treasure.key === "muniu") && h.alive;
+      if (mu && !u.cart.userData.glow) {
+        glowEdge(u.cart, 0x4f9a3a, 0.05);
+        u.cart.userData.glow = true;
+      }
+      u.cart.visible = mu;
+      u.cart.userData.sacks.forEach((sk, i) => (sk.visible = i < (h.muniuCount || 0)));
       u.ring.visible = h.id === actor && h.alive;
+      u.motes.visible = u.ring.visible;
       buildWeapon(fig, weaponType(g, h));
       if (!h.alive && u.alive) {
         u.alive = false;
@@ -1351,6 +1496,7 @@
       if (sha && target && F[target]) return windup(g, l.hero, target);
       const name = cardDef(g, l.key).name;
       if (name) label("pop info", name, fig, 2.5, 1.2);
+      aimFlash((l.targets || []).filter((x) => x !== l.hero), 1.6);
       const ty = cardDef(g, l.key).type;
       if (ty === "trick" || ty === "delay") sfx("sx_spell");
       const fu = fig.userData;
@@ -1418,6 +1564,7 @@
     const type = ah ? weaponType(g, ah) : "fist";
     setFace(F[aid], "angry", 2500);
     const mark = label("pop aim", "殺", F[tid], 2.6, Infinity);
+    aimOn(tid, true);
     pend = { g, aid, tid, type, mark };
     if (a.blk) {
       a.P.act = type;
@@ -1432,6 +1579,7 @@
     const T = THREE;
     const F = W3.figs;
     if (p.mark) p.mark.life = p.mark.age + 0.01;
+    setTimeout(() => aimOn(p.tid, false), 700);
     const af = F[p.aid];
     const tf = F[p.tid];
     if (!af || !tf) return react ? react() : undefined;
@@ -1550,14 +1698,30 @@
     await reacted;
   }
 
+  // 目標圈：被殺、錦囊指到的人腳下亮紅色虛線圈（可疊加：殺等回應、無懈、出牌時各自開關）
+  function aimOn(id, on) {
+    const f = W3 && id && W3.figs[id];
+    if (f) f.userData.aimN = Math.max(0, f.userData.aimN + (on ? 1 : -1));
+  }
+  function aimFlash(ids, sec) {
+    (ids || []).forEach((id) => aimOn(id, true));
+    setTimeout(() => (ids || []).forEach((id) => aimOn(id, false)), sec * 1000);
+  }
+
   // 等無懈可擊時：被這張錦囊指到的人頭上掛「無懈？」，大家知道是在擋誰的
   function wxMark(id) {
     if (!W3) return;
     if (W3.wx && W3.wx.id === id) return;
-    if (W3.wx) W3.wx.L.life = W3.wx.L.age + 0.01;
+    if (W3.wx) {
+      W3.wx.L.life = W3.wx.L.age + 0.01;
+      aimOn(W3.wx.id, false);
+    }
     W3.wx = null;
     const fig = id && W3.figs[id];
-    if (fig) W3.wx = { id, L: label("pop wx", "🛡 無懈？", fig, 2.9, Infinity) };
+    if (fig) {
+      W3.wx = { id, L: label("pop wx", "🛡 無懈？", fig, 2.9, Infinity) };
+      aimOn(id, true);
+    }
   }
 
   // ================= 發牌（12-14）：牌從戰場上方的牌堆一張張飛向武將；多人時輪流發 =================
@@ -1630,7 +1794,7 @@
     const h = heroById(g, l.hero);
     const el = document.createElement("div");
     el.className = "sx-jd";
-    el.innerHTML = `<div class="big ${def || delayed ? "" : "skill"}"><small>${esc(kind)}</small><b>${esc(reason || "判定")}</b><em>${h ? esc(heroName(g, h.key)) + " 判定" : "判定"}</em></div>`;
+    el.innerHTML = `<div class="big ${def || delayed ? "" : "skill"}"><small>${esc(kind)}</small>${def && def.img ? `<i class="pic" style="background-image:url('${esc(def.img)}')"></i>` : ""}<b>${esc(reason || "判定")}</b><em>${h ? esc(heroName(g, h.key)) + " 判定" : "判定"}</em></div>`;
     field.appendChild(el);
     jd = { el, hero: l.hero, reason, n: 0 };
     sfx("sx_judge");
@@ -1641,8 +1805,9 @@
     const m = (l.text || "").match(/【([^】]+)】\s*([♠♥♣♦])\s*(\S+)\s*$/);
     const c = document.createElement("div");
     const red = m && SUIT_RED[m[2]];
-    c.className = "card " + (red ? "red" : "black");
-    c.innerHTML = m ? `<i>${esc(m[3])}${m[2]}</i><b>${esc(m[1])}</b><i class="bt">${m[2]}</i>` : `<b>${esc(l.text || "")}</b>`;
+    const cdef = m && Object.values((g.defs && g.defs.cards) || {}).find((x) => x.name === m[1]);
+    c.className = "card " + (red ? "red" : "black") + (cdef && cdef.img ? " has-pic" : "");
+    c.innerHTML = m ? `<i>${esc(m[3])}${m[2]}</i>${cdef && cdef.img ? `<i class="pic" style="background-image:url('${esc(cdef.img)}')"></i>` : ""}<b>${esc(m[1])}</b><i class="bt">${m[2]}</i>` : `<b>${esc(l.text || "")}</b>`;
     c.style.setProperty("--dx", 28 + jd.n * 22 + "px");
     c.style.setProperty("--dy", 18 + jd.n * 10 + "px");
     c.style.setProperty("--rz", (jd.n % 2 ? -1 : 1) * (6 + jd.n * 2) + "deg");
@@ -1708,6 +1873,28 @@
       ghost = sc ? sc.cloneNode(true) : null; // 下一幕換場時拿來飛出去
     }
   }
+
+  // ================= 背景音樂（12-14 使用者給的 Heavy_Artillery）：iPad 上小聲循環，跟 🎵 音效開關一起開關 =================
+  const BGM_VOL = 0.14;
+  let bgm = null;
+  function bgmTick() {
+    const want = !!document.querySelector(".sx-screen") && !(window.PG && PG.sfx && !PG.sfx.on);
+    if (!want) {
+      if (bgm && !bgm.paused) bgm.pause();
+      return;
+    }
+    if (bgm === false) return; // 沒有音樂檔（授權確認前不放上線）：不再重試
+    if (!bgm) {
+      bgm = new Audio("/audio/sansha-bgm.mp3");
+      bgm.loop = true;
+      bgm.preload = "auto";
+      bgm.addEventListener("error", () => (bgm = false));
+    }
+    bgm.volume = BGM_VOL;
+    if (bgm.paused) bgm.play().catch(() => {}); // iPad 要先點過畫面才放得出聲，下一次再試
+  }
+  setInterval(bgmTick, 1000);
+  document.addEventListener("pointerdown", () => setTimeout(bgmTick, 0), true);
 
   // ================= 換幕過場：舊畫面飛出、新畫面飛入（照設計檔 heroEnter／popIn／flipReveal，12-14）=================
   let shownPhase = null;
@@ -1820,7 +2007,7 @@
       dsel = [];
       return;
     }
-    const gc = e.target.closest(".sx-gc[data-lp]");
+    const gc = e.target.closest(".sx-gc[data-lp], .sx-hc[data-lp]");
     if (gc) popHero(g, gc.dataset.lp);
   });
 
