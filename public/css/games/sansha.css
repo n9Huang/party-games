@@ -375,3 +375,6 @@
 .sx-ph .sx-wait { visibility: hidden; }
 .sx-ph .sx-flipin { animation: sxFlipIn .25s ease-out both; }
 @keyframes sxFlipIn { 0% { transform: rotateY(90deg); } 100% { transform: none; } }
+
+/* 武將立繪（public/img/sansha/<key>.webp）：臉在圖上方，方框裁切靠上 */
+img[src^="/img/sansha/"] { object-position: 50% 14%; }
