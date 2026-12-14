@@ -356,10 +356,17 @@
       if (w && g.phase !== "final") {
         const sides = w.to.filter((p) => !w.answered.includes(p)).map((p) => sideName(sideOf(g, p)));
         wait.style.display = "";
-        wait.innerHTML = `<span>⏳ 等待 ${sides.join("、")}：${KIND_NAME[w.kind] || "選擇"}</span>${g.timerDue || g.paused ? `<span class="num" id="sxDue"></span>` : ""}`;
+        const ab = w.kind === "wuxie" && w.about;
+        const tg = ab && ab.target ? heroById(g, ab.target) : null;
+        const about = ab ? `（${ab.cancelled ? "反擋" : "擋"}【${esc(cardDef(g, ab.trick).name)}】${tg ? ` → <b class="${tg.side === "red" ? "sx-red" : "sx-blue"}" style="color:${tg.side === "red" ? "#ff9b8f" : "#9cc3ff"}">${esc(heroName(g, tg.key))}</b>` : ""}）` : "";
+        wxMark(tg ? tg.id : null);
+        wait.innerHTML = `<span>⏳ 等待 ${sides.join("、")}：${KIND_NAME[w.kind] || "選擇"}${about}</span>${g.timerDue || g.paused ? `<span class="num" id="sxDue"></span>` : ""}`;
         const due = document.getElementById("sxDue");
         if (due) ctx.setDue(due, g);
-      } else wait.style.display = "none";
+      } else {
+        wait.style.display = "none";
+        wxMark(null);
+      }
     }
     const fin = document.getElementById("sxFinal");
     if (fin) {
@@ -726,6 +733,7 @@
           hu.legs.forEach((l, i) => (l.rotation.z = gallop * (i % 2 ? 0.5 : -0.5) - (i < 2 ? o.rear * 0.8 : 0)));
         }
       });
+      if (W3.glowMats) Object.values(W3.glowMats).forEach((m) => (m.opacity = still ? 0.8 : 0.55 + 0.35 * Math.sin(t * 3.2)));
       const k = 1 - Math.exp(-dt * 3);
       W3.camPos.lerp(W3.wantPos, k);
       W3.camLook.lerp(W3.wantLook, k);
@@ -1077,6 +1085,7 @@
       blk.J.waist.add(shield);
       add(shield, box(0.5, 0.6, 0.08, h.side === "blue" ? 0x2f5590 : 0x8a2e27), 0, 0, 0);
       add(shield, box(0.2, 0.2, 0.1, 0xe9c46a), 0, 0, -0.02);
+      glowEdge(shield, 0x7fe0ff);
     } else {
       shield.position.set(-0.34, 0.75, 0);
       rider.add(shield);
@@ -1094,6 +1103,25 @@
     W3.figs[h.id] = root;
     root.userData.tag = label("nmtag " + h.side, def.name, root, 2.25, Infinity);
     return root;
+  }
+  // 裝備螢光外框（12-14）：武器金黃、防具（背上的盾）水藍；每個方塊外面包一層稍大的反面殼，亮度會呼吸
+  function glowEdge(group, color) {
+    const T = THREE;
+    W3.glowMats = W3.glowMats || {};
+    const m = (W3.glowMats[color] = W3.glowMats[color] || new T.MeshBasicMaterial({ color, side: T.BackSide, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
+    const list = [];
+    group.traverse((o) => {
+      if (o.isMesh && !o.userData.glow && o.geometry && o.geometry.type === "BoxGeometry") list.push(o);
+    });
+    list.forEach((o) => {
+      const p = o.geometry.parameters;
+      const t = 0.1;
+      const e = new T.Mesh(new T.BoxGeometry(p.width + t, p.height + t, p.depth + t), m);
+      e.userData.glow = true;
+      e.castShadow = false;
+      e.renderOrder = 1;
+      o.add(e);
+    });
   }
   function buildWeapon(fig, type) {
     const T = THREE;
@@ -1128,6 +1156,7 @@
         cube(0.015, 0.95, 0.015, Wm.white, -0.12, 0.15, 0, h);
       }
     }
+    if (type !== "fist") glowEdge(h, 0xffd84a);
     if (type === "fist" && !u.blk) {
       add(h, box(0.21, 0.13, 0.21, 0x8b5a2b), 0, -0.12, 0);
       add(h, box(0.19, 0.17, 0.19, 0xf1c9a0), 0, -0.27, 0);
@@ -1241,12 +1270,21 @@
     if (first) {
       layout(g, true);
       lastLogI = maxI;
+      // 剛開戰：起始手牌照順序一人一張輪流發（重整後不重播）
+      const start = logs.filter((l) => l.type === "draw" && /起始手牌/.test(l.text || ""));
+      if (start.length && g.round <= 1 && ctxRef && ctxRef.firstTime("sx-deal-" + (g.heroes || []).map((h) => h.id + h.key).join())) {
+        animQueue = animQueue.then(() => wait(0.8)).then(() => dealCards(start.map((l) => ({ hero: l.hero, n: l.n || 5 })))).catch(() => {});
+      }
       return;
     }
     const fresh = logs.filter((l) => l.i > lastLogI);
     lastLogI = Math.max(lastLogI, maxI);
     layout(g, false);
+    // 起始手牌：四個人的發牌合成一次輪流發
+    const start = fresh.filter((l) => l.type === "draw" && /起始手牌/.test(l.text || ""));
+    if (start.length) animQueue = animQueue.then(() => dealCards(start.map((l) => ({ hero: l.hero, n: l.n || 5 })))).catch(() => {});
     fresh.forEach((l) => {
+      if (start.includes(l)) return;
       animQueue = animQueue.then(() => playLog(g, l)).catch(() => {});
     });
   }
@@ -1324,7 +1362,7 @@
       return wait(0.15);
     }
     if (!fig) return;
-    if (l.type === "draw") return void sfx("sx_draw");
+    if (l.type === "draw") return dealCards([{ hero: l.hero, n: l.n || 1 }]);
     if (l.type === "damage") {
       await hurtAnim(fig, l);
       return wait(0.1);
@@ -1510,6 +1548,64 @@
     wp.position.x = 0.1;
     await tween(0.3, (t) => (a.act.position.x = dash * (1 - ease(t))));
     await reacted;
+  }
+
+  // 等無懈可擊時：被這張錦囊指到的人頭上掛「無懈？」，大家知道是在擋誰的
+  function wxMark(id) {
+    if (!W3) return;
+    if (W3.wx && W3.wx.id === id) return;
+    if (W3.wx) W3.wx.L.life = W3.wx.L.age + 0.01;
+    W3.wx = null;
+    const fig = id && W3.figs[id];
+    if (fig) W3.wx = { id, L: label("pop wx", "🛡 無懈？", fig, 2.9, Infinity) };
+  }
+
+  // ================= 發牌（12-14）：牌從戰場上方的牌堆一張張飛向武將；多人時輪流發 =================
+  function dealCards(list) {
+    const ov = document.getElementById("sxOv");
+    if (!ov || !W3) return Promise.resolve();
+    const deck = document.createElement("div");
+    deck.className = "sx-deck";
+    ov.appendChild(deck);
+    const x0 = W3.field.clientWidth / 2;
+    const y0 = 70;
+    deck.style.left = x0 + "px";
+    deck.style.top = y0 + "px";
+    const order = [];
+    const rem = list.map((x) => ({ hero: x.hero, n: x.n }));
+    while (rem.some((x) => x.n > 0)) rem.forEach((x) => x.n-- > 0 && order.push(x.hero));
+    const one = (hid, k) =>
+      new Promise((res) =>
+        setTimeout(() => {
+          const p = W3 && figScreen(W3.figs[hid]);
+          if (!p) return res();
+          if (k % 2 === 0) sfx("sx_draw");
+          const c = document.createElement("div");
+          c.className = "sx-dealt";
+          c.style.left = x0 + "px";
+          c.style.top = y0 + "px";
+          ov.appendChild(c);
+          const dx = p.x - x0;
+          const dy = p.y - y0;
+          const spin = dx > 0 ? 200 : -200;
+          const an = c.animate(
+            [
+              { transform: "translate(-50%, -50%) rotate(0deg)", opacity: 1 },
+              { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${spin}deg) scale(.55)`, opacity: 1, offset: 0.8 },
+              { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + 10}px)) rotate(${spin}deg) scale(.4)`, opacity: 0 },
+            ],
+            { duration: 560, easing: "cubic-bezier(.25,.6,.35,1)" }
+          );
+          an.onfinish = () => {
+            c.remove();
+            res();
+          };
+        }, k * 110)
+      );
+    return Promise.all(order.map(one)).then(() => {
+      deck.classList.add("out");
+      setTimeout(() => deck.remove(), 300);
+    });
   }
 
   // ================= 判定：畫面中間亮大牌，1 秒後把判定牌丟上去；多判就多丟（12-14）=================

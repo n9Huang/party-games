@@ -179,6 +179,14 @@ class SanshaGame {
     this.timerFn = null;
   }
 
+  // 等無懈可擊時：公開是哪張錦囊、對誰（iPad 標出來，12-14 使用者說南蠻時看不清楚是給誰的無懈）
+  waitAbout(q) {
+    if (q.kind !== "wuxie") return null;
+    const sp = q.specs[q.to[0]];
+    const d = sp && sp.data;
+    return d ? { trick: d.trick, target: d.target, user: d.user, cancelled: !!d.cancelled } : null;
+  }
+
   // ---- 畫面資料 ----
   who(pid) {
     const p = this.room.getPlayer(pid);
@@ -236,7 +244,7 @@ class SanshaGame {
       round: e.round,
       turn: turn ? { hero: turn.hero.id, phase: turn.phase, extra: turn.extra } : null,
       // 現在在等誰、等什麼（公開：大家都看得到對方正在想）
-      waiting: q ? { askId: q.id, kind: q.kind, to: q.to, answered: Object.keys(q.answers) } : null,
+      waiting: q ? { askId: q.id, kind: q.kind, to: q.to, answered: Object.keys(q.answers), about: this.waitAbout(q) } : null,
       winner: e.winner,
       toss: e.setup.toss,
       // 輪選：每一步是哪一方選幾位、現在第幾步（setup 之後 step ＝ 6）
