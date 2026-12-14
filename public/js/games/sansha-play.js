@@ -503,6 +503,45 @@
     if (changed) cardsIn(g);
   }
 
+  // 手機發牌（12-14）：畫面上方出現牌堆，牌背一張張飛到手牌的位置，到了再翻成正面
+  function dealIn(root, fresh) {
+    const box = root.getBoundingClientRect();
+    const deck = document.createElement("div");
+    deck.className = "sx-phdeck";
+    const dx0 = box.left + box.width / 2;
+    const dy0 = box.top + 70;
+    Object.assign(deck.style, { left: dx0 + "px", top: dy0 + "px" });
+    root.appendChild(deck);
+    fresh.forEach((el, i) => {
+      const r = el.getBoundingClientRect();
+      el.classList.add("sx-wait");
+      const back = document.createElement("div");
+      back.className = "sx-phback";
+      Object.assign(back.style, { left: dx0 - r.width / 2 + "px", top: dy0 - r.height / 2 + "px", width: r.width + "px", height: r.height + "px" });
+      root.appendChild(back);
+      const tx = r.left - (dx0 - r.width / 2);
+      const ty = r.top - (dy0 - r.height / 2);
+      const an = back.animate(
+        [
+          { transform: "scale(.55) rotate(0deg)", opacity: 1 },
+          { transform: `translate(${tx}px, ${ty}px) scale(1) rotate(${tx > 0 ? 6 : -6}deg)`, opacity: 1, offset: 0.85 },
+          { transform: `translate(${tx}px, ${ty}px) scale(1) rotateY(90deg)`, opacity: 1 },
+        ],
+        { duration: 520, delay: i * 140, easing: "cubic-bezier(.25,.6,.35,1)", fill: "both" }
+      );
+      an.onfinish = () => {
+        back.remove();
+        el.classList.remove("sx-wait");
+        el.classList.add("sx-flipin");
+        el.addEventListener("animationend", () => el.classList.remove("sx-flipin"), { once: true });
+        if (i === fresh.length - 1) {
+          deck.classList.add("out");
+          setTimeout(() => deck.remove(), 300);
+        }
+      };
+    });
+  }
+
   // 卡片飛入（12-14，照設計檔 1.html heroEnter）：剛進「設定主副將」五將一張張掉進來；手牌只有新拿到的牌從右邊飛進來
   let inPhase = null;
   let seenCards = null;
@@ -523,11 +562,7 @@
     }
     const els = [...root.querySelectorAll("#sxHand .sx-card[data-card]")];
     const fresh = seenCards ? els.filter((el) => !seenCards.has(el.dataset.card)) : els;
-    fresh.forEach((el, i) => {
-      el.style.setProperty("--i", i);
-      el.classList.add("sx-new");
-      el.addEventListener("animationend", () => el.classList.remove("sx-new"), { once: true });
-    });
+    if (fresh.length) dealIn(root, fresh);
     seenCards = seenCards || new Set();
     els.forEach((el) => seenCards.add(el.dataset.card));
   }
