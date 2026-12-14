@@ -1136,15 +1136,75 @@
     aim.position.y = 0.2;
     aim.visible = false;
     root.add(aim);
+    // 木牛流馬（寶物）：站在旁邊的方塊木車；糧箱照「下面藏了幾張牌」堆糧袋（12-14）
+    const cart = makeCart();
+    cart.position.set(-0.95, 0, h.side === "blue" ? 0.8 : -0.8); // 兩隊都放在靠鏡頭那邊
+    cart.visible = false;
+    root.add(cart);
     root.rotation.y = h.side === "blue" ? 0 : Math.PI;
-    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, blk, mood: "normal", side: h.side, act, pose, rider, horse, barding, banner, shield, wp, held, ring, motes, aim, aimN: 0, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true, P: { phase: Math.random() * 6, act: null, a: 0, k: 0, hurt: 0, dodge: 0, win: 0 }, lastX: 0 };
+    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, blk, mood: "normal", side: h.side, act, pose, rider, horse, barding, banner, shield, wp, held, ring, motes, aim, aimN: 0, cart, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true, P: { phase: Math.random() * 6, act: null, a: 0, k: 0, hurt: 0, dodge: 0, win: 0 }, lastX: 0 };
     W3.scene.add(root);
     W3.figs[h.id] = root;
     root.userData.tag = label("nmtag " + h.side, def.name, root, 2.25, Infinity);
     return root;
   }
+  function makeCart() {
+    const T = THREE;
+    const { mat, cube } = W3;
+    const g = new T.Group();
+    const wood = mat("#c89a62", 14, 8);
+    const dark = mat("#8a6136", 14, 8);
+    const S = 0.68; // 整台大約到人的腰
+    const c = (w, h, d, m, x, y, z, p = g) => cube(w * S, h * S, d * S, m, x * S, y * S, z * S, p);
+    // 糧箱：底＋四面（上寬下窄的感覺用前後板高一點）
+    c(1.3, 0.08, 0.9, wood, 0, 0.95, 0);
+    c(1.3, 0.55, 0.08, wood, 0, 1.25, 0.45);
+    c(1.3, 0.55, 0.08, wood, 0, 1.25, -0.45);
+    c(0.08, 0.55, 0.9, wood, 0.65, 1.25, 0);
+    c(0.08, 0.55, 0.9, wood, -0.65, 1.25, 0);
+    // 箱口四邊的深色邊條（中間是空的，看得到裡面有沒有糧）
+    c(1.38, 0.06, 0.1, dark, 0, 1.54, 0.45);
+    c(1.38, 0.06, 0.1, dark, 0, 1.54, -0.45);
+    c(0.1, 0.06, 0.98, dark, 0.65, 1.54, 0);
+    c(0.1, 0.06, 0.98, dark, -0.65, 1.54, 0);
+    // 前面的牛頭＋兩根彎角
+    c(0.35, 0.3, 0.3, wood, 1.0, 1.05, 0);
+    c(0.2, 0.18, 0.24, dark, 1.22, 0.98, 0);
+    c(0.08, 0.25, 0.06, dark, 0.95, 1.32, 0.16);
+    c(0.08, 0.25, 0.06, dark, 0.95, 1.32, -0.16);
+    c(0.14, 0.06, 0.06, dark, 1.0, 1.45, 0.2);
+    c(0.14, 0.06, 0.06, dark, 1.0, 1.45, -0.2);
+    // 車架、後面兩根推把、兩支腳
+    c(1.9, 0.08, 0.08, dark, -0.1, 0.85, 0.3);
+    c(1.9, 0.08, 0.08, dark, -0.1, 0.85, -0.3);
+    c(0.08, 0.6, 0.08, dark, -0.75, 0.5, 0.3);
+    c(0.08, 0.6, 0.08, dark, -0.75, 0.5, -0.3);
+    // 前輪（像素圓：外圈 12 塊＋輻條）
+    const wheel = new T.Group();
+    wheel.position.set(0.55 * S, 0.45 * S, 0);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const b = c(0.2, 0.09, 0.1, dark, Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0, wheel);
+      b.rotation.z = a + Math.PI / 2;
+    }
+    for (let i = 0; i < 4; i++) c(0.8, 0.05, 0.06, wood, 0, 0, 0, wheel).rotation.z = (i / 4) * Math.PI;
+    c(0.12, 0.12, 0.16, dark, 0, 0, 0, wheel);
+    g.add(wheel);
+    // 糧袋：最多 5 袋（木牛流馬最多藏 5 張）
+    const sacks = [];
+    const spots = [[-0.35, 0.15], [0.05, -0.18], [0.35, 0.15], [-0.15, -0.05], [0.18, 0.05]];
+    spots.forEach(([x, z], i) => {
+      const sk = c(0.42, 0.32, 0.34, mat(i % 2 ? "#e2c98f" : "#d2b67c", 18, 8), x, 1.42 + (i > 2 ? 0.28 : 0), z);
+      c(0.1, 0.08, 0.1, mat("#8d6b3a", 10, 8), 0, 0.2 / S, 0, sk); // 袋口綁繩
+      sk.visible = false;
+      sacks.push(sk);
+    });
+    g.userData = { wheel, sacks };
+    return g;
+  }
+
   // 裝備螢光外框（12-14）：武器金黃、防具（背上的盾）水藍；每個方塊外面包一層稍大的反面殼，亮度會呼吸
-  function glowEdge(group, color) {
+  function glowEdge(group, color, t = 0.1) {
     const T = THREE;
     W3.glowMats = W3.glowMats || {};
     const m = (W3.glowMats[color] = W3.glowMats[color] || new T.MeshBasicMaterial({ color, side: T.BackSide, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
@@ -1154,7 +1214,6 @@
     });
     list.forEach((o) => {
       const p = o.geometry.parameters;
-      const t = 0.1;
       const e = new T.Mesh(new T.BoxGeometry(p.width + t, p.height + t, p.depth + t), m);
       e.userData.glow = true;
       e.castShadow = false;
@@ -1258,6 +1317,13 @@
       if (u.blk) u.blk.setSit(off || defH);
       u.winning = g.phase === "final" && !!g.winner && sideOf(g, g.winner) === h.side && h.alive;
       u.shield.visible = !!h.equip.armor;
+      const mu = !!(h.equip.treasure && h.equip.treasure.key === "muniu") && h.alive;
+      if (mu && !u.cart.userData.glow) {
+        glowEdge(u.cart, 0x4f9a3a, 0.05);
+        u.cart.userData.glow = true;
+      }
+      u.cart.visible = mu;
+      u.cart.userData.sacks.forEach((sk, i) => (sk.visible = i < (h.muniuCount || 0)));
       u.ring.visible = h.id === actor && h.alive;
       u.motes.visible = u.ring.visible;
       buildWeapon(fig, weaponType(g, h));
