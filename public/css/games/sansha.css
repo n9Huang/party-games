@@ -382,3 +382,8 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 /* 牌背圖（12-14 使用者給的水墨金字「殺」）：iPad／手機的牌堆和發出去的牌背都用它 */
 .sx-ov .sx-deck, .sx-ov .sx-dealt, .sx-ph .sx-phdeck, .sx-ph .sx-phback { background: #2b1d14 url("/img/sansha-ui/card-back.webp") center / cover no-repeat; }
 .sx-ov .sx-deck::after, .sx-ov .sx-dealt::after, .sx-ph .sx-phdeck::after, .sx-ph .sx-phback::after { content: none; }
+
+/* 武將牌背（12-14 使用者給的「將」）：輪選、設定主副將的暗將 */
+.sx-hero.dark { background: #15121a url("/img/sansha-ui/hero-back.webp") center / cover no-repeat; border-color: #6b6f78; justify-content: flex-end; }
+.sx-hero.dark .seal { display: none; }
+.sx-hero.dark .nm { background: rgba(10, 8, 12, .72); color: #f3d77a; padding: .15em .6em; border-radius: 3px; margin-bottom: .4em; font-size: .85em; }
