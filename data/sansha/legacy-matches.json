@@ -1,0 +1,4660 @@
+{
+ "note": "舊三國殺勝負表匯入，由 tools/sansha-legacy-build.js 產生，不要手改",
+ "matches": [
+  {
+   "id": "legacy-001",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-01T22:16:16+08:00",
+   "row": 2,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WU001",
+     "name": "孫權",
+     "hero": "sunquan"
+    },
+    "sub": {
+     "code": "SHU003",
+     "name": "張飛",
+     "hero": "zhangfei"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN003",
+      "name": "貂蟬",
+      "hero": "diaochan"
+     },
+     "sub": {
+      "code": "QUN011",
+      "name": "于吉",
+      "hero": "yuji"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-002",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-01T22:16:16+08:00",
+   "row": 3,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WU014",
+     "name": "魯肅",
+     "hero": "lusu"
+    },
+    "sub": {
+     "code": "WEI012",
+     "name": "典韋",
+     "hero": "dianwei"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU008",
+      "name": "孫尚香",
+      "hero": "sunshangxiang"
+     },
+     "sub": {
+      "code": "WU004",
+      "name": "黃蓋",
+      "hero": "huanggai"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-003",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-01T22:16:16+08:00",
+   "row": 4,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "SHU013",
+     "name": "劉禪",
+     "hero": "liushan"
+    },
+    "sub": {
+     "code": "WU001",
+     "name": "孫權",
+     "hero": "sunquan"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN012",
+      "name": "蔡文姬",
+      "hero": "caiwenji"
+     },
+     "sub": {
+      "code": "SHU009",
+      "name": "魏延",
+      "hero": "weiyan"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-004",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-03T22:19:33+08:00",
+   "row": 5,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "SHU013",
+     "name": "劉禪",
+     "hero": "liushan"
+    },
+    "sub": {
+     "code": "WU003",
+     "name": "呂蒙",
+     "hero": "lvmeng"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU014",
+      "name": "魯肅",
+      "hero": "lusu"
+     },
+     "sub": {
+      "code": "WEI010",
+      "name": "徐晃",
+      "hero": "xuhuang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-005",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-04T22:08:14+08:00",
+   "row": 6,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU014",
+     "name": "魯肅",
+     "hero": "lusu"
+    },
+    "sub": {
+     "code": "QUN012",
+     "name": "蔡文姬",
+     "hero": "caiwenji"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "WU011",
+      "name": "小喬",
+      "hero": "xiaoqiao"
+     },
+     "sub": {
+      "code": "QUN011",
+      "name": "于吉",
+      "hero": "yuji"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-006",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-07T20:01:44+08:00",
+   "row": 9,
+   "winner": {
+    "name": "Sami",
+    "main": {
+     "code": "QUN010",
+     "name": "張角",
+     "hero": "zhangjiao"
+    },
+    "sub": {
+     "code": "WU006",
+     "name": "大喬",
+     "hero": "daqiao"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SHU007",
+      "name": "黃月英",
+      "hero": "huangyueying"
+     },
+     "sub": {
+      "code": "SHU004",
+      "name": "諸葛亮",
+      "hero": "zhugeliang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-007",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-09T22:57:26+08:00",
+   "row": 10,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WEI007",
+     "name": "甄姬",
+     "hero": null
+    },
+    "sub": {
+     "code": "WU006",
+     "name": "大喬",
+     "hero": "daqiao"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WEI002",
+      "name": "司馬懿",
+      "hero": "simayi"
+     },
+     "sub": {
+      "code": "WEI009",
+      "name": "張郃",
+      "hero": "zhanghe"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-008",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-11T21:16:33+08:00",
+   "row": 11,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "QUN006",
+     "name": "董卓",
+     "hero": "dongzhuo"
+    },
+    "sub": {
+     "code": "QUN005",
+     "name": "顏良&文醜",
+     "hero": "yanliangwenchou"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SHU001",
+      "name": "劉備",
+      "hero": "liubei"
+     },
+     "sub": {
+      "code": "WEI007",
+      "name": "甄姬",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-009",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-12T22:13:06+08:00",
+   "row": 15,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WU011",
+     "name": "小喬",
+     "hero": "xiaoqiao"
+    },
+    "sub": {
+     "code": "QUN012",
+     "name": "蔡文姬",
+     "hero": "caiwenji"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU014",
+      "name": "魯肅",
+      "hero": "lusu"
+     },
+     "sub": {
+      "code": "QUN010",
+      "name": "張角",
+      "hero": "zhangjiao"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-010",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-15T21:55:10+08:00",
+   "row": 18,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "QUN001",
+     "name": "華佗",
+     "hero": "huatuo"
+    },
+    "sub": {
+     "code": "QUN008",
+     "name": "龐德",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "j",
+     "main": {
+      "code": "QUN003",
+      "name": "貂蟬",
+      "hero": "diaochan"
+     },
+     "sub": {
+      "code": "SHU014",
+      "name": "孟獲",
+      "hero": "menghuo"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-011",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-15T21:59:01+08:00",
+   "row": 19,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU014",
+     "name": "魯肅",
+     "hero": "lusu"
+    },
+    "sub": {
+     "code": "QUN012",
+     "name": "蔡文姬",
+     "hero": "caiwenji"
+    }
+   },
+   "losers": [
+    {
+     "name": "j",
+     "main": {
+      "code": "WU009",
+      "name": "孫堅",
+      "hero": null
+     },
+     "sub": {
+      "code": "QUN001",
+      "name": "華佗",
+      "hero": "huatuo"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-012",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-18T22:15:15+08:00",
+   "row": 20,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU013",
+     "name": "劉禪",
+     "hero": "liushan"
+    },
+    "sub": {
+     "code": "WU007",
+     "name": "陸遜",
+     "hero": "luxun"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN009",
+      "name": "左慈",
+      "hero": "zuoci"
+     },
+     "sub": {
+      "code": "QUN011",
+      "name": "于吉",
+      "hero": "yuji"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-013",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-18T22:43:27+08:00",
+   "row": 21,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WEI014",
+     "name": "曹丕",
+     "hero": "caopi"
+    },
+    "sub": {
+     "code": "QUN003",
+     "name": "貂蟬",
+     "hero": "diaochan"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN009",
+      "name": "左慈",
+      "hero": "zuoci"
+     },
+     "sub": {
+      "code": "QUN012",
+      "name": "蔡文姬",
+      "hero": "caiwenji"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-014",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-23T22:38:45+08:00",
+   "row": 22,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WU008",
+     "name": "孫尚香",
+     "hero": "sunshangxiang"
+    },
+    "sub": {
+     "code": "QUN006",
+     "name": "董卓",
+     "hero": "dongzhuo"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WEI009",
+      "name": "張郃",
+      "hero": "zhanghe"
+     },
+     "sub": {
+      "code": "SHU004",
+      "name": "諸葛亮",
+      "hero": "zhugeliang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-015",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-24T21:14:02+08:00",
+   "row": 23,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "QUN008",
+     "name": "龐德",
+     "hero": null
+    },
+    "sub": {
+     "code": "WU002",
+     "name": "甘寧",
+     "hero": "ganning"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "WU001",
+      "name": "孫權",
+      "hero": "sunquan"
+     },
+     "sub": {
+      "code": "WU009",
+      "name": "孫堅",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-016",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-30T20:40:16+08:00",
+   "row": 31,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WEI009",
+     "name": "張郃",
+     "hero": "zhanghe"
+    },
+    "sub": {
+     "code": "QUN001",
+     "name": "華佗",
+     "hero": "huatuo"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN009",
+      "name": "左慈",
+      "hero": "zuoci"
+     },
+     "sub": {
+      "code": "WU002",
+      "name": "甘寧",
+      "hero": "ganning"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-017",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-30T21:00:02+08:00",
+   "row": 32,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "QUN003",
+     "name": "貂蟬",
+     "hero": "diaochan"
+    },
+    "sub": {
+     "code": "QUN008",
+     "name": "龐德",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WEI002",
+      "name": "司馬懿",
+      "hero": "simayi"
+     },
+     "sub": {
+      "code": "QUN007",
+      "name": "賈詡",
+      "hero": "jiaxu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-018",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-01-31T22:17:17+08:00",
+   "row": 33,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "QUN009",
+     "name": "左慈",
+     "hero": "zuoci"
+    },
+    "sub": {
+     "code": "QUN005",
+     "name": "顏良&文醜",
+     "hero": "yanliangwenchou"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU008",
+      "name": "孫尚香",
+      "hero": "sunshangxiang"
+     },
+     "sub": {
+      "code": "SHU012",
+      "name": "姜維",
+      "hero": "jiangwei"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-019",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-01T22:35:09+08:00",
+   "row": 34,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU013",
+     "name": "劉禪",
+     "hero": "liushan"
+    },
+    "sub": {
+     "code": "SHU012",
+     "name": "姜維",
+     "hero": "jiangwei"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN001",
+      "name": "華佗",
+      "hero": "huatuo"
+     },
+     "sub": {
+      "code": "YJ209",
+      "name": "潘璋&馬忠",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-020",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-01T23:33:28+08:00",
+   "row": 35,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "QUN003",
+     "name": "貂蟬",
+     "hero": "diaochan"
+    },
+    "sub": {
+     "code": "QUN020",
+     "name": "何太后",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN001",
+      "name": "華佗",
+      "hero": "huatuo"
+     },
+     "sub": {
+      "code": "YJ209",
+      "name": "潘璋&馬忠",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-021",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-02T21:26:24+08:00",
+   "row": 36,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU012",
+     "name": "太史慈",
+     "hero": "taishici"
+    },
+    "sub": {
+     "code": "SHU013",
+     "name": "劉禪",
+     "hero": "liushan"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN002",
+      "name": "呂布",
+      "hero": "lvbu"
+     },
+     "sub": {
+      "code": "YJ104",
+      "name": "關興&張苞",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-022",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-02T22:15:22+08:00",
+   "row": 37,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WEI007",
+     "name": "甄姬",
+     "hero": null
+    },
+    "sub": {
+     "code": "WU009",
+     "name": "孫堅",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ007",
+      "name": "吳國太",
+      "hero": null
+     },
+     "sub": {
+      "code": "YJ209",
+      "name": "潘璋&馬忠",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-023",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-04T21:43:10+08:00",
+   "row": 44,
+   "winner": {
+    "name": "j",
+    "main": {
+     "code": "QUN009",
+     "name": "左慈",
+     "hero": "zuoci"
+    },
+    "sub": {
+     "code": "WU005",
+     "name": "周瑜",
+     "hero": "zhouyu"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN001",
+      "name": "華佗",
+      "hero": "huatuo"
+     },
+     "sub": {
+      "code": "QUN020",
+      "name": "何太后",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-024",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-05T21:36:37+08:00",
+   "row": 47,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "SHU007",
+     "name": "黃月英",
+     "hero": "huangyueying"
+    },
+    "sub": {
+     "code": "QUN001",
+     "name": "華佗",
+     "hero": "huatuo"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SHU012",
+      "name": "姜維",
+      "hero": "jiangwei"
+     },
+     "sub": {
+      "code": "YJ208",
+      "name": "滿寵",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-025",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-05T22:08:21+08:00",
+   "row": 48,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU007",
+     "name": "黃月英",
+     "hero": "huangyueying"
+    },
+    "sub": {
+     "code": "SHU008",
+     "name": "黃忠",
+     "hero": "huangzhong"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "WU003",
+      "name": "呂蒙",
+      "hero": "lvmeng"
+     },
+     "sub": {
+      "code": "WEI017",
+      "name": "李典",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-026",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-06T21:39:45+08:00",
+   "row": 49,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "SHU013",
+     "name": "劉禪",
+     "hero": "liushan"
+    },
+    "sub": {
+     "code": "WEI015",
+     "name": "鄧艾",
+     "hero": "dengai"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN010",
+      "name": "張角",
+      "hero": "zhangjiao"
+     },
+     "sub": {
+      "code": "QUN001",
+      "name": "華佗",
+      "hero": "huatuo"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-027",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-07T22:15:11+08:00",
+   "row": 50,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "QUN009",
+     "name": "左慈",
+     "hero": "zuoci"
+    },
+    "sub": {
+     "code": "QUN001",
+     "name": "華佗",
+     "hero": "huatuo"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "YJ202",
+      "name": "伏皇后",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU003",
+      "name": "呂蒙",
+      "hero": "lvmeng"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-028",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-08T21:40:23+08:00",
+   "row": 51,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "QUN010",
+     "name": "張角",
+     "hero": "zhangjiao"
+    },
+    "sub": {
+     "code": "QUN001",
+     "name": "華佗",
+     "hero": "huatuo"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "SHU007",
+      "name": "黃月英",
+      "hero": "huangyueying"
+     },
+     "sub": {
+      "code": "WEI007",
+      "name": "甄姬",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-029",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-12T14:57:18+08:00",
+   "row": 52,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WU011",
+     "name": "小喬",
+     "hero": "xiaoqiao"
+    },
+    "sub": {
+     "code": "QUN001",
+     "name": "華佗",
+     "hero": "huatuo"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WEI009",
+      "name": "張郃",
+      "hero": "zhanghe"
+     },
+     "sub": {
+      "code": "YJ202",
+      "name": "伏皇后",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-030",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-12T21:21:00+08:00",
+   "row": 53,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU011",
+     "name": "小喬",
+     "hero": "xiaoqiao"
+    },
+    "sub": {
+     "code": "YJ007",
+     "name": "吳國太",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN010",
+      "name": "張角",
+      "hero": "zhangjiao"
+     },
+     "sub": {
+      "code": "QUN001",
+      "name": "華佗",
+      "hero": "huatuo"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-031",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-15T19:42:43+08:00",
+   "row": 54,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WEI015",
+     "name": "鄧艾",
+     "hero": "dengai"
+    },
+    "sub": {
+     "code": "SHU012",
+     "name": "姜維",
+     "hero": "jiangwei"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "WU011",
+      "name": "小喬",
+      "hero": "xiaoqiao"
+     },
+     "sub": {
+      "code": "QUN001",
+      "name": "華佗",
+      "hero": "huatuo"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-032",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-15T20:02:51+08:00",
+   "row": 55,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU012",
+     "name": "太史慈",
+     "hero": "taishici"
+    },
+    "sub": {
+     "code": "SHU012",
+     "name": "姜維",
+     "hero": "jiangwei"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "YJ007",
+      "name": "吳國太",
+      "hero": null
+     },
+     "sub": {
+      "code": "QUN012",
+      "name": "蔡文姬",
+      "hero": "caiwenji"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-033",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-15T20:57:38+08:00",
+   "row": 56,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WU003",
+     "name": "呂蒙",
+     "hero": "lvmeng"
+    },
+    "sub": {
+     "code": "SHU004",
+     "name": "諸葛亮",
+     "hero": "zhugeliang"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SHU001",
+      "name": "劉備",
+      "hero": "liubei"
+     },
+     "sub": {
+      "code": "SHU002",
+      "name": "關羽",
+      "hero": "guanyu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-034",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-16T20:11:31+08:00",
+   "row": 57,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU007",
+     "name": "黃月英",
+     "hero": "huangyueying"
+    },
+    "sub": {
+     "code": "WU005",
+     "name": "周瑜",
+     "hero": "zhouyu"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN001",
+      "name": "華佗",
+      "hero": "huatuo"
+     },
+     "sub": {
+      "code": "QUN006",
+      "name": "董卓",
+      "hero": "dongzhuo"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-035",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-16T20:41:34+08:00",
+   "row": 58,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WU002",
+     "name": "甘寧",
+     "hero": "ganning"
+    },
+    "sub": {
+     "code": "WEI010",
+     "name": "徐晃",
+     "hero": "xuhuang"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SHU007",
+      "name": "黃月英",
+      "hero": "huangyueying"
+     },
+     "sub": {
+      "code": "WEI017",
+      "name": "李典",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-036",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-16T21:28:12+08:00",
+   "row": 59,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU014",
+     "name": "魯肅",
+     "hero": "lusu"
+    },
+    "sub": {
+     "code": "SHU011",
+     "name": "諸葛亮",
+     "hero": "wolong"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN009",
+      "name": "左慈",
+      "hero": "zuoci"
+     },
+     "sub": {
+      "code": "QUN008",
+      "name": "龐德",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-037",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-18T23:02:12+08:00",
+   "row": 64,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU007",
+     "name": "黃月英",
+     "hero": "huangyueying"
+    },
+    "sub": {
+     "code": "WU005",
+     "name": "周瑜",
+     "hero": "zhouyu"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN001",
+      "name": "華佗",
+      "hero": "huatuo"
+     },
+     "sub": {
+      "code": "QUN006",
+      "name": "董卓",
+      "hero": "dongzhuo"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-038",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-19T18:23:36+08:00",
+   "row": 65,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU008",
+     "name": "孫尚香",
+     "hero": "sunshangxiang"
+    },
+    "sub": {
+     "code": "QUN021",
+     "name": "袁術",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "WEI002",
+      "name": "司馬懿",
+      "hero": "simayi"
+     },
+     "sub": {
+      "code": "QUN007",
+      "name": "賈詡",
+      "hero": "jiaxu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-039",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-20T15:46:35+08:00",
+   "row": 68,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "SHU001",
+     "name": "劉備",
+     "hero": "liubei"
+    },
+    "sub": {
+     "code": "SHU002",
+     "name": "關羽",
+     "hero": "guanyu"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN009",
+      "name": "左慈",
+      "hero": "zuoci"
+     },
+     "sub": {
+      "code": "WU008",
+      "name": "孫尚香",
+      "hero": "sunshangxiang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-040",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-20T17:11:14+08:00",
+   "row": 69,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU008",
+     "name": "孫尚香",
+     "hero": "sunshangxiang"
+    },
+    "sub": {
+     "code": "WEI015",
+     "name": "鄧艾",
+     "hero": "dengai"
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "QUN001",
+      "name": "華佗",
+      "hero": "huatuo"
+     },
+     "sub": {
+      "code": "SHU008",
+      "name": "黃忠",
+      "hero": "huangzhong"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-041",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-20T18:01:18+08:00",
+   "row": 70,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WEI009",
+     "name": "張郃",
+     "hero": "zhanghe"
+    },
+    "sub": {
+     "code": "QUN020",
+     "name": "何太后",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "SHU011",
+      "name": "諸葛亮",
+      "hero": "wolong"
+     },
+     "sub": {
+      "code": "WEI015",
+      "name": "鄧艾",
+      "hero": "dengai"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-042",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-20T18:44:42+08:00",
+   "row": 71,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WEI009",
+     "name": "張郃",
+     "hero": "zhanghe"
+    },
+    "sub": {
+     "code": "SHU012",
+     "name": "姜維",
+     "hero": "jiangwei"
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "QUN009",
+      "name": "左慈",
+      "hero": "zuoci"
+     },
+     "sub": {
+      "code": "SHU006",
+      "name": "馬超",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-043",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-20T20:14:43+08:00",
+   "row": 72,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "WEI007",
+     "name": "甄姬",
+     "hero": null
+    },
+    "sub": {
+     "code": "WU003",
+     "name": "呂蒙",
+     "hero": "lvmeng"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN009",
+      "name": "左慈",
+      "hero": "zuoci"
+     },
+     "sub": {
+      "code": "YJ208",
+      "name": "滿寵",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-044",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-21T12:28:32+08:00",
+   "row": 75,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "QUN008",
+     "name": "龐德",
+     "hero": null
+    },
+    "sub": {
+     "code": "SHU004",
+     "name": "諸葛亮",
+     "hero": "zhugeliang"
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "QUN005",
+      "name": "顏良&文醜",
+      "hero": "yanliangwenchou"
+     },
+     "sub": {
+      "code": "QUN012",
+      "name": "蔡文姬",
+      "hero": "caiwenji"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-045",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-21T12:54:47+08:00",
+   "row": 76,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "SHU002",
+     "name": "關羽",
+     "hero": "guanyu"
+    },
+    "sub": {
+     "code": "WU009",
+     "name": "孫堅",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ203",
+      "name": "關平",
+      "hero": null
+     },
+     "sub": {
+      "code": "QUN002",
+      "name": "呂布",
+      "hero": "lvbu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-046",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-21T13:24:23+08:00",
+   "row": 77,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "SHU002",
+     "name": "關羽",
+     "hero": "guanyu"
+    },
+    "sub": {
+     "code": "WEI002",
+     "name": "司馬懿",
+     "hero": "simayi"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN011",
+      "name": "于吉",
+      "hero": "yuji"
+     },
+     "sub": {
+      "code": "WU006",
+      "name": "大喬",
+      "hero": "daqiao"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-047",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-22T19:35:17+08:00",
+   "row": 80,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "SHU007",
+     "name": "黃月英",
+     "hero": "huangyueying"
+    },
+    "sub": {
+     "code": "WEI002",
+     "name": "司馬懿",
+     "hero": "simayi"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU014",
+      "name": "魯肅",
+      "hero": "lusu"
+     },
+     "sub": {
+      "code": "WEI003",
+      "name": "夏侯惇",
+      "hero": "xiahoudun"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-048",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-22T20:13:16+08:00",
+   "row": 81,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "SHU013",
+     "name": "劉禪",
+     "hero": "liushan"
+    },
+    "sub": {
+     "code": "WU001",
+     "name": "孫權",
+     "hero": "sunquan"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN010",
+      "name": "張角",
+      "hero": "zhangjiao"
+     },
+     "sub": {
+      "code": "QUN005",
+      "name": "顏良&文醜",
+      "hero": "yanliangwenchou"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-049",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-22T22:17:41+08:00",
+   "row": 82,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU011",
+     "name": "小喬",
+     "hero": "xiaoqiao"
+    },
+    "sub": {
+     "code": "WU012",
+     "name": "太史慈",
+     "hero": "taishici"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "QUN010",
+      "name": "張角",
+      "hero": "zhangjiao"
+     },
+     "sub": {
+      "code": "WEI002",
+      "name": "司馬懿",
+      "hero": "simayi"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-050",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-23T09:56:01+08:00",
+   "row": 85,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "WU006",
+     "name": "大喬",
+     "hero": "daqiao"
+    },
+    "sub": {
+     "code": "WEI003",
+     "name": "夏侯惇",
+     "hero": "xiahoudun"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SHU013",
+      "name": "劉禪",
+      "hero": "liushan"
+     },
+     "sub": {
+      "code": "SHU004",
+      "name": "諸葛亮",
+      "hero": "zhugeliang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-051",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-25T15:37:52+08:00",
+   "row": 90,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "YJ104",
+     "name": "關興&張苞",
+     "hero": null
+    },
+    "sub": {
+     "code": "WU006",
+     "name": "大喬",
+     "hero": "daqiao"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU008",
+      "name": "孫尚香",
+      "hero": "sunshangxiang"
+     },
+     "sub": {
+      "code": "YJ203",
+      "name": "關平",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-052",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-26T09:53:24+08:00",
+   "row": 91,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "WU008",
+     "name": "孫尚香",
+     "hero": "sunshangxiang"
+    },
+    "sub": {
+     "code": "SHU012",
+     "name": "姜維",
+     "hero": "jiangwei"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ007",
+      "name": "吳國太",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU002",
+      "name": "甘寧",
+      "hero": "ganning"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-053",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-26T12:59:56+08:00",
+   "row": 92,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU013",
+     "name": "劉禪",
+     "hero": "liushan"
+    },
+    "sub": {
+     "code": "WU003",
+     "name": "呂蒙",
+     "hero": "lvmeng"
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "SHU008",
+      "name": "黃忠",
+      "hero": "huangzhong"
+     },
+     "sub": {
+      "code": "WEI010",
+      "name": "徐晃",
+      "hero": "xuhuang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-054",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-26T13:34:34+08:00",
+   "row": 93,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU014",
+     "name": "魯肅",
+     "hero": "lusu"
+    },
+    "sub": {
+     "code": "QUN004",
+     "name": "袁紹",
+     "hero": "yuanshao"
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "WEI008",
+      "name": "夏侯淵",
+      "hero": "xiahouyuan"
+     },
+     "sub": {
+      "code": "SHU012",
+      "name": "姜維",
+      "hero": "jiangwei"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-055",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-26T15:57:14+08:00",
+   "row": 94,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "QUN001",
+     "name": "華佗",
+     "hero": "huatuo"
+    },
+    "sub": {
+     "code": "WU013",
+     "name": "周泰",
+     "hero": "zhoutai"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WEI002",
+      "name": "司馬懿",
+      "hero": "simayi"
+     },
+     "sub": {
+      "code": "SHU008",
+      "name": "黃忠",
+      "hero": "huangzhong"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-056",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-27T09:08:17+08:00",
+   "row": 95,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "WEI001",
+     "name": "曹操",
+     "hero": "caocao"
+    },
+    "sub": {
+     "code": "QUN011",
+     "name": "于吉",
+     "hero": "yuji"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN005",
+      "name": "顏良&文醜",
+      "hero": "yanliangwenchou"
+     },
+     "sub": {
+      "code": "YJ209",
+      "name": "潘璋&馬忠",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-057",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-27T09:26:35+08:00",
+   "row": 96,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "QUN002",
+     "name": "呂布",
+     "hero": "lvbu"
+    },
+    "sub": {
+     "code": "WU003",
+     "name": "呂蒙",
+     "hero": "lvmeng"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ209",
+      "name": "潘璋&馬忠",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU004",
+      "name": "諸葛亮",
+      "hero": "zhugeliang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-058",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-02-27T20:19:14+08:00",
+   "row": 97,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU009",
+     "name": "孫堅",
+     "hero": null
+    },
+    "sub": {
+     "code": "SHU004",
+     "name": "諸葛亮",
+     "hero": "zhugeliang"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "YJ001",
+      "name": "曹植",
+      "hero": null
+     },
+     "sub": {
+      "code": "QUN010",
+      "name": "張角",
+      "hero": "zhangjiao"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-059",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-01T13:47:36+08:00",
+   "row": 102,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "SHU012",
+     "name": "姜維",
+     "hero": "jiangwei"
+    },
+    "sub": {
+     "code": "WU004",
+     "name": "黃蓋",
+     "hero": "huanggai"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SHU007",
+      "name": "黃月英",
+      "hero": "huangyueying"
+     },
+     "sub": {
+      "code": "WU011",
+      "name": "小喬",
+      "hero": "xiaoqiao"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-060",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-01T14:14:26+08:00",
+   "row": 103,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WEI009",
+     "name": "張郃",
+     "hero": "zhanghe"
+    },
+    "sub": {
+     "code": "WEI015",
+     "name": "鄧艾",
+     "hero": "dengai"
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "WEI002",
+      "name": "司馬懿",
+      "hero": "simayi"
+     },
+     "sub": {
+      "code": "QUN008",
+      "name": "龐德",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-061",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-02T20:37:26+08:00",
+   "row": 106,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WU009",
+     "name": "孫堅",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ008",
+     "name": "徐盛",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN002",
+      "name": "呂布",
+      "hero": "lvbu"
+     },
+     "sub": {
+      "code": "SHU004",
+      "name": "諸葛亮",
+      "hero": "zhugeliang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-062",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-05T11:40:50+08:00",
+   "row": 107,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "YJ102",
+     "name": "曹彰",
+     "hero": null
+    },
+    "sub": {
+     "code": "SP037",
+     "name": "甘夫人",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ408",
+      "name": "夏侯氏",
+      "hero": null
+     },
+     "sub": {
+      "code": "MOL004",
+      "name": "朱靈",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-063",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-05T12:36:13+08:00",
+   "row": 108,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ202",
+     "name": "伏皇后",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ208",
+     "name": "滿寵",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "@SP001",
+      "name": "趙雲",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU003",
+      "name": "張飛",
+      "hero": "zhangfei"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-064",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-05T20:10:31+08:00",
+   "row": 109,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "JSP003",
+     "name": "關羽",
+     "hero": null
+    },
+    "sub": {
+     "code": "SP006",
+     "name": "龐德",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU006",
+      "name": "大喬",
+      "hero": "daqiao"
+     },
+     "sub": {
+      "code": "SP017",
+      "name": "靈雎",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-065",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-06T20:58:51+08:00",
+   "row": 114,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SP006",
+     "name": "龐德",
+     "hero": null
+    },
+    "sub": {
+     "code": "QUN005",
+     "name": "顏良&文醜",
+     "hero": "yanliangwenchou"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "SP011",
+      "name": "馬超",
+      "hero": null
+     },
+     "sub": {
+      "code": "@SP009",
+      "name": "甘寧",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-066",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-06T22:08:41+08:00",
+   "row": 115,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "JSP006",
+     "name": "黃月英",
+     "hero": null
+    },
+    "sub": {
+     "code": "SP019",
+     "name": "夏侯霸",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WEI009",
+      "name": "張郃",
+      "hero": "zhanghe"
+     },
+     "sub": {
+      "code": "SHU002",
+      "name": "關羽",
+      "hero": "guanyu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-067",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-11T14:52:11+08:00",
+   "row": 122,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "QUN002",
+     "name": "呂布",
+     "hero": "lvbu"
+    },
+    "sub": {
+     "code": "RE004",
+     "name": "馬岱",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ301",
+      "name": "蔡夫人",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU004",
+      "name": "諸葛亮",
+      "hero": "zhugeliang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-068",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-12T20:21:34+08:00",
+   "row": 125,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WEI003",
+     "name": "夏侯惇",
+     "hero": "xiahoudun"
+    },
+    "sub": {
+     "code": "MOL007",
+     "name": "曹純",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "@SP007",
+      "name": "劉備",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU005",
+      "name": "趙雲",
+      "hero": "zhaoyun"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-069",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-16T14:16:54+08:00",
+   "row": 130,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "@SP008",
+     "name": "大喬",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ010",
+     "name": "于禁",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "WEI012",
+      "name": "典韋",
+      "hero": "dianwei"
+     },
+     "sub": {
+      "code": "YJ401",
+      "name": "曹叡",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-070",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-19T21:24:44+08:00",
+   "row": 133,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ405",
+     "name": "劉諶",
+     "hero": null
+    },
+    "sub": {
+     "code": "OL006",
+     "name": "馬雲騄",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "WU011",
+      "name": "小喬",
+      "hero": "xiaoqiao"
+     },
+     "sub": {
+      "code": "SP021",
+      "name": "大喬&小喬",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-071",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-19T22:08:40+08:00",
+   "row": 134,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "@SP002",
+     "name": "貂蟬",
+     "hero": null
+    },
+    "sub": {
+     "code": "SP009",
+     "name": "蔡文姬",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "@SP009",
+      "name": "甘寧",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU004",
+      "name": "諸葛亮",
+      "hero": "zhugeliang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-072",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-22T10:46:59+08:00",
+   "row": 135,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ408",
+     "name": "夏侯氏",
+     "hero": null
+    },
+    "sub": {
+     "code": "JSP002",
+     "name": "馬超",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "YJ005",
+      "name": "凌統",
+      "hero": "lingtong"
+     },
+     "sub": {
+      "code": "WEI004",
+      "name": "張遼",
+      "hero": "zhangliao"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-073",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-22T11:58:00+08:00",
+   "row": 138,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "SHU013",
+     "name": "劉禪",
+     "hero": "liushan"
+    },
+    "sub": {
+     "code": "YC006",
+     "name": "孫登",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SP025",
+      "name": "張寶",
+      "hero": null
+     },
+     "sub": {
+      "code": "YJ405",
+      "name": "劉諶",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-074",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-03-23T09:48:12+08:00",
+   "row": 139,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "WU005",
+     "name": "周瑜",
+     "hero": "zhouyu"
+    },
+    "sub": {
+     "code": "YJ306",
+     "name": "沮授",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN011",
+      "name": "于吉",
+      "hero": "yuji"
+     },
+     "sub": {
+      "code": "QUN011",
+      "name": "于吉",
+      "hero": "yuji"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-075",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-05T18:46:13+08:00",
+   "row": 142,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "WU009",
+     "name": "孫堅",
+     "hero": null
+    },
+    "sub": {
+     "code": "SHU003",
+     "name": "張飛",
+     "hero": "zhangfei"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU006",
+      "name": "大喬",
+      "hero": "daqiao"
+     },
+     "sub": {
+      "code": "WU007",
+      "name": "陸遜",
+      "hero": "luxun"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-076",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-05T18:48:01+08:00",
+   "row": 143,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "YJ111",
+     "name": "荀攸",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ403",
+     "name": "公孫淵",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "QUN002",
+      "name": "呂布",
+      "hero": "lvbu"
+     },
+     "sub": {
+      "code": "SHU003",
+      "name": "張飛",
+      "hero": "zhangfei"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-077",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-05T18:49:49+08:00",
+   "row": 146,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ007",
+     "name": "吳國太",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ311",
+     "name": "朱桓",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "QUN010",
+      "name": "張角",
+      "hero": "zhangjiao"
+     },
+     "sub": {
+      "code": "SP003",
+      "name": "公孫瓚",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-078",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-05T18:50:21+08:00",
+   "row": 147,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "SP028",
+     "name": "星彩",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ206",
+     "name": "李儒",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ405",
+      "name": "劉諶",
+      "hero": null
+     },
+     "sub": {
+      "code": "SP024",
+      "name": "樂進",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-079",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-05T19:00:34+08:00",
+   "row": 160,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "YJ206",
+     "name": "李儒",
+     "hero": null
+    },
+    "sub": {
+     "code": "QUN007",
+     "name": "賈詡",
+     "hero": "jiaxu"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "JSP003",
+      "name": "關羽",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU001",
+      "name": "劉備",
+      "hero": "liubei"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-080",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-05T19:03:46+08:00",
+   "row": 161,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "OL006",
+     "name": "馬雲騄",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ008",
+     "name": "徐盛",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "JSP002",
+      "name": "馬超",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU005",
+      "name": "周瑜",
+      "hero": "zhouyu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-081",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-05T19:04:22+08:00",
+   "row": 162,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU007",
+     "name": "黃月英",
+     "hero": "huangyueying"
+    },
+    "sub": {
+     "code": "WU014",
+     "name": "魯肅",
+     "hero": "lusu"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "WU003",
+      "name": "呂蒙",
+      "hero": "lvmeng"
+     },
+     "sub": {
+      "code": "SP031",
+      "name": "丁奉",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-082",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-05T19:08:29+08:00",
+   "row": 167,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "MOL005",
+     "name": "留贊",
+     "hero": null
+    },
+    "sub": {
+     "code": "JSP002",
+     "name": "馬超",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "WEI002",
+      "name": "司馬懿",
+      "hero": "simayi"
+     },
+     "sub": {
+      "code": "OL006",
+      "name": "馬雲騄",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-083",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-05T19:10:06+08:00",
+   "row": 170,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SP005",
+     "name": "孫尚香",
+     "hero": null
+    },
+    "sub": {
+     "code": "@SP006",
+     "name": "呂蒙",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "SHU002",
+      "name": "關羽",
+      "hero": "guanyu"
+     },
+     "sub": {
+      "code": "JSP002",
+      "name": "馬超",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-084",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-06T09:10:58+08:00",
+   "row": 173,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "SHU007",
+     "name": "黃月英",
+     "hero": "huangyueying"
+    },
+    "sub": {
+     "code": "WU013",
+     "name": "周泰",
+     "hero": "zhoutai"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SHU006",
+      "name": "馬超",
+      "hero": null
+     },
+     "sub": {
+      "code": "QUN012",
+      "name": "蔡文姬",
+      "hero": "caiwenji"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-085",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-06T21:48:08+08:00",
+   "row": 174,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "@SP002",
+     "name": "貂蟬",
+     "hero": null
+    },
+    "sub": {
+     "code": "JSP003",
+     "name": "關羽",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "SHU005",
+      "name": "趙雲",
+      "hero": "zhaoyun"
+     },
+     "sub": {
+      "code": "YJ210",
+      "name": "虞翻",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-086",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-20T09:52:27+08:00",
+   "row": 177,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ309",
+     "name": "張松",
+     "hero": null
+    },
+    "sub": {
+     "code": "SP025",
+     "name": "張寶",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "YJ405",
+      "name": "劉諶",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU007",
+      "name": "陸遜",
+      "hero": "luxun"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-087",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-20T21:56:00+08:00",
+   "row": 178,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "SP031",
+     "name": "丁奉",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ408",
+     "name": "夏侯氏",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SP030",
+      "name": "祖茂",
+      "hero": null
+     },
+     "sub": {
+      "code": "QUN012",
+      "name": "蔡文姬",
+      "hero": "caiwenji"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-088",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-20T22:17:16+08:00",
+   "row": 179,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ302",
+     "name": "曹真",
+     "hero": null
+    },
+    "sub": {
+     "code": "JSP002",
+     "name": "馬超",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "SHU007",
+      "name": "黃月英",
+      "hero": "huangyueying"
+     },
+     "sub": {
+      "code": "SP028",
+      "name": "星彩",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-089",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-23T08:22:51+08:00",
+   "row": 180,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "YJ203",
+     "name": "關平",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ104",
+     "name": "關興&張苞",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ003",
+      "name": "法正",
+      "hero": "fazheng"
+     },
+     "sub": {
+      "code": "SHU001",
+      "name": "劉備",
+      "hero": "liubei"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-090",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-23T12:13:12+08:00",
+   "row": 181,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "WU013",
+     "name": "周泰",
+     "hero": "zhoutai"
+    },
+    "sub": {
+     "code": "MOL005",
+     "name": "留贊",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "@SP009",
+      "name": "甘寧",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU003",
+      "name": "呂蒙",
+      "hero": "lvmeng"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-091",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-23T22:10:34+08:00",
+   "row": 182,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "SHU007",
+     "name": "黃月英",
+     "hero": "huangyueying"
+    },
+    "sub": {
+     "code": "@SP006",
+     "name": "呂蒙",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU009",
+      "name": "孫堅",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU001",
+      "name": "劉備",
+      "hero": "liubei"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-092",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-23T23:11:54+08:00",
+   "row": 183,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "MOL003",
+     "name": "李豐",
+     "hero": null
+    },
+    "sub": {
+     "code": "RE006",
+     "name": "徐盛",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "WU005",
+      "name": "周瑜",
+      "hero": "zhouyu"
+     },
+     "sub": {
+      "code": "YJ202",
+      "name": "伏皇后",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-093",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-25T21:14:59+08:00",
+   "row": 184,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ209",
+     "name": "潘璋&馬忠",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ109",
+     "name": "馬岱",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "SHU008",
+      "name": "黃忠",
+      "hero": "huangzhong"
+     },
+     "sub": {
+      "code": "SP019",
+      "name": "夏侯霸",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-094",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-27T22:37:49+08:00",
+   "row": 185,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "MOL004",
+     "name": "朱靈",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ101",
+     "name": "步練師",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "SP033",
+      "name": "何太后",
+      "hero": null
+     },
+     "sub": {
+      "code": "@SP004",
+      "name": "龐統",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-095",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-27T22:40:40+08:00",
+   "row": 186,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "MOL004",
+     "name": "朱靈",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ101",
+     "name": "步練師",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "SP033",
+      "name": "何太后",
+      "hero": null
+     },
+     "sub": {
+      "code": "@SP004",
+      "name": "龐統",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-096",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-04-28T20:56:23+08:00",
+   "row": 187,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ206",
+     "name": "李儒",
+     "hero": null
+    },
+    "sub": {
+     "code": "QUN012",
+     "name": "蔡文姬",
+     "hero": "caiwenji"
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "YJ209",
+      "name": "潘璋&馬忠",
+      "hero": null
+     },
+     "sub": {
+      "code": "MOL006",
+      "name": "諸葛果",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-097",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-05-07T13:28:49+08:00",
+   "row": 188,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "YJ005",
+     "name": "凌統",
+     "hero": "lingtong"
+    },
+    "sub": {
+     "code": "@SP010",
+     "name": "夏侯惇",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "JSP003",
+      "name": "關羽",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU014",
+      "name": "魯肅",
+      "hero": "lusu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-098",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-05-08T21:27:09+08:00",
+   "row": 189,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ206",
+     "name": "李儒",
+     "hero": null
+    },
+    "sub": {
+     "code": "@SP010",
+     "name": "夏侯惇",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "YJ005",
+      "name": "凌統",
+      "hero": "lingtong"
+     },
+     "sub": {
+      "code": "YJ007",
+      "name": "吳國太",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-099",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-05-17T21:20:12+08:00",
+   "row": 190,
+   "winner": {
+    "name": "Oliver",
+    "main": {
+     "code": "WU003",
+     "name": "呂蒙",
+     "hero": "lvmeng"
+    },
+    "sub": {
+     "code": "WU009",
+     "name": "孫堅",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU012",
+      "name": "太史慈",
+      "hero": "taishici"
+     },
+     "sub": {
+      "code": "SHU004",
+      "name": "諸葛亮",
+      "hero": "zhugeliang"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-100",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-05-17T21:37:12+08:00",
+   "row": 191,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ109",
+     "name": "馬岱",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ110",
+     "name": "王異",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "SHU013",
+      "name": "劉禪",
+      "hero": "liushan"
+     },
+     "sub": {
+      "code": "WU006",
+      "name": "大喬",
+      "hero": "daqiao"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-101",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-05-17T22:06:45+08:00",
+   "row": 192,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "JSP003",
+     "name": "關羽",
+     "hero": null
+    },
+    "sub": {
+     "code": "WEI006",
+     "name": "郭嘉",
+     "hero": "guojia"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "YJ408",
+      "name": "夏侯氏",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU008",
+      "name": "黃忠",
+      "hero": "huangzhong"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-102",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-08-12T19:33:52+08:00",
+   "row": 197,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU001",
+     "name": "劉備",
+     "hero": "liubei"
+    },
+    "sub": {
+     "code": "SHU002",
+     "name": "關羽",
+     "hero": "guanyu"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "WU001",
+      "name": "孫權",
+      "hero": "sunquan"
+     },
+     "sub": {
+      "code": "WU002",
+      "name": "甘寧",
+      "hero": "ganning"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-103",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-08-12T19:35:56+08:00",
+   "row": 198,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU001",
+     "name": "劉備",
+     "hero": "liubei"
+    },
+    "sub": {
+     "code": "SHU002",
+     "name": "關羽",
+     "hero": "guanyu"
+    }
+   },
+   "losers": [
+    {
+     "name": "Oliver",
+     "main": {
+      "code": "WU001",
+      "name": "孫權",
+      "hero": "sunquan"
+     },
+     "sub": {
+      "code": "WU002",
+      "name": "甘寧",
+      "hero": "ganning"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-104",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-08-21T11:05:42+08:00",
+   "row": 205,
+   "winner": {
+    "name": "Flora",
+    "main": {
+     "code": "JSP001",
+     "name": "孫尚香",
+     "hero": null
+    },
+    "sub": {
+     "code": "YC001",
+     "name": "岑昏",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ205",
+      "name": "簡雍",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU007",
+      "name": "陸遜",
+      "hero": "luxun"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-105",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2017-08-21T13:21:35+08:00",
+   "row": 206,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ111",
+     "name": "荀攸",
+     "hero": null
+    },
+    "sub": {
+     "code": "OL008",
+     "name": "兀突骨",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Flora",
+     "main": {
+      "code": "WEI003",
+      "name": "夏侯惇",
+      "hero": "xiahoudun"
+     },
+     "sub": {
+      "code": "YJ002",
+      "name": "陳宮",
+      "hero": "chengong"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-106",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-15T15:06:39+08:00",
+   "row": 243,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU001.4",
+     "name": "劉備",
+     "hero": null
+    },
+    "sub": {
+     "code": "WU006",
+     "name": "大喬",
+     "hero": "daqiao"
+    }
+   },
+   "losers": [
+    {
+     "name": "Frank",
+     "main": {
+      "code": "QUN010",
+      "name": "張角",
+      "hero": "zhangjiao"
+     },
+     "sub": {
+      "code": "RE002",
+      "name": "于禁",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-107",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-16T12:46:18+08:00",
+   "row": 244,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WU014",
+     "name": "魯肅",
+     "hero": "lusu"
+    },
+    "sub": {
+     "code": "SP039",
+     "name": "文聘",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Frank",
+     "main": {
+      "code": "YJ002",
+      "name": "陳宮",
+      "hero": "chengong"
+     },
+     "sub": {
+      "code": "YJ310",
+      "name": "周倉",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-108",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-16T13:48:32+08:00",
+   "row": 245,
+   "winner": {
+    "name": "Frank",
+    "main": {
+     "code": "SP015",
+     "name": "甄姬",
+     "hero": null
+    },
+    "sub": {
+     "code": "YC006",
+     "name": "孫登",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ307",
+      "name": "孫魯班",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU005",
+      "name": "周瑜",
+      "hero": "zhouyu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-109",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-17T12:14:14+08:00",
+   "row": 246,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "OL011",
+     "name": "嚴白虎",
+     "hero": null
+    },
+    "sub": {
+     "code": "OL008",
+     "name": "兀突骨",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Frank",
+     "main": {
+      "code": "SP005",
+      "name": "孫尚香",
+      "hero": null
+     },
+     "sub": {
+      "code": "SP011",
+      "name": "馬超",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-110",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-17T13:24:33+08:00",
+   "row": 247,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ306",
+     "name": "沮授",
+     "hero": null
+    },
+    "sub": {
+     "code": "WU002",
+     "name": "甘寧",
+     "hero": "ganning"
+    }
+   },
+   "losers": [
+    {
+     "name": "Frank",
+     "main": {
+      "code": "WU012",
+      "name": "太史慈",
+      "hero": "taishici"
+     },
+     "sub": {
+      "code": "OL009",
+      "name": "王基",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-111",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-21T13:52:51+08:00",
+   "row": 252,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ007",
+     "name": "吳國太",
+     "hero": null
+    },
+    "sub": {
+     "code": "SP005",
+     "name": "孫尚香",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Frank",
+     "main": {
+      "code": "WEI002",
+      "name": "司馬懿",
+      "hero": "simayi"
+     },
+     "sub": {
+      "code": "SHU005.1",
+      "name": "趙雲",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-112",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-23T12:55:09+08:00",
+   "row": 253,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SP034",
+     "name": "孫魯育",
+     "hero": null
+    },
+    "sub": {
+     "code": "SP015",
+     "name": "甄姬",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Frank",
+     "main": {
+      "code": "SP021",
+      "name": "大喬&小喬",
+      "hero": null
+     },
+     "sub": {
+      "code": "QUN012",
+      "name": "蔡文姬",
+      "hero": "caiwenji"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-113",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-23T14:23:59+08:00",
+   "row": 254,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SP037",
+     "name": "甘夫人",
+     "hero": null
+    },
+    "sub": {
+     "code": "OL008",
+     "name": "兀突骨",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Frank",
+     "main": {
+      "code": "WEI015",
+      "name": "鄧艾",
+      "hero": "dengai"
+     },
+     "sub": {
+      "code": "OL011",
+      "name": "嚴白虎",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-114",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-25T14:07:58+08:00",
+   "row": 255,
+   "winner": {
+    "name": "Frank",
+    "main": {
+     "code": "WEI003",
+     "name": "夏侯惇",
+     "hero": "xiahoudun"
+    },
+    "sub": {
+     "code": "SHU014",
+     "name": "孟獲",
+     "hero": "menghuo"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ207",
+      "name": "劉封",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU003",
+      "name": "呂蒙",
+      "hero": "lvmeng"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-115",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-26T14:15:44+08:00",
+   "row": 256,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "SHU002",
+     "name": "關羽",
+     "hero": "guanyu"
+    },
+    "sub": {
+     "code": "YJ203",
+     "name": "關平",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Frank",
+     "main": {
+      "code": "@SP005",
+      "name": "張飛",
+      "hero": null
+     },
+     "sub": {
+      "code": "WEI012",
+      "name": "典韋",
+      "hero": "dianwei"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-116",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-26T15:48:40+08:00",
+   "row": 257,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "MOL007",
+     "name": "曹純",
+     "hero": null
+    },
+    "sub": {
+     "code": "WU003.1",
+     "name": "呂蒙",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Frank",
+     "main": {
+      "code": "WEI002",
+      "name": "司馬懿",
+      "hero": "simayi"
+     },
+     "sub": {
+      "code": "WEI007",
+      "name": "甄姬",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-117",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-27T12:48:43+08:00",
+   "row": 258,
+   "winner": {
+    "name": "Frank",
+    "main": {
+     "code": "SHU003.1",
+     "name": "張飛",
+     "hero": null
+    },
+    "sub": {
+     "code": "QUN008",
+     "name": "龐德",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WEI015",
+      "name": "鄧艾",
+      "hero": "dengai"
+     },
+     "sub": {
+      "code": "MOL005",
+      "name": "留贊",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-118",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2018-10-27T13:46:59+08:00",
+   "row": 259,
+   "winner": {
+    "name": "Frank",
+    "main": {
+     "code": "WU002.1",
+     "name": "甘寧",
+     "hero": null
+    },
+    "sub": {
+     "code": "QUN006",
+     "name": "董卓",
+     "hero": "dongzhuo"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "OL009",
+      "name": "王基",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU012",
+      "name": "太史慈",
+      "hero": "taishici"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-119",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-07-12T23:42:23+08:00",
+   "row": 260,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "YJ111",
+     "name": "荀攸",
+     "hero": null
+    },
+    "sub": {
+     "code": "@SP008",
+     "name": "大喬",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SP028",
+      "name": "星彩",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU012",
+      "name": "姜維",
+      "hero": "jiangwei"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-120",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-07-12T23:43:28+08:00",
+   "row": 261,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "QUN010.1",
+     "name": "張角",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ310",
+     "name": "周倉",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SP002",
+      "name": "貂蟬",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU011",
+      "name": "諸葛亮",
+      "hero": "wolong"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-121",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-07-18T22:30:59+08:00",
+   "row": 262,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ311",
+     "name": "朱桓",
+     "hero": null
+    },
+    "sub": {
+     "code": "SHU004",
+     "name": "諸葛亮",
+     "hero": "zhugeliang"
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "QUN002",
+      "name": "呂布",
+      "hero": "lvbu"
+     },
+     "sub": {
+      "code": "SHU005.1",
+      "name": "趙雲",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-122",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-07-18T22:31:00+08:00",
+   "row": 263,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "SP009",
+     "name": "蔡文姬",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ010",
+     "name": "于禁",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "WU005.1",
+      "name": "周瑜",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU002",
+      "name": "甘寧",
+      "hero": "ganning"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-123",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-07-29T13:25:33+08:00",
+   "row": 264,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "WU003",
+     "name": "呂蒙",
+     "hero": "lvmeng"
+    },
+    "sub": {
+     "code": "WU011",
+     "name": "小喬",
+     "hero": "xiaoqiao"
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "YJ307",
+      "name": "孫魯班",
+      "hero": null
+     },
+     "sub": {
+      "code": "SP038",
+      "name": "黃巾雷使",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-124",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-08-03T23:20:05+08:00",
+   "row": 265,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "OL004",
+     "name": "程昱",
+     "hero": null
+    },
+    "sub": {
+     "code": "RE001",
+     "name": "馬謖",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "RE006",
+      "name": "徐盛",
+      "hero": null
+     },
+     "sub": {
+      "code": "QUN002",
+      "name": "呂布",
+      "hero": "lvbu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-125",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-08-04T13:41:25+08:00",
+   "row": 266,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "RE006",
+     "name": "徐盛",
+     "hero": null
+    },
+    "sub": {
+     "code": "SHU002.1",
+     "name": "關羽",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SP025",
+      "name": "張寶",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU011",
+      "name": "小喬",
+      "hero": "xiaoqiao"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-126",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-08-04T20:36:47+08:00",
+   "row": 267,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "@SP001",
+     "name": "趙雲",
+     "hero": null
+    },
+    "sub": {
+     "code": "RE003",
+     "name": "劉表",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "WEI007",
+      "name": "甄姬",
+      "hero": null
+     },
+     "sub": {
+      "code": "WU013",
+      "name": "周泰",
+      "hero": "zhoutai"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-127",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-08-04T22:19:29+08:00",
+   "row": 268,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "@SP010",
+     "name": "夏侯惇",
+     "hero": null
+    },
+    "sub": {
+     "code": "SP029",
+     "name": "潘鳳",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "SHU009",
+      "name": "魏延",
+      "hero": "weiyan"
+     },
+     "sub": {
+      "code": "YJ108",
+      "name": "劉表",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-128",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-08-05T09:00:19+08:00",
+   "row": 269,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "@SP007",
+     "name": "劉備",
+     "hero": null
+    },
+    "sub": {
+     "code": "SHU003",
+     "name": "張飛",
+     "hero": "zhangfei"
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "YJ005",
+      "name": "凌統",
+      "hero": "lingtong"
+     },
+     "sub": {
+      "code": "YJ009",
+      "name": "徐庶",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-129",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-08-05T12:45:49+08:00",
+   "row": 270,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "YJ402",
+     "name": "曹休",
+     "hero": null
+    },
+    "sub": {
+     "code": "YJ101",
+     "name": "步練師",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SP002",
+      "name": "貂蟬",
+      "hero": null
+     },
+     "sub": {
+      "code": "YJ108",
+      "name": "劉表",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-130",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-08-06T23:00:30+08:00",
+   "row": 271,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "YJ306",
+     "name": "沮授",
+     "hero": null
+    },
+    "sub": {
+     "code": "SHU004",
+     "name": "諸葛亮",
+     "hero": "zhugeliang"
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "WU005.1",
+      "name": "周瑜",
+      "hero": null
+     },
+     "sub": {
+      "code": "SHU010",
+      "name": "龐統",
+      "hero": "pangtong"
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-131",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-08-19T09:44:43+08:00",
+   "row": 272,
+   "winner": {
+    "name": "Njoe",
+    "main": {
+     "code": "WEI002",
+     "name": "司馬懿",
+     "hero": "simayi"
+    },
+    "sub": {
+     "code": "WU004.1",
+     "name": "黃蓋",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Nap",
+     "main": {
+      "code": "WEI007",
+      "name": "甄姬",
+      "hero": null
+     },
+     "sub": {
+      "code": "YJ307",
+      "name": "孫魯班",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-132",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-08-19T09:44:59+08:00",
+   "row": 273,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "YJ104",
+     "name": "關興&張苞",
+     "hero": null
+    },
+    "sub": {
+     "code": "SHU006.1",
+     "name": "馬超",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "QUN009",
+      "name": "左慈",
+      "hero": "zuoci"
+     },
+     "sub": {
+      "code": "MOL007",
+      "name": "曹純",
+      "hero": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "legacy-133",
+   "source": "import",
+   "mode": "legacy",
+   "at": "2019-08-19T14:24:07+08:00",
+   "row": 274,
+   "winner": {
+    "name": "Nap",
+    "main": {
+     "code": "WEI002",
+     "name": "司馬懿",
+     "hero": "simayi"
+    },
+    "sub": {
+     "code": "RE004",
+     "name": "馬岱",
+     "hero": null
+    }
+   },
+   "losers": [
+    {
+     "name": "Njoe",
+     "main": {
+      "code": "SP028",
+      "name": "星彩",
+      "hero": null
+     },
+     "sub": {
+      "code": "WEI012",
+      "name": "典韋",
+      "hero": "dianwei"
+     }
+    }
+   ]
+  }
+ ]
+}

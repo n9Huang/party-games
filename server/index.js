@@ -9,6 +9,7 @@ const { Server } = require("socket.io");
 const { RoomManager } = require("./rooms");
 const { listGames } = require("./games");
 const { createTtsRouter, ttsEnabled } = require("./tts");
+const records = require("./records");
 
 // 版本號唯一來源：package.json 的 appVersion（部署前要更新，格式 Zm.dd-#）
 const APP_VERSION = require("../package.json").appVersion;
@@ -40,6 +41,12 @@ app.get("/api/info", (req, res) => {
     tts: ttsEnabled(),
   });
 });
+
+// 戰績紀錄（Firestore）連線檢查：上線後用瀏覽器打開，connected: true 就代表金鑰正確
+app.get("/api/records/status", async (req, res) => {
+  res.json(await records.status());
+});
+records.init();
 
 // 大螢幕語音（Azure）；沒設金鑰時回 503，前端改用內建語音
 app.use(createTtsRouter());

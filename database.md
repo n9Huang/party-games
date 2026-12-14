@@ -249,7 +249,19 @@
 | `GET /api/qr.svg?text=` | QR Code |
 | `POST /api/tts` | `{ text, lang, mood }` → `audio/mpeg`。`mood`：`"excited"` 興奮／其他 = 一般。首選：中文 `zh-CN-Xiaoxiao2:DragonHDFlashLatestNeural`（曉曉 HD）、英文 `en-AU-Isla:MAI-Voice-2.1-Flash`（Isla，預覽版）；首選失敗自動改備用 曉臻 `zh-TW-HsiaoChenNeural`／Jenny `en-US-JennyNeural`（+10%），並 10 分鐘內直接用備用。首選只開放部分區域，**Azure 資源要在 southeastasia**。回應標頭 `X-TTS-Voice` = 實際用的聲音。每句 ≤ 200 字；沒金鑰 503；每 IP 每分鐘 30 次或每月 40 萬字到頂 429；都失敗 502。記憶體快取 300 句（鍵含聲音＋語速＋語氣＋文字），不寫檔 |
 
-環境變數：`AZURE_SPEECH_KEY`、`AZURE_SPEECH_REGION`（Render 後台填，不進 git）
+| `GET /api/records/status` | 戰績紀錄連線檢查：`{ configured, connected, projectId, error, legacy, matches, pending }`；`connected: true` ＝ Firestore 金鑰正確 |
+
+環境變數：`AZURE_SPEECH_KEY`、`AZURE_SPEECH_REGION`、`FIREBASE_SERVICE_ACCOUNT`（服務帳戶 JSON 整份）（Render 後台填，不進 git）
+
+## 四之二、戰績紀錄 Firestore（`server/records.js`；專案 `partyking-adb5b`，資料庫在雪梨）
+- 只有伺服器用 `firebase-admin` 寫；前端不碰（資料庫用正式版模式，前端讀寫全拒）。沒設 `FIREBASE_SERVICE_ACCOUNT` 就整個關閉
+- `sansha_matches/{id}`：一場一筆
+  - `source`：`"live"`（遊戲打完自動記）／`"import"`（舊勝負表）；`mode`：`"2v2"`／`"legacy"`；`at`：ISO 時間；`rounds`（live）
+  - `winner`：`{ playerId?, name, main, sub }`；`losers`：同格式的陣列（舊表 3、4 人局會有多位輸家；live 只有 1 位）
+  - 武將 `main`／`sub`：live ＝ `{ hero: 武將 key, name }`；import ＝ `{ code: 舊卡號, name, hero: 對到的現在武將 key 或 null }`
+  - 統計：每場贏家記 1 勝、每位輸家記 1 敗（跟舊表「排行」一致）
+- `meta/sansha_legacy`：`{ imported, count, at }`，有這筆就不再匯入
+- 舊表來源：`data/sansha/legacy/matches-raw.tsv`（原樣照抄）、`legacy/cards.csv`（舊卡號 274 張 → 現在武將；同名不同版本用卡號分，`.1` ＝ 界限突破）→ `node tools/sansha-legacy-build.js` 產生 `data/sansha/legacy-matches.json`（只匯 1 對 1：133 場；3、4 人局 69 場不匯）
 
 ## 五、瀏覽器 localStorage
 

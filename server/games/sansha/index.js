@@ -11,6 +11,7 @@ const fs = require("fs");
 const path = require("path");
 const { PLAY_MS } = require("./asks");
 const { GameError } = require("../../errors");
+const records = require("../../records");
 const HERO_DATA = require("../../../data/sansha/heroes.json");
 const CARD_DATA = require("../../../data/sansha/cards.json");
 const SKILL_TEXT = require("../../../data/sansha/skill-text.json").skills;
@@ -129,7 +130,24 @@ class SanshaGame {
         this.timerFn = null;
       }
     }
+    if (this.engine.phase === "over" && !this.recorded) this.recordResult();
     this.room.requestSync();
+  }
+  // 整局結束：記一筆戰績（Firestore 沒設定就什麼都不做）
+  recordResult() {
+    this.recorded = true;
+    const e = this.engine;
+    const side = (pid) => {
+      const hs = Object.values(e.heroes).filter((h) => h.owner === pid);
+      const pick = (role) => {
+        const h = hs.find((x) => x.role === role);
+        return h ? { hero: h.key, name: (e.heroDefs[h.key] || {}).name || null } : null;
+      };
+      const p = this.room.getPlayer(pid);
+      return { playerId: pid, name: p ? p.name : null, main: pick("main"), sub: pick("sub") };
+    };
+    const loser = e.pids.find((p) => p !== e.winner);
+    records.recordSansha({ winner: side(e.winner), losers: [side(loser)], rounds: e.round });
   }
   // 離開出牌詢問時，把用掉的時間從出牌階段扣掉
   settlePlayClock() {

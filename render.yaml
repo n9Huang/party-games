@@ -13,3 +13,6 @@ services:
         sync: false
       - key: AZURE_SPEECH_REGION
         sync: false
+      # 戰績紀錄（Firestore）：服務帳戶 JSON 整份貼在 Render 後台
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
