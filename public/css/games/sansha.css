@@ -286,3 +286,6 @@
 .sx-done { flex: 1; display: grid; place-items: center; text-align: center; }
 .sx-done h2 { font-family: var(--sx-serif); font-size: 2.2rem; margin: 4px 0; }
 .sx-gx { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+/* 武將立繪（public/img/sansha/<key>.webp）：臉在圖上方，方框裁切靠上 */
+img[src^="/img/sansha/"] { object-position: 50% 14%; }
