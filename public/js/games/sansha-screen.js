@@ -743,7 +743,7 @@
             const a = d.a + k * 1.2;
             m.position.set(Math.cos(a) * d.r * (1 - k * 0.35), 0.2 + k * 2.2, Math.sin(a) * d.r * (1 - k * 0.35));
             m.rotation.set(t * 2 + d.off * 6, t * 3, 0);
-            m.material.opacity = Math.sin(k * Math.PI) * 0.95;
+            m.material.opacity = Math.sin(k * Math.PI) * 0.85;
           });
         u.aim.visible = u.aimN > 0 && u.alive;
         if (u.aim.visible) u.aim.rotation.z = still ? 0 : t * 1.2;
@@ -1115,9 +1115,9 @@
     // 行動中：光圈上往上飄的金色方塊粒子（12-14）
     const motes = new T.Group();
     motes.visible = false;
-    for (let i = 0; i < 22; i++) {
-      const m = new T.Mesh(new T.BoxGeometry(0.11, 0.11, 0.11), new T.MeshBasicMaterial({ color: i % 3 ? 0xfff3a0 : 0xffc94a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
-      m.userData = { a: (i / 22) * Math.PI * 2 + Math.random() * 0.3, off: Math.random(), sp: 0.35 + Math.random() * 0.25, r: 0.62 + Math.random() * 0.22 };
+    for (let i = 0; i < 40; i++) {
+      const m = new T.Mesh(new T.BoxGeometry(0.045, 0.045, 0.045), new T.MeshBasicMaterial({ color: i % 3 ? 0xfff3a0 : 0xffc94a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+      m.userData = { a: (i / 40) * Math.PI * 2 + Math.random() * 0.3, off: Math.random(), sp: 0.35 + Math.random() * 0.25, r: 0.62 + Math.random() * 0.22 };
       motes.add(m);
     }
     root.add(motes);
