@@ -355,7 +355,7 @@
     if (!w) return "";
     const left = w.to.filter((p) => !w.answered.includes(p));
     const h = w.hero ? heroById(g, w.hero) : null;
-    const who = h ? `${h.owner === meId() ? "我方" : "對手"} ${esc(heroName(g, h.key))}` : left.length > 1 ? "雙方" : left[0] === meId() ? "你" : "對手";
+    const who = h ? esc(heroName(g, h.key)) : left.length > 1 ? "雙方" : left[0] === meId() ? "你" : "對手";
     let act = "";
     if (w.kind === "play") act = "出牌中";
     else if (w.kind === "respond") {
@@ -445,6 +445,14 @@
       .join("")}</div>`;
   }
 
+  // 題目裡的武將名字用陣營顏色框起來（紅框＝紅方、藍框＝藍方）
+  function colorNames(g, html) {
+    const hs = (g.heroes || []).map((h) => ({ n: esc(heroName(g, h.key)), side: h.side })).sort((a, b) => b.n.length - a.n.length);
+    if (!hs.length) return html;
+    const re = new RegExp(hs.map((h) => h.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+    return html.replace(re, (m) => `<span class="sx-nm ${(hs.find((h) => h.n === m) || {}).side || ""}">${m}</span>`);
+  }
+
   // ---- 詢問列 ----
   function askHtml(g, h) {
     const ask = g.ask;
@@ -457,11 +465,11 @@
         const what = waitWhat(g, w);
         txt = w.to.includes(meId()) && w.answered.includes(meId()) ? `已回答，${what || "等待對手…"}` : what || (mineTurn ? `我方 ${esc(heroName(g, th.key))} 的回合` : `對手 ${esc(th ? heroName(g, th.key) : "")} 行動中…`);
       }
-      return `<div class="sx-ask"><div class="q sx-waitmsg">${txt}</div></div>`;
+      return `<div class="sx-ask"><div class="q sx-waitmsg">${colorNames(g, txt)}</div></div>`;
     }
     const d = ask.data;
     const t = d.type;
-    const prompt = esc(ask.prompt || "");
+    const prompt = colorNames(g, esc(ask.prompt || ""));
     const btn = (k, label, cls, dis) => `<button class="sx-btn ${cls || ""}" data-sx="${k}" type="button" ${dis ? "disabled" : ""}>${label}</button>`;
     if (t === "play") {
       const o = sel.opt;
@@ -499,8 +507,10 @@
       const trick = esc(cardDef(g, d.trick).name);
       void us;
       void trick;
-      return `<div class="sx-ask"><div class="q"><span class="sx-wx ${tg.side}">${mine ? "我方" : "對方"}・${nm}</span> ${prompt}
-        <small>${d.options.length ? "點亮的【無懈可擊】再按打出；不出就按「不出」" : "你沒有【無懈可擊】，按「不出」或等時間到"}</small></div></div>`;
+      void mine;
+      void nm;
+      // 12-15 使用者：不要「我方・誰」標籤，名字直接用紅藍框
+      return `<div class="sx-ask"><div class="q">${prompt}</div></div>`;
     }
     if (t === "wuxie" || t === "rescue") {
       const has = d.options.length;

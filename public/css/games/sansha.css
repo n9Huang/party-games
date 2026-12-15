@@ -498,3 +498,5 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-endbtns { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; }
 .sx-ask .q.one { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sx-mini { font-size: .7rem; font-weight: 800; color: var(--sx-muted); border: 1px solid var(--sx-edge); border-radius: 999px; padding: 0 8px; white-space: nowrap; }
+.sx-nm { display: inline-block; padding: 0 5px; margin: 0 1px; border: 2px solid var(--sx-red); border-radius: 4px; color: var(--sx-red); line-height: 1.2; }
+.sx-nm.blue { border-color: var(--sx-blue); color: var(--sx-blue); }
