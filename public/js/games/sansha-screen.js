@@ -1432,10 +1432,11 @@
       const ah = heroById(g, actor);
       const s = ah && ah.side === "blue" ? 1 : -1;
       const x = W3.tileX(cellOf(ah));
-      W3.wantPos.set(x - s * 6.4, 3.4, 7.2);
-      W3.wantLook.set(x + s * 2.4, 1.2, -0.2);
+      // 12-15 使用者：角色再拉近一點
+      W3.wantPos.set(x - s * 5.2, 2.9, 6.2);
+      W3.wantLook.set(x + s * 2.7, 1.1, -0.2);
     } else {
-      W3.wantPos.set(0, 5.0, 11.5);
+      W3.wantPos.set(0, 3.8, 8.4);
       W3.wantLook.set(0, 1.0, -0.3);
     }
     if (instant) {

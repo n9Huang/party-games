@@ -466,8 +466,7 @@
     if (t === "play") {
       const o = sel.opt;
       if (!o)
-        return `<div class="sx-ask"><div class="q">輪到你出牌：① 點一張亮起來的牌（或紅框技能）② 選目標 ③ 按「確認出牌」
-          <small>不想出了就按「結束出牌」・這回合還能出【殺】${d.shaLeft || 0} 次・攻擊距離 ${d.range}（對手在距離內才能殺）</small></div></div>`;
+        return `<div class="sx-ask"><div class="q one">輪到你出牌：① 點亮的牌 ② 選目標 ③ 確認出牌<span class="sx-mini">殺 ${d.shaLeft || 0} 次・距離 ${d.range}</span></div></div>`;
       const needT = o.maxT > 0 && !(o.targets.length === 1 && o.targets[0] === d.hero && o.minT === 1);
       const tOk = !needT || (sel.targets.length >= o.minT && sel.targets.length <= o.maxT);
       const cOk = o.type !== "skill" || !o.cards || (sel.cards.length >= o.minC && sel.cards.length <= o.maxC);
