@@ -351,7 +351,7 @@
       ${zone("red", `${pr.avatar || ""} ${pr.name || "紅方"}`, `<div class="picks">${picks("red")}</div>`).replace("sx-zone red", "sx-zone red solid")}
       ${zone("blue", `${pb.avatar || ""} ${pb.name || "藍方"}`, `<div class="picks">${picks("blue")}</div>`).replace("sx-zone blue", "sx-zone blue solid")}
       <div class="sx-draft"><div class="sx-pool">${cards}</div></div>
-      <div class="sx-foot">${turn}<button class="sx-btn main" data-sxs="draft" type="button" ${cur && dsel.length === cur.n ? "" : "disabled"}>確定選將</button></div>
+      <div class="sx-foot mid">${turn}<button class="sx-btn main" data-sxs="draft" type="button" ${cur && dsel.length === cur.n ? "" : "disabled"}>確定選將</button></div>
       ${ctxRef && g.toss && ctxRef.firstTime("sx-toss-" + g.toss.pickCard + g.toss.side + g.toss.card) && step === 0 ? tossReveal(g) : ""}`;
   }
 
@@ -1611,40 +1611,43 @@
   // 出殺等回應（12-14）：出殺先蓄力指著對方，等對方出閃／不出，才衝過去 → 閃開或中招
   let pend = null; // { g, aid, tid, type, mark }
   const PEND_KEEP = new Set(["respond", "pass", "judge", "skill", "info", "timing", "draw", "mod"]);
-  // 語音播報（12-15 使用者：播報太少，先什麼都唸）：每一條動作紀錄都唸，排隊唸；跟不上時一次合併幾句，最多留 8 句（🔊 關掉就不唸）
-  const SUIT_SAY = { "♠": "黑桃", "♥": "紅心", "♣": "梅花", "♦": "方塊" };
+  // 語音播報（12-16 使用者：全唸語音跟不上、花色點數不用唸）：只唸重點類型，牌只唸名字、括號說明不唸；
+  // 武將技只唸「誰發動什麼」；跟不上時丟掉舊的、只留最新 2 句（🔊 關掉就不唸）
+  const SAY_TYPES = new Set(["turn", "use", "respond", "wuxie", "damage", "dying", "rescue", "recover", "death", "over", "skill", "awaken", "delayed", "say"]);
   const sayQ = [];
   let saying = false;
   function sayText(l) {
-    if (!l || !l.text || l.type === "timing") return "";
-    return l.text
-      .replace(/([♠♥♣♦])\s*(A|J|Q|K|\d+)/g, (m, s, r) => SUIT_SAY[s] + r)
+    if (!l || !l.text || !SAY_TYPES.has(l.type)) return "";
+    let t = l.text
+      .replace(/([♠♥♣♦])\s*(A|J|Q|K|\d+)/g, "")
+      .replace(/（[^（）]*）/g, "")
+      .replace(/\([^()]*\)/g, "");
+    return t
       .replace(/[【】]/g, "")
-      .replace(/→/g, "，對")
-      .replace(/，體力 (\d+)\/(\d+)/g, "，剩 $1 點體力");
+      .replace(/\s*→\s*/g, "，對")
+      .replace(/，體力 (\d+)\/(\d+)/g, "，剩 $1 點體力")
+      .replace(/\s+/g, " ")
+      .trim();
   }
   function sayCard(g, l) {
     if (!ctxRef || !ctxRef.speech || !ctxRef.state || !ctxRef.state.room || !ctxRef.state.room.voice) {
       sayQ.length = 0;
       return;
     }
-    let t = sayText(l);
-    if (!t) return;
-    // 武將技（12-15 使用者）：先唸「誰 發動 什麼技能」，再唸內容
+    let t;
     if (l.type === "skill" && l.hero && l.skill && g.defs && g.defs.skills[l.skill]) {
       const h = heroById(g, l.hero);
-      const sk = g.defs.skills[l.skill].name;
-      const rest = t.replace(new RegExp("^" + sk + "[：:]\\s*"), "");
-      t = `${h ? heroName(g, h.key) : ""}發動${sk}。${rest}`;
-    }
+      t = `${h ? heroName(g, h.key) : ""}發動${g.defs.skills[l.skill].name}`;
+    } else t = sayText(l);
+    if (!t) return;
     sayQ.push(t);
-    if (sayQ.length > 8) sayQ.splice(0, sayQ.length - 8);
+    if (sayQ.length > 2) sayQ.splice(0, sayQ.length - 2);
     sayNext();
   }
   function sayNext() {
     if (saying || !sayQ.length || !ctxRef || !ctxRef.speech) return;
     saying = true;
-    const t = sayQ.splice(0, sayQ.length > 3 ? 3 : 1).join("。");
+    const t = sayQ.shift();
     ctxRef.speech.speak(t, () => {
       saying = false;
       setTimeout(sayNext, 60);
