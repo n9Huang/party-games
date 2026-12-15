@@ -1786,26 +1786,36 @@
     if (w.kind === "discard") return "⏳ 棄牌中";
     return `⏳ ${w.topic || KIND_NAME[w.kind] || "選擇"}`;
   }
+  // 在等誰／無懈：寫在名牌上（另外浮一個標籤會被上方「第 N 輪」擋住；12-15）
+  function tagNote(id, kind, text) {
+    const fig = id && W3 && W3.figs[id];
+    const L = fig && fig.userData.tag;
+    if (!L) return;
+    const n = fig.userData.notes || (fig.userData.notes = { name: L.el.textContent });
+    n[kind] = text;
+    const note = n.wait || n.wx;
+    L.el.innerHTML = PG.esc(n.name) + (note ? ` <i>${PG.esc(note)}</i>` : "");
+    L.el.classList.toggle("on", !!note);
+  }
   function waitMark(id, text) {
     if (!W3) return;
     const key = id ? id + "|" + text : null;
     if (W3.wm && W3.wm.key === key) return;
-    if (W3.wm) W3.wm.L.life = W3.wm.L.age + 0.01;
-    W3.wm = null;
-    const fig = id && W3.figs[id];
-    if (fig) W3.wm = { key, L: label("pop wx wait", text, fig, 2.9, Infinity) };
+    if (W3.wm) tagNote(W3.wm.id, "wait", "");
+    W3.wm = id && W3.figs[id] ? { key, id } : null;
+    if (W3.wm) tagNote(id, "wait", text);
   }
   function wxMark(id) {
     if (!W3) return;
     if (W3.wx && W3.wx.id === id) return;
     if (W3.wx) {
-      W3.wx.L.life = W3.wx.L.age + 0.01;
+      tagNote(W3.wx.id, "wx", "");
       aimOn(W3.wx.id, false);
     }
     W3.wx = null;
-    const fig = id && W3.figs[id];
-    if (fig) {
-      W3.wx = { id, L: label("pop wx", "🛡 無懈？", fig, 2.9, Infinity) };
+    if (id && W3.figs[id]) {
+      W3.wx = { id };
+      tagNote(id, "wx", "🛡 無懈？");
       aimOn(id, true);
     }
   }
