@@ -306,43 +306,74 @@
       .filter((o) => o.type === "skill" && !h.skills.includes(o.skill) && ask.data.hero === h.id)
       .map((o) => `<button class="sx-chip act ${sel.opt && sel.opt.skill === o.skill ? "on" : ""}" data-skill="${esc(o.skill)}" type="button">${esc(o.label || o.skill)}</button>`)
       .join("");
-    const tags = [];
-    if (h.equip.armor) tags.push(cardDef(g, h.equip.armor.key).name);
-    if (h.equip.offHorse) tags.push("進攻馬");
-    if (h.equip.defHorse) tags.push("防禦馬");
-    if (h.chained) tags.push("橫置");
-    if (h.flipped) tags.push("蓋牌");
-    h.judge.forEach((c) => tags.push(cardDef(g, c.key).name));
-    if (h.onCard.length) tags.push(`武將牌上 ${h.onCard.length} 張`);
-    if (h.tian && h.tian.length) tags.push(`田 ${h.tian.length} 張`);
-    const top = `<div class="sx-top">
-      <div class="sx-me">
-        <button class="sx-av big ${h.alive ? "" : "dead"}" data-lp="hero:${esc(h.key)}" type="button">${pic(g, h.key)}</button>
-        ${other ? `<button class="sx-av small ${other.alive ? "" : "dead"}" data-view="${esc(other.id)}" type="button">${pic(g, other.key)}</button>` : ""}
-        <span class="sx-cnt ${g.me}">${esc(firstChar(g, h.key))}・${h.handCount}張</span>
-      </div>
-      <div class="sx-who">
-        <div class="l1"><span class="sx-badge ${g.me}">${sideName(g.me)}・${h.role === "main" ? "主將" : "副將"}</span><b>${esc(heroName(g, h.key))}</b>${hpHtml(h)}
-          <span class="wpn">${esc(wpn)}・距${h.range}</span>${tags.map((t) => `<span class="wpn">${esc(t)}</span>`).join("")}</div>
-        <div class="l2">武將技 ${skillChips}${extra}${other ? `<button class="sx-chip" data-view="${esc(other.id)}" type="button" style="background:var(--sx-gold);color:var(--sx-ink)">⇄ 看${other.role === "main" ? "主將" : "副將"}（${other.handCount}）</button>` : ""}</div>
+    // 12-15 使用者的 手機出牌介面.html：左上我方（兩將頭像、武將技、裝備、判定區）｜中間對手兩將（體力＋五格裝備）｜右邊最近動作
+    const st = [];
+    if (h.chained) st.push("⛓橫置");
+    if (h.flipped) st.push("蓋牌");
+    if (h.onCard.length) st.push(`武將牌上 ${h.onCard.length}`);
+    if (h.tian && h.tian.length) st.push(`田 ${h.tian.length}`);
+    const jd = h.judge.map((c) => `<span class="jc ${isRed(c) ? "r" : "b"}"><i></i>${esc(cardDef(g, c.key).name)}<em>${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}</em></span>`).join("");
+    const top = `<div class="sx-top v2">
+      <div class="sx-mecol">
+        <div class="sx-me">
+          <button class="sx-av big ${h.alive ? "" : "dead"}" data-lp="hero:${esc(h.key)}" type="button">${pic(g, h.key)}</button>
+          ${other ? `<button class="sx-av small ${other.alive ? "" : "dead"}" data-view="${esc(other.id)}" type="button">${pic(g, other.key)}</button>` : ""}
+          <span class="sx-cnt ${g.me}">${esc(firstChar(g, h.key))}・${h.handCount}張</span>
+        </div>
+        <div class="sx-who">
+          <div class="l1"><span class="sx-rp ${g.me}">${h.role === "main" ? "主將" : "副將"}</span><b>${esc(heroName(g, h.key))}</b>${hpHtml(h)}${st.map((t) => `<span class="stt">${esc(t)}</span>`).join("")}</div>
+          <div class="l2"><span class="lb">武將技</span>${skillChips}${extra}</div>
+          <div class="l3"><span class="lb">裝備</span>${equipChips(g, h)}<span class="rg">距${h.range}</span></div>
+          ${jd ? `<div class="l3"><span class="lb">判定區</span>${jd}</div>` : ""}
+        </div>
       </div>
       ${infoHtml(g, opp)}</div>`;
-    return `${top}${handHtml(g, h)}${askHtml(g, h)}${footHtml(g)}`;
+    // 背景大字：主／侍（照 設計檔/手機.html）
+    const bgch = `<img class="sx-bgch" src="/img/sansha-ui/bg-${h.role === "main" ? "main" : "sub"}.png" alt="" aria-hidden="true">`;
+    return `${bgch}${top}<div class="sx-handarea">${handHtml(g, h)}${peekHtml(g, other)}</div>${askHtml(g, h)}${footHtml(g)}`;
+  }
+
+  // 裝備：圖示＋名字＋花色點數
+  const EQ_SLOTS = ["weapon", "armor", "offHorse", "defHorse", "treasure"];
+  const EQ_NAME = { weapon: "武器", armor: "防具", offHorse: "進攻馬（-1）", defHorse: "防禦馬（+1）", treasure: "寶物" };
+  const EQ_SYM = { weapon: "⚔", armor: "🛡", offHorse: "🐎", defHorse: "🐎", treasure: "◈" };
+  function equipChips(g, h) {
+    const out = EQ_SLOTS.filter((k) => h.equip[k]).map((k) => {
+      const c = h.equip[k];
+      return `<span class="eqc ${k}" data-lp="card:${esc(c.key)}"><i>${EQ_SYM[k]}</i>${esc(cardDef(g, c.key).name)}<em class="${isRed(c) ? "r" : ""}">${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}</em></span>`;
+    });
+    return out.join("") || `<span class="none">空手</span>`;
+  }
+  // 五格裝備欄（有裝＝實框圖示、沒裝＝虛線空格）
+  function equipSlots(g, h) {
+    return `<span class="eqs">${EQ_SLOTS.map((k) => {
+      const c = h.equip[k];
+      return c ? `<i class="on ${k}" title="${EQ_NAME[k]}：${esc(cardDef(g, c.key).name)}">${EQ_SYM[k]}</i>` : `<i class="off" title="${EQ_NAME[k]}：未裝備"></i>`;
+    }).join("")}</span>`;
+  }
+
+  // 另一位武將的手牌：縮在右上（看得到牌），點一下浮出來看，收起再縮回去
+  let peekFloat = false;
+  let shownView = null;
+  function peekHtml(g, o) {
+    if (!o || !o.alive || askShowsOthers(g)) return "";
+    const cs = handOf(g, o.id);
+    const role = o.role === "main" ? "主" : "副";
+    const cards = cs.map((c) => cardHtml(g, c, {})).join("") || `<div class="empty">沒有手牌</div>`;
+    return `${peekFloat ? `<div class="sx-peekbg" data-peekclose></div>` : ""}<div class="sx-peek ${peekFloat ? "float" : ""}" data-peek>
+      <div class="ph"><span class="sx-rp ${g.me}">${role}</span><b>${esc(heroName(g, o.key))}・${o.handCount}張</b><small>點擊浮出</small></div>
+      <div class="fh"><span class="sx-rp ${g.me}">${role}將</span><b>${esc(heroName(g, o.key))}手牌（${o.handCount}張）</b><span class="lb">裝備</span>${equipSlots(g, o)}<button class="sx-btn" data-peekclose type="button">收起 ✕</button></div>
+      <div class="cards">${cards}</div></div>`;
   }
 
   // ---- 右上資訊區（12-15 試玩）：對手兩將的體力、手牌、裝備＋最近動作，讓人知道現在打到哪裡 ----
-  const EQ_ICON = { weapon: "⚔", armor: "🛡", offHorse: "🐎−1", defHorse: "🐎＋1", treasure: "◈" };
   function infoHtml(g, opp) {
     const rows = [...opp]
       .sort((a, b) => (a.role === "main" ? 1 : 0) - (b.role === "main" ? 1 : 0))
       .map((o) => {
-        const eq = ["weapon", "armor", "offHorse", "defHorse", "treasure"]
-          .filter((k) => o.equip[k])
-          .map((k) => `<i class="e ${k}">${EQ_ICON[k]}${k === "weapon" || k === "armor" ? esc(cardDef(g, o.equip[k].key).name.slice(0, 2)) : ""}</i>`)
-          .join("");
-        const st = [o.chained ? `<i class="st">⛓橫置</i>` : "", ...o.judge.map((c) => `<i class="st">${esc(cardDef(g, c.key).name.slice(0, 2))}</i>`)].join("");
-        return `<button class="sx-orow ${o.side} ${o.alive ? "" : "dead"}" data-lp="hero:${esc(o.key)}" type="button"><span class="av">${pic(g, o.key)}</span>
-          <b>${esc(heroName(g, o.key))}</b><span class="hp">♥${o.alive ? o.hp : 0}/${o.maxHp}</span><span class="hc">手${o.handCount}</span>${eq}${st}</button>`;
+        const st = [o.chained ? `<i class="st">⛓</i>` : "", ...o.judge.map((c) => `<i class="st">${esc(cardDef(g, c.key).name.slice(0, 1))}</i>`)].join("");
+        return `<button class="sx-orow ${o.side} ${o.alive ? "" : "dead"}" data-lp="hero:${esc(o.key)}" type="button">
+          <b>${esc(heroName(g, o.key))}</b><span class="hp">♥${o.alive ? o.hp : 0}</span><span class="hc">手${o.handCount}</span>${st}${equipSlots(g, o)}</button>`;
       })
       .join("");
     const logs = (g.log || []).filter((l) => l.type !== "timing" && !(l.type === "pass" && l.need === "wuxie")).slice(-4);
@@ -581,7 +612,28 @@
     }
     if (g.phase !== "assign") assignPick = { main: null, sub: null };
     if (changed) cardsIn(g);
+    if (changed) orbit(g);
     showIn(g);
+  }
+
+  // 換武將（輪到另一位、或點小頭像）：兩副手牌繞一圈交換位置（照 手機出牌介面.html orbitToActive／orbitToPeeking）
+  function orbit(g) {
+    if (g.phase !== "battle") {
+      shownView = null;
+      return;
+    }
+    const prev = shownView;
+    shownView = view;
+    if (!prev || prev === view) return;
+    peekFloat = false;
+    const hand = document.getElementById("sxHand");
+    const pk = document.querySelector(".sx-ph .sx-peek");
+    [hand, pk].forEach((el, i) => {
+      if (!el) return;
+      const c = i ? "sx-orb-out" : "sx-orb-in";
+      el.classList.add(c);
+      setTimeout(() => el.classList.remove(c), 560);
+    });
   }
 
   // 亮牌（火攻的展示，12-15 使用者）：手機右上角蓋一張大牌，3.5 秒後收掉；剛進畫面時不補播舊的
@@ -690,6 +742,7 @@
     if (fresh.length) dealIn(root, fresh);
     seenCards = seenCards || new Set();
     els.forEach((el) => seenCards.add(el.dataset.card));
+    root.querySelectorAll(".sx-peek .sx-card[data-card]").forEach((el) => seenCards.add(el.dataset.card)); // 另一位的牌也算看過：換武將時不再重發
   }
 
   // ================= 點擊 =================
@@ -703,7 +756,20 @@
     let x;
     if ((x = el("[data-view]"))) {
       view = x.dataset.view;
+      peekFloat = false;
       bump();
+      return true;
+    }
+    if (el("[data-peekclose]")) {
+      peekFloat = false;
+      bump();
+      return true;
+    }
+    if ((x = el("[data-peek]"))) {
+      if (!peekFloat) {
+        peekFloat = true;
+        bump();
+      }
       return true;
     }
     if ((x = el("[data-assign]"))) {

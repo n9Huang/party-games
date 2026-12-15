@@ -543,3 +543,66 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-showcard .cd .pic { margin-top: 4px; aspect-ratio: 1; background-size: cover; background-position: center; border-radius: 3px; }
 .sx-ov .nmtag.on { font-size: 17px; padding: 2px 12px; border: 2px solid #e8c873; box-shadow: 0 0 10px rgba(232, 200, 115, .8); animation: sxAim .8s ease-in-out infinite alternate; z-index: 2; }
 .sx-ov .nmtag i { font-style: normal; color: #ffe9a8; margin-left: 4px; }
+
+/* ===== 12-15 手機出牌介面 v2（使用者的 手機出牌介面.html）===== */
+.sx-ph .sx-scroll { position: relative; overflow: hidden; isolation: isolate; }
+.sx-ph .sx-bgch { position: absolute; right: -56px; bottom: -48px; height: 135%; width: auto; opacity: .1; mix-blend-mode: multiply; pointer-events: none; z-index: -1; }
+.sx-ph .sx-top.v2 { display: grid; grid-template-columns: 1.35fr .8fr 1.05fr; gap: 10px; align-items: start; }
+.sx-ph .sx-top.v2 .sx-info2 { display: contents; }
+.sx-mecol { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.sx-top.v2 .sx-who { gap: 3px; }
+.sx-top.v2 .sx-who .l1 { gap: 6px; }
+.sx-top.v2 .sx-who .l1 b { font-size: 1.2rem; }
+.sx-top.v2 .sx-hp { font-size: .95rem; }
+.sx-rp { display: inline-block; font-size: .66rem; font-weight: 800; letter-spacing: .08em; color: #fff; background: var(--sx-red); padding: 1px 6px; border-radius: 2px; white-space: nowrap; }
+.sx-rp.blue { background: var(--sx-blue); }
+.sx-who .stt { font-size: .62rem; font-weight: 800; color: #fff; background: var(--sx-plum); border-radius: 2px; padding: 0 4px; }
+.sx-who .lb { font-size: .62rem; font-weight: 800; color: var(--sx-muted); margin-right: 1px; }
+.sx-who .l2 .sx-chip { font-size: .64rem; padding: 1px 6px; }
+.sx-who .l3 { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.sx-who .eqc, .sx-who .jc { display: inline-flex; align-items: center; gap: 3px; font-size: .62rem; font-weight: 800; background: var(--sx-paper); border: 1px solid var(--sx-gold);
+  border-radius: 2px; padding: 0 5px; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); white-space: nowrap; }
+.sx-who .eqc i { font-style: normal; font-size: .7rem; } .sx-who .eqc.offHorse i { color: var(--sx-red); } .sx-who .eqc.defHorse i { color: var(--sx-blue); }
+.sx-who .eqc em, .sx-who .jc em { font-style: normal; font-family: var(--font-num); color: var(--sx-muted); } .sx-who em.r, .sx-who .jc.r em { color: #8a1f18; }
+.sx-who .jc { border-color: rgba(158, 42, 34, .6); } .sx-who .jc.b { border-color: rgba(39, 76, 119, .6); }
+.sx-who .jc i { width: 3px; height: 11px; border-radius: 1px; background: var(--sx-red); } .sx-who .jc.b i { background: var(--sx-blue); }
+.sx-who .none, .sx-who .rg { font-size: .62rem; font-weight: 800; color: var(--sx-muted); }
+.sx-top.v2 .opps { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: none; }
+.sx-top.v2 .opps .lbl { font-size: .62rem; font-weight: 800; color: var(--sx-muted); }
+.sx-top.v2 .sx-orow { justify-content: flex-start; gap: 4px; padding: 2px 5px; background: rgba(250, 243, 227, .9); border-color: rgba(166, 124, 46, .5); }
+.sx-top.v2 .sx-orow b { font-size: .74rem; white-space: nowrap; }
+.sx-top.v2 .sx-orow .hp { font-size: .68rem; }
+.sx-top.v2 .sx-orow .hc { font-size: .6rem; }
+.sx-top.v2 .sx-orow .eqs { margin-left: auto; }
+.eqs { display: inline-flex; gap: 2px; flex: none; }
+.eqs i { width: 17px; height: 17px; border-radius: 2px; display: grid; place-items: center; font-style: normal; font-size: .62rem; line-height: 1; }
+.eqs i.on { background: var(--sx-edge); border: 1px solid var(--sx-gold); } .eqs i.off { background: rgba(243, 233, 210, .5); border: 1px dashed rgba(94, 80, 67, .35); }
+.eqs i.offHorse { color: var(--sx-red); } .eqs i.defHorse { color: var(--sx-blue); }
+.sx-top.v2 .logs { border-left: 0; padding-left: 0; padding-top: 2px; justify-content: flex-start; font-size: .64rem; line-height: 1.35; min-width: 0; }
+.sx-top.v2 .logs p.new { font-size: .66rem; }
+
+/* 手牌區：這位的牌在左下；另一位縮在右上，點一下浮出 */
+.sx-handarea { position: relative; z-index: 5; flex: 1; min-height: 0; display: flex; align-items: flex-end; }
+.sx-handarea > .sx-hand { position: relative; z-index: 20; flex: 0 1 auto; max-width: 100%; align-self: stretch; align-items: flex-end; padding-bottom: 2px; }
+.sx-peek { position: absolute; right: 0; top: 2px; z-index: 10; transform: scale(.82); transform-origin: top right; cursor: pointer; background: rgba(250, 243, 227, .72);
+  border: 1.5px solid rgba(166, 124, 46, .65); border-radius: 8px; padding: 5px 8px; box-shadow: inset 0 2px 6px rgba(31, 25, 21, .08); display: flex; flex-direction: column; gap: 5px;
+  transition: transform .28s cubic-bezier(.22, 1, .36, 1); }
+.sx-peek .ph { display: flex; align-items: center; gap: 6px; font-size: .72rem; }
+.sx-peek .ph b { font-family: var(--sx-serif); font-weight: 900; } .sx-peek .ph small { margin-left: auto; padding-left: 8px; font-size: .62rem; font-weight: 800; color: var(--sx-muted); }
+.sx-peek .fh { display: none; }
+.sx-peek .cards { display: flex; align-items: flex-end; pointer-events: none; }
+.sx-peek:not(.float) .cards > .sx-card:not(:first-child) { margin-left: -48px; }
+.sx-peek .cards .empty { font-size: .72rem; color: var(--sx-muted); font-weight: 700; padding: 6px; }
+.sx-peek.float { position: fixed; left: 50%; top: 50%; right: auto; z-index: 40; transform: translate(-50%, -54%); background: var(--sx-scroll-bg, #f3e9d2); border: 2px solid var(--sx-gold);
+  padding: 10px 12px; box-shadow: 0 24px 48px -12px rgba(31, 25, 21, .55); cursor: default; max-width: 96vw; }
+.sx-peek.float .ph { display: none; }
+.sx-peek.float .fh { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(166, 124, 46, .4); padding-bottom: 6px; font-size: .8rem; }
+.sx-peek.float .fh b { font-family: var(--sx-serif); font-weight: 900; } .sx-peek.float .fh .lb { font-size: .64rem; font-weight: 800; color: var(--sx-muted); margin-left: 4px; }
+.sx-peek.float .fh .sx-btn { margin-left: auto; min-height: 28px; padding: .1em .7em; font-size: .78rem; }
+.sx-peek.float .cards { gap: 8px; overflow-x: auto; pointer-events: auto; }
+.sx-peekbg { position: fixed; inset: 0; z-index: 39; background: rgba(43, 29, 20, .4); }
+/* 換武將：兩副牌繞一圈交換 */
+@keyframes sxOrbIn { 0% { transform: translate(260px, -48px) scale(.82) rotate(14deg); } 55% { transform: translate(110px, 24px) scale(.95) rotate(-5deg); } 100% { transform: none; } }
+@keyframes sxOrbOut { 0% { transform: translate(-260px, 48px) scale(1.18) rotate(-14deg); } 55% { transform: translate(-110px, -24px) scale(.92) rotate(6deg); } 100% { transform: scale(.82); } }
+.sx-hand.sx-orb-in { animation: sxOrbIn .52s cubic-bezier(.34, 1.25, .64, 1) both; }
+.sx-peek.sx-orb-out { animation: sxOrbOut .52s cubic-bezier(.34, 1.25, .64, 1) both; }
