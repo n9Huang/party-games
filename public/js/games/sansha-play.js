@@ -172,7 +172,10 @@
     const step = g.draft.seq[g.draft.step];
     const myTurn = step && step.pid === me;
     const role = g.picker === me ? "你抽到「選將」：先選人、戰鬥後攻" : "你抽到「先攻」：後選人、戰鬥先攻";
-    const mine = (g.pool || []).filter((p) => p.by === me);
+    // 照選到的先後排（新選到的放最後面，才會一格格往右填）
+    const got = (g.pool || []).filter((p) => p.by === me);
+    got.forEach((p) => !draftOrder.includes(p.slot) && draftOrder.push(p.slot));
+    const mine = draftOrder.map((sl) => got.find((p) => p.slot === sl)).filter(Boolean);
     const cards = mine
       .map((p) => {
         if (!p.key) return "";
@@ -180,10 +183,12 @@
           <div class="pic">${pic(g, p.key)}</div><div class="nm">${esc(heroName(g, p.key))}</div>${p.dark ? `<div class="sk" style="color:var(--sx-red)">暗將・只有你看得到</div>` : `<div class="sk">點一下看技能</div>`}</div>`;
       })
       .join("");
+    // 12-15 照使用者的 1.html：五格位置，選到的武將一位位飛進來，還沒選的是虛線空格
+    const empty = Array.from({ length: Math.max(0, 5 - mine.length) }, (_, i) => `<div class="sx-slot"><b>${mine.length + i + 1}</b><span>等待選將…</span></div>`).join("");
     return `${headBar(g, "第二幕・十將輪選", role)}
       <div class="msg"><div class="big ${myTurn ? "sx-red" : ""}">${myTurn ? `輪到你：到 iPad 上選 ${step.n} 位武將` : step ? "對手正在 iPad 上選將…" : "選將完成"}</div>
       <div class="sx-muted" style="font-size:.8rem">已選 ${mine.length}／5 位${mine.some((p) => p.dark) ? "，暗將在這裡揭曉" : ""}</div>
-      <div class="mine">${cards || `<span class="sx-muted">還沒選</span>`}</div></div>`;
+      <div class="mine">${cards}${empty}</div></div>`;
   }
 
   // ---- 選主副將（照 1.html）----
@@ -648,10 +653,26 @@
 
   // 卡片飛入（12-14，照設計檔 1.html heroEnter）：剛進「設定主副將」五將一張張掉進來；手牌只有新拿到的牌從右邊飛進來
   let inPhase = null;
+  let draftSeen = null;
+  let draftOrder = [];
   let seenCards = null;
   function cardsIn(g) {
     const root = document.querySelector(".sx-ph");
     if (!root) return;
+    // 輪選中：新選到的武將一位位掉進空格（每位隔 0.65 秒，照 1.html）
+    if (g.phase === "draft") {
+      const els = [...root.querySelectorAll(".mine .sx-hero[data-hero]")];
+      const fresh = draftSeen ? els.filter((el) => !draftSeen.has(el.dataset.hero)) : [];
+      fresh.forEach((el, i) => {
+        el.style.animationDelay = i * 0.65 + "s";
+        el.classList.add("sx-enter");
+        el.addEventListener("animationend", () => el.classList.remove("sx-enter"), { once: true });
+      });
+      draftSeen = new Set(els.map((el) => el.dataset.hero));
+    } else {
+      draftSeen = null;
+      draftOrder = [];
+    }
     if (g.phase === "assign" && inPhase !== "assign") {
       root.querySelectorAll(".sx-assign .sx-hero").forEach((el, i) => {
         el.style.setProperty("--i", i);

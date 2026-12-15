@@ -46,6 +46,11 @@
 .sx-hero.dark .nm { color: var(--sx-paper); font-size: .95em; }
 .sx-hero.sel { transform: translateY(-10px) scale(1.04); box-shadow: 0 0 0 3px var(--sx-red), 0 12px 22px rgba(0, 0, 0, .3); z-index: 2; }
 .sx-hero.taken { opacity: .28; cursor: default; filter: grayscale(.7); }
+.sx-hero.gone { background: rgba(216, 197, 160, .4); border: 1px solid rgba(31, 25, 21, .2); box-shadow: none; opacity: .55; cursor: default; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.sx-hero.gone b { font: 900 1.1em var(--sx-serif); color: var(--sx-muted); } .sx-hero.gone b.q { font-size: 1.6em; }
+.sx-hero.gone small { font-size: .7em; font-weight: 800; color: var(--sx-muted); }
+.sx-hero.gone .sx-badge { border-radius: 999px; font-size: .7em; color: #fff; }
 .sx-hero.by-red { box-shadow: 0 0 0 3px var(--sx-red); }
 .sx-hero.by-blue { box-shadow: 0 0 0 3px var(--sx-blue); }
 .sx-hero .tag { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); white-space: nowrap; font-size: .7em; font-weight: 900; color: #fff;
@@ -135,6 +140,15 @@
 .sx-token.face .seal { background: var(--sx-red); color: #fff; }
 .sx-token.face.first .seal { background: var(--sx-blue); }
 .sx-token.flip { animation: sxFlip .7s ease both; }
+/* 12-15 先後手動畫（使用者的 先後手.html）：翻開後的歸屬框、名牌、拖曳時區域放大 */
+.sx-token.face.own-red { border-color: var(--sx-red); box-shadow: 0 0 0 4px var(--sx-red), 0 16px 30px rgba(0, 0, 0, .35); justify-content: space-between; padding: 14px 8px; }
+.sx-token.face.own-blue { border-color: var(--sx-blue); box-shadow: 0 0 0 4px var(--sx-blue), 0 16px 30px rgba(0, 0, 0, .35); justify-content: space-between; padding: 14px 8px; }
+.sx-token.face.own-red b, .sx-token.face.own-red .own { color: var(--sx-red); } .sx-token.face.own-blue b, .sx-token.face.own-blue .own { color: var(--sx-blue); }
+.sx-token.face b { font-size: 2rem; font-weight: 900; }
+.sx-token .own { font-size: .72rem; font-weight: 900; letter-spacing: .15em; }
+.sx-token .tb { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: -40px; white-space: nowrap; color: #fff; animation: sxPopIn .3s cubic-bezier(.2, 0, 0, 1) both; }
+.sx-zone { transition: background .2s, box-shadow .2s, transform .2s; }
+.sx-zone.hot { border-style: solid; transform: translateY(-50%) scale(1.05); }
 @keyframes sxFlip { 0% { transform: rotateY(0); } 50% { transform: rotateY(90deg); } 100% { transform: rotateY(0); } }
 
 /* 第二幕：輪選 */
@@ -143,7 +157,7 @@
 .sx-seq span.done { opacity: .45; text-decoration: line-through; }
 .sx-seq span.now.red { background: var(--sx-red); color: #fff; } .sx-seq span.now.blue { background: var(--sx-blue); color: #fff; }
 .sx-draft { flex: 1; display: grid; place-items: center; padding: 0 16%; min-height: 0; }
-.sx-pool { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.2vh 1.4vw; width: min(100%, 78vh * 1.25); }
+.sx-pool { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 2.2vh 1.4vw; width: min(100%, 78vh * 1.25); }
 .sx-pool .sx-hero { font-size: clamp(11px, 1.7vh, 16px); }
 
 /* 主副將（iPad 等待）、開戰展示 */
@@ -234,6 +248,9 @@
 .sx-ph .msg .big { font-family: var(--sx-serif); font-weight: 900; font-size: 1.4rem; }
 .sx-ph .mine { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .sx-ph .mine .sx-hero { width: 84px; font-size: 11px; }
+.sx-ph .mine .sx-slot { width: 84px; aspect-ratio: 84 / 150; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 2px dashed rgba(166, 124, 46, .5);
+  border-radius: 6px; background: rgba(250, 243, 227, .45); font-size: 11px; font-weight: 800; color: var(--sx-muted); }
+.sx-ph .mine .sx-slot b { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(166, 124, 46, .5); display: grid; place-items: center; font-family: var(--sx-serif); }
 
 /* 選主副將（照 設計檔/1.html） */
 .sx-assign { flex: 1; display: flex; gap: 10px; align-items: center; justify-content: center; padding: 4px 0 14px; min-height: 0; }

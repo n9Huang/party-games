@@ -75,6 +75,11 @@
   // ================= key =================
   function key(g) {
     if (g.phase === "toss") return "toss";
+    // 抽完：先在這一幕把翻牌動畫演完才換到輪選（別台抽的也一樣演）
+    if (g.toss && !(tossAnim && tossAnim.done) && (tossAnim || (shownPhase === "toss" && document.querySelector(".sx-screen .sx-toss")))) {
+      if (!tossAnim) tossAnim = { card: g.toss.card, side: g.toss.side };
+      return "toss";
+    }
     if (g.phase === "draft") return "draft:" + g.draft.step + ":" + (g.pool || []).map((p) => (p.by ? sideOf(g, p.by)[0] : "-")).join("") + ":" + ver;
     if (g.phase === "assign") return "assign:" + (g.waiting ? g.waiting.answered.join(",") : "");
     if (g.phase === "ready") return "ready:" + (g.waiting ? g.waiting.answered.join(",") : "");
@@ -85,7 +90,7 @@
     ctxRef = ctx;
     gRef = g;
     let inner = "";
-    if (g.phase === "toss") inner = tossHtml(g);
+    if (g.phase === "toss" || (tossAnim && !tossAnim.done && g.toss)) inner = tossHtml(g);
     else if (g.phase === "draft") inner = draftHtml(g);
     else if (g.phase === "assign") inner = assignHtml(g);
     else if (g.phase === "ready") inner = readyHtml(g);
@@ -112,17 +117,123 @@
       <div class="sx-foot"><div class="sx-turnbar">等待玩家抽牌決定先後手順序……</div></div>`;
   }
   let tossPick = null;
+  // 12-15 使用者的 先後手.html 動畫：放進區域 → 兩張兵符飛到紅藍兩區旁 → 原地翻面 → 停一下 → 滑回中間（左紅右藍）＋名牌 → 進輪選
+  let tossAnim = null; // { card, side, ready(到旁邊的時間), revealing, done }
   function sendToss(card, side) {
     const g = gRef;
-    if (!g || !g.waiting || g.waiting.kind !== "toss") return;
+    if (!g || !g.waiting || g.waiting.kind !== "toss" || tossAnim) return;
     ctxRef.cmd("game", { type: "answer", data: { askId: g.waiting.askId, card, side } });
     sfx("sx_toss");
+    tossAnim = { card, side };
+    tossFly(card, side);
+    // 伺服器沒收到（斷線等）：5 秒後放回原位可以再抽
+    setTimeout(() => {
+      if (tossAnim && !tossAnim.revealing && gRef && gRef.phase === "toss") {
+        tossAnim = null;
+        bump();
+      }
+    }, 5000);
+  }
+  const tossEase = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const sleep = (sec) => new Promise((r) => setTimeout(r, sec * 1000)); // 不靠 3D 迴圈（這一幕沒有 3D）
+  function tossParts(card, side) {
+    const root = document.querySelector(".sx-screen");
+    const toks = root ? [...root.querySelectorAll(".sx-toss [data-token]")] : [];
+    if (toks.length < 2) return null;
+    const other = side === "red" ? "blue" : "red";
+    const el = { [side]: toks[card], [other]: toks[1 - card] };
+    // 每張牌不加位移時的中心（slot）
+    const base = toks.map((t) => {
+      const keep = t.style.transform;
+      const tr = t.style.transition;
+      t.style.transition = "none";
+      t.style.transform = "none";
+      const r = t.getBoundingClientRect();
+      t.style.transform = keep;
+      void t.offsetWidth;
+      t.style.transition = tr;
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    const zr = root.querySelector(".sx-zone.red").getBoundingClientRect();
+    const zb = root.querySelector(".sx-zone.blue").getBoundingClientRect();
+    return {
+      root,
+      toks,
+      el,
+      base,
+      own: { red: toks.indexOf(el.red), blue: toks.indexOf(el.blue) },
+      sidePos: { red: { x: zr.right + 16, y: zr.top + zr.height / 2 }, blue: { x: zb.left - 16, y: zb.top + zb.height / 2 } },
+    };
+  }
+  function tossSet(P, side, pos, sx, sy, ms) {
+    const el = P.el[side];
+    const b = P.base[P.own[side]];
+    el.style.transition = ms > 0 ? `transform ${ms}ms ${tossEase}` : "none";
+    el.style.transform = `translate(${pos.x - b.x}px, ${pos.y - b.y}px) scaleX(${sx}) scaleY(${sy})`;
+  }
+  function tossFly(card, side) {
+    const P = tossParts(card, side);
+    if (!P) return;
+    P.toks.forEach((t) => {
+      t.classList.remove("drag", "pick");
+      t.style.zIndex = "30";
+    });
+    const bar = P.root.querySelector(".sx-foot .sx-turnbar");
+    if (bar) bar.textContent = "兵符分發中……";
+    requestAnimationFrame(() => {
+      tossSet(P, "red", P.sidePos.red, 0.86, 0.86, 360);
+      tossSet(P, "blue", P.sidePos.blue, 0.86, 0.86, 360);
+    });
+    tossAnim.ready = Date.now() + 380;
+  }
+  async function tossReveal2(g) {
+    const t = g.toss;
+    if (!tossAnim.ready) tossFly(t.card, t.side); // 別台（遠端觀看、電腦／時間到代抽）：從原位開始
+    const P = tossParts(t.card, t.side);
+    if (!P) return tossDone(g);
+    await sleep(Math.max(0, tossAnim.ready - Date.now()) / 1000);
+    const got = (side) => {
+      const c = side === t.side ? t.card : 1 - t.card;
+      return c === t.pickCard ? "選將" : "先攻";
+    };
+    // 原地翻面：先壓扁
+    ["red", "blue"].forEach((s) => tossSet(P, s, P.sidePos[s], 0.06, 0.9, 150));
+    await sleep(0.16);
+    ["red", "blue"].forEach((s) => {
+      const k = got(s);
+      const el = P.el[s];
+      el.className = `sx-token face own-${s} ${k === "先攻" ? "first" : ""}`;
+      el.innerHTML = `<span class="own">${sideName(s)}歸屬</span><div class="seal">${k === "選將" ? "選" : "攻"}</div><b>${k}</b><small>${k === "選將" ? "先選人・戰鬥後攻" : "後選人・戰鬥先攻"}</small>`;
+      tossSet(P, s, P.sidePos[s], 0.86, 0.86, 180);
+      const st = P.root.querySelector(`.sx-zone.${s} .sx-muted`);
+      if (st) st.textContent = `抽得：${k}`;
+    });
+    sfx("sx_toss");
+    await sleep(0.68);
+    // 滑回中間：左紅右藍
+    tossSet(P, "red", P.base[0], 1, 1, 440);
+    tossSet(P, "blue", P.base[1], 1, 1, 440);
+    await sleep(0.46);
+    P.root.querySelectorAll(".sx-toss > .sx-muted").forEach((el) => (el.style.visibility = "hidden")); // 名牌會蓋到這行說明
+    ["red", "blue"].forEach((s) => P.el[s].insertAdjacentHTML("beforeend", `<span class="sx-badge ${s} tb">${sideName(s)}・${got(s)}</span>`));
+    const bar = P.root.querySelector(".sx-foot .sx-turnbar");
+    if (bar) bar.innerHTML = `結果出爐：${sideName("red")}「${got("red")}」，${sideName("blue")}「${got("blue")}」──${sideName(sideOf(g, g.picker))}先選將，${sideName(sideOf(g, g.first))}先攻`;
+    await sleep(1.6);
+    tossDone(g);
+  }
+  function tossDone(g) {
+    if (ctxRef && g.toss) ctxRef.firstTime("sx-toss-" + g.toss.pickCard + g.toss.side + g.toss.card); // 舊的「兵符翻開」蓋版不用再出
+    const sc = document.querySelector(".sx-screen .sx-scroll");
+    ghost = sc ? sc.cloneNode(true) : null;
+    tossAnim.done = true;
+    bump();
   }
   function bindToss(root) {
     root.querySelectorAll("[data-token]").forEach((tok) => {
       let start = null;
       tok.addEventListener("pointerdown", (e) => {
         e.preventDefault();
+        if (tossAnim) return;
         tok.setPointerCapture(e.pointerId);
         start = { x: e.clientX, y: e.clientY, moved: false };
         tok.classList.add("drag");
@@ -132,8 +243,8 @@
         const dx = e.clientX - start.x;
         const dy = e.clientY - start.y;
         if (Math.abs(dx) + Math.abs(dy) > 8) start.moved = true;
-        tok.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 40}deg)`;
-        const z = zoneAt(root, e.clientX, e.clientY);
+        tok.style.transform = `translate(${dx}px, ${dy}px) scale(1.04) rotate(${Math.max(-8, Math.min(8, dx * 0.03))}deg)`;
+        const z = zoneAt(root, e.clientX, e.clientY, tok);
         root.querySelectorAll("[data-zone]").forEach((el) => el.classList.toggle("hot", el === z));
       });
       const end = (e) => {
@@ -141,14 +252,16 @@
         const moved = start.moved;
         start = null;
         tok.classList.remove("drag");
-        const z = zoneAt(root, e.clientX, e.clientY);
+        const z = zoneAt(root, e.clientX, e.clientY, tok);
         root.querySelectorAll("[data-zone]").forEach((el) => el.classList.remove("hot"));
         if (z && moved) {
-          tok.style.transform = "";
           sendToss(Number(tok.dataset.token), z.dataset.zone);
           return;
         }
+        // 沒放進區域：滑回原位
+        tok.style.transition = `transform 240ms ${tossEase}`;
         tok.style.transform = "";
+        setTimeout(() => (tok.style.transition = ""), 260);
         if (!moved) {
           // 點選模式：先點牌、再點區域
           tossPick = Number(tok.dataset.token);
@@ -164,10 +277,16 @@
       })
     );
   }
-  function zoneAt(root, x, y) {
+  // 手指或牌的中心靠近區域就算（左右多 28px、上下多 20px，照 先後手.html）
+  function zoneAt(root, x, y, tok) {
+    const pts = [{ x, y }];
+    if (tok) {
+      const r = tok.getBoundingClientRect();
+      pts.push({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    }
     return [...root.querySelectorAll("[data-zone]")].find((z) => {
       const r = z.getBoundingClientRect();
-      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      return pts.some((p) => p.x >= r.left - 28 && p.x <= r.right + 28 && p.y >= r.top - 20 && p.y <= r.bottom + 20);
     });
   }
 
@@ -205,8 +324,12 @@
       .map((p) => {
         const by = p.by ? sideOf(g, p.by) : null;
         const on = dsel.includes(p.slot);
+        // 已選走：灰色空位＋名字（暗將寫？）＋陣營小牌（照 十將輪選.html）
+        if (by) {
+          return `<div class="sx-hero gone" data-slot="${p.slot}"><b class="${p.dark ? "q" : ""}">${p.dark ? "？" : esc(heroDef(g, p.key).name)}</b>${p.dark ? "<small>未知武將</small>" : ""}<span class="sx-badge ${by}">${sideName(by)}</span></div>`;
+        }
         if (p.dark) {
-          return `<div class="sx-hero dark ${by ? "taken by-" + by : ""} ${on ? "sel" : ""}" data-slot="${p.slot}"><div class="seal">暗</div><div class="nm">${by ? sideName(by) + "選走" : "未知武將"}</div></div>`;
+          return `<div class="sx-hero dark ${on ? "sel" : ""}" data-slot="${p.slot}"><div class="seal">暗</div><div class="nm">未知武將</div></div>`;
         }
         const d = heroDef(g, p.key);
         return `<div class="sx-hero ${by ? "taken by-" + by : ""} ${on ? "sel" : ""}" data-slot="${p.slot}" data-lp="${esc(p.key)}"><div class="hd">${kd(g, p.key)}<span>${d.hp}血</span></div>
@@ -1962,6 +2085,7 @@
     if (!root) return;
     if (g.phase === "toss") {
       tossPick = null;
+      tossAnim = null;
       bindToss(root);
     }
     const rv = root.querySelector(".sx-reveal");
@@ -1981,7 +2105,12 @@
     ctxRef = ctx;
     gRef = g;
     if (g.phase === "battle" || g.phase === "final") updateBattle(g, ctx);
-    else {
+    else if (tossAnim && !tossAnim.done && g.phase !== "toss" && g.toss) {
+      if (!tossAnim.revealing) {
+        tossAnim.revealing = true;
+        tossReveal2(g).catch(() => tossDone(g));
+      }
+    } else {
       const sc = document.querySelector(".sx-screen .sx-scroll");
       ghost = sc ? sc.cloneNode(true) : null; // 下一幕換場時拿來飛出去
     }
@@ -2021,7 +2150,7 @@
     if (ph !== shownPhase) {
       const out = ghost && shownPhase ? flyOut(root, ghost) : false;
       if (sc && !(ph === "battle" && shownPhase === "battle")) flyIn(sc, revealing ? 3.3 : out ? 0.35 : 0);
-    } else if (ph === "draft" && step !== shownStep && shownPool) flyPicks(root, g, shownPool);
+    } else if (ph === "draft" && step !== shownStep && shownPool) flyPicks(root, g, shownPool, ghost);
     shownPhase = ph;
     shownStep = step;
     shownPool = {};
@@ -2047,7 +2176,8 @@
     return true;
   }
   // 輪選：剛被選走的牌從原位飛進該隊的區域
-  function flyPicks(root, g, prev) {
+  // 12-15 照使用者的 十將輪選.html：原位的牌消失、複製一張 380ms 飛進陣營（縮小變淡），原位再淡入成「已選走」灰牌
+  function flyPicks(root, g, prev, old) {
     (g.pool || []).forEach((p) => {
       if (!p.by || prev[p.slot]) return;
       const side = sideOf(g, p.by);
@@ -2056,8 +2186,14 @@
       if (!el || !zone) return;
       const a = el.getBoundingClientRect();
       const b = zone.getBoundingClientRect();
-      const c = el.cloneNode(true);
+      const src = (old && old.querySelector(`.sx-pool [data-slot="${p.slot}"]`)) || el; // 飛的是選之前那張（有圖的）
+      const c = src.cloneNode(true);
       c.classList.remove("taken", "by-red", "by-blue", "sel");
+      el.style.opacity = "0";
+      setTimeout(() => {
+        el.style.transition = "opacity .25s";
+        el.style.opacity = "";
+      }, 390);
       c.classList.add("sx-flying");
       Object.assign(c.style, { left: a.left + "px", top: a.top + "px", width: a.width + "px", height: a.height + "px", fontSize: getComputedStyle(el).fontSize });
       root.appendChild(c);
@@ -2066,10 +2202,9 @@
       const an = c.animate(
         [
           { transform: "none", opacity: 1 },
-          { transform: "translateY(-18px) scale(1.08)", opacity: 1, offset: 0.25 },
-          { transform: `translate(${dx}px, ${dy}px) scale(.35) rotate(${side === "red" ? -10 : 10}deg)`, opacity: 0.6 },
+          { transform: `translate(${dx}px, ${dy}px) scale(.32)`, opacity: 0.2 },
         ],
-        { duration: 650, easing: "cubic-bezier(.5,0,.7,1)", fill: "forwards" }
+        { duration: 380, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "forwards" }
       );
       an.onfinish = () => c.remove();
     });
