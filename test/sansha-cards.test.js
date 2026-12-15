@@ -704,3 +704,14 @@ test("增兵減灶：摸三張，再棄一張非基本牌或兩張牌", () => {
   e.answer("R", { cards: [ch.id] });
   assert.equal(e.heroes.lvmeng.hand.length, 2);
 });
+
+test("無懈可擊的提示寫清楚誰對誰用了什麼（12-15 試玩）", () => {
+  const e = K.battle({ red: ["liubei", "guanyu"], blue: ["caocao", "zhangliao"] });
+  const [lb, gy, cc] = ["liubei", "guanyu", "caocao"].map((k) => e.heroes[k]);
+  assert.match(e.wuxiePrompt("wuzhong", lb, lb), /^劉備 用了【無中生有】/);
+  assert.match(e.wuxiePrompt("juedou", cc, lb), /^劉備 對 曹操 用了【決鬥】/);
+  assert.match(e.wuxiePrompt("wugu", gy, lb), /輪到 關羽 拿牌/);
+  assert.match(e.wuxiePrompt("lebu", cc, null), /^曹操 要判定【樂不思蜀】/);
+  assert.match(e.wuxiePrompt("nanman", gy, lb), /劉備 的【南蠻入侵】輪到 關羽/);
+  assert.match(e.wuxiePrompt("juedou", cc, lb, true), /照常生效/);
+});

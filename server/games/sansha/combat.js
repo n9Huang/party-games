@@ -156,6 +156,21 @@ module.exports = {
     yield* this.afterLose(owner, lost);
   },
 
+  // 無懈可擊的提示：講清楚「誰對誰用了什麼、打出去會怎樣」（12-15 試玩：第一次玩的人不知道在問什麼）
+  wuxiePrompt(trickKey, target, user, cancelled) {
+    const nm = `【${this.cardDefs[trickKey].name}】`;
+    const T = target ? this.heroName(target) : "";
+    const U = user ? this.heroName(user) : "";
+    if (cancelled) return `${nm}已經被無懈可擊擋下，要再出一張【無懈可擊】讓${nm}照常生效嗎？`;
+    if (!user) return `${T} 要判定${nm}，要出【無懈可擊】讓它失效嗎？`;
+    if (trickKey === "wuzhong") return `${U} 用了${nm}（摸 2 張），要出【無懈可擊】讓他摸不到嗎？`;
+    if (trickKey === "wugu") return `${nm}輪到 ${T} 拿牌，要出【無懈可擊】讓他拿不到嗎？`;
+    if (trickKey === "taoyuan") return `${nm}：${T} 要回 1 點體力，要出【無懈可擊】擋下嗎？`;
+    if (trickKey === "nanman" || trickKey === "wanjian") return `${U} 的${nm}輪到 ${T}，要出【無懈可擊】讓 ${T} 不受影響嗎？`;
+    if (target === user) return `${U} 對自己用了${nm}，要出【無懈可擊】讓它無效嗎？`;
+    return `${U} 對 ${T} 用了${nm}，要出【無懈可擊】讓它對 ${T} 無效嗎？`;
+  },
+
   // ---------- 無懈可擊窗口：每次都問雙方；回傳 true＝錦囊對這個目標無效 ----------
   *wuxie(trickKey, target, user) {
     let cancelled = false;
@@ -166,7 +181,7 @@ module.exports = {
         for (const x of this.alive())
           if (x.owner === pid) for (const { skill, rule } of this.viewRules(x, "wuxie")) for (const c of this.viewCands(x, rule, "wuxie")) if (!opts.some((o) => o.cardId === c.id)) opts.push({ hero: x.id, cardId: c.id, view: skill });
         return {
-          prompt: cancelled ? "要用【無懈可擊】抵消對方的無懈可擊嗎？" : `要用【無懈可擊】抵消【${this.cardDefs[trickKey].name}】嗎？`,
+          prompt: this.wuxiePrompt(trickKey, target, user, cancelled),
           data: { type: "wuxie", trick: trickKey, target: target ? target.id : null, user: user ? user.id : null, cancelled, options: opts },
           def: { pass: true },
           timeout: A.RESPOND_MS,

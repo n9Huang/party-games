@@ -124,3 +124,44 @@ test("殺三國資料檢查工具沒有錯誤（武將、技能、外觀、頭�
   const out = execFileSync(process.execPath, [require("path").join(__dirname, "../tools/sansha-check.js")], { encoding: "utf8" });
   assert.match(out, /沒有錯誤/);
 });
+
+// 12-15 試玩修正：結束後手機的「再來一局」（雙方都按才重開）、「回大廳」；等待資訊不外洩題目後半
+test("結束後：再來一局要雙方都按、回大廳任一方按就結束", () => {
+  const { room, g } = newGame(5);
+  const rng = mulberry32(7);
+  for (let i = 0; i < 20000 && g.phase !== "final"; i++) step(g, rng);
+  assert.strictEqual(g.phase, "final");
+  let ended = 0;
+  let started = null;
+  room.endGame = () => ended++;
+  room.startGame = (id) => (started = id);
+  g.onPlayerAction("a", "again", {});
+  assert.strictEqual(ended, 0);
+  assert.deepStrictEqual(g.playerView("b").again, ["a"]);
+  g.onPlayerAction("b", "again", {});
+  assert.strictEqual(ended, 1);
+  assert.strictEqual(started, "sansha");
+  g.onPlayerAction("a", "lobby", {});
+  assert.strictEqual(ended, 2);
+});
+
+test("等待資訊：公開武將和題目名稱，不公開題目後半（可能有手牌）", () => {
+  const { g } = newGame(6);
+  const rng = mulberry32(8);
+  let seen = 0;
+  for (let i = 0; i < 20000 && g.phase !== "final"; i++) {
+    const q = g.engine.pending;
+    if (q && q.kind !== "toss" && q.kind !== "draft") {
+      const w = g.screenView().waiting;
+      const sp = q.specs[q.to[0]];
+      if (w.topic) {
+        assert.ok(String(sp.prompt).startsWith(w.topic));
+        assert.ok(!/【.*】[♠♥♣♦]/.test(w.topic));
+        seen++;
+      }
+      if (q.kind === "wuxie") assert.ok(/無懈可擊/.test(sp.prompt) && !/^要用/.test(sp.prompt));
+    }
+    step(g, rng);
+  }
+  assert.ok(seen > 0);
+});

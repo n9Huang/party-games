@@ -162,6 +162,20 @@ class SanshaGame {
   }
 
   onPlayerAction(pid, type, data) {
+    // 結束後手機的按鈕（12-15）：「再來一局」雙方都按才重開；「回大廳」任一方按就結束
+    if (this.phase === "final" && this.engine.P[pid]) {
+      if (type === "lobby") return this.room.endGame();
+      if (type === "again") {
+        this.again = this.again || new Set();
+        this.again.add(pid);
+        if (this.engine.pids.every((p) => this.again.has(p))) {
+          const room = this.room;
+          room.endGame();
+          room.startGame("sansha");
+        } else this.room.requestSync();
+        return;
+      }
+    }
     if (this.paused || type !== "answer") return;
     const d = data && typeof data === "object" ? data : {};
     const q = this.engine.pending;
@@ -207,6 +221,21 @@ class SanshaGame {
     const sp = q.specs[q.to[0]];
     const d = sp && sp.data;
     return d ? { trick: d.trick, target: d.target, user: d.user, cancelled: !!d.cancelled } : null;
+  }
+
+  // 在等哪位武將、為了什麼（12-15 試玩：手機只寫「對手行動中」，不知道在等什麼）
+  // 只公開題目「：」前面的名稱（技能名、牌名），題目後面可能提到手牌（遺計、奸雄…），不能外洩
+  waitWho(q) {
+    const sp = q.specs[q.to[0]];
+    const d = (sp && sp.data) || {};
+    const m = String((sp && sp.prompt) || "").match(/^([^：:，,（(]{1,8})[：:]/);
+    return {
+      hero: d.hero || null,
+      need: q.kind === "respond" ? d.need || null : null,
+      source: q.kind === "respond" ? d.source || null : null,
+      card: q.kind === "respond" ? d.card || null : null,
+      topic: m ? m[1] : null,
+    };
   }
 
   // ---- 畫面資料 ----
@@ -266,8 +295,9 @@ class SanshaGame {
       round: e.round,
       turn: turn ? { hero: turn.hero.id, phase: turn.phase, extra: turn.extra } : null,
       // 現在在等誰、等什麼（公開：大家都看得到對方正在想）
-      waiting: q ? { askId: q.id, kind: q.kind, to: q.to, answered: Object.keys(q.answers), about: this.waitAbout(q) } : null,
+      waiting: q ? { askId: q.id, kind: q.kind, to: q.to, answered: Object.keys(q.answers), about: this.waitAbout(q), ...this.waitWho(q) } : null,
       winner: e.winner,
+      again: this.again ? [...this.again] : [],
       toss: e.setup.toss,
       // 輪選：每一步是哪一方選幾位、現在第幾步（setup 之後 step ＝ 6）
       draft: {

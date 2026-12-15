@@ -368,6 +368,7 @@
     return `<div class="sx-log"><h3><span>最近動作</span><span>牌堆 ${g.deckCount}</span></h3>${ls.map((l) => `<p>${esc(l.text)}</p>`).join("")}</div>`;
   }
   let sndTurn = null;
+  let saidWx = null;
   let sndWin = false;
   function updateBattle(g, ctx) {
     const left = document.getElementById("sxLeft");
@@ -399,7 +400,16 @@
         const tg = ab && ab.target ? heroById(g, ab.target) : null;
         const about = ab ? `（${ab.cancelled ? "反擋" : "擋"}【${esc(cardDef(g, ab.trick).name)}】${tg ? ` → <b class="${tg.side === "red" ? "sx-red" : "sx-blue"}" style="color:${tg.side === "red" ? "#ff9b8f" : "#9cc3ff"}">${esc(heroName(g, tg.key))}</b>` : ""}）` : "";
         wxMark(tg ? tg.id : null);
-        wait.innerHTML = `<span>⏳ 等待 ${sides.join("、")}：${KIND_NAME[w.kind] || "選擇"}${about}</span>${g.timerDue || g.paused ? `<span class="num" id="sxDue"></span>` : ""}`;
+        // 播報：開無懈窗口時唸一句（排在動作後面，順序才對）
+        if (ab && !ab.cancelled && w.askId !== saidWx) {
+          saidWx = w.askId;
+          const us = ab.user ? heroById(g, ab.user) : null;
+          const t = `${us ? heroName(g, us.key) + "的" : ""}${cardDef(g, ab.trick).name}${tg ? "，對" + heroName(g, tg.key) : ""}，要出無懈可擊嗎？`;
+          animQueue = animQueue.then(() => sayCard(g, { type: "say", text: t })).catch(() => {});
+        }
+        const wh = w.hero ? heroById(g, w.hero) : null;
+        const what = w.kind === "respond" && w.need ? `要不要出【${w.need === "shan" ? "閃" : w.need === "tao" ? "桃" : "殺"}】` : `${KIND_NAME[w.kind] || "選擇"}${w.topic ? `【${esc(w.topic)}】` : ""}`;
+        wait.innerHTML = `<span>⏳ 等待 ${sides.join("、")}${wh ? ` ${esc(heroName(g, wh.key))}` : ""}：${what}${about}</span>${g.timerDue || g.paused ? `<span class="num" id="sxDue"></span>` : ""}`;
         const due = document.getElementById("sxDue");
         if (due) ctx.setDue(due, g);
       } else {
@@ -1188,6 +1198,28 @@
     root.userData.tag = label("nmtag " + h.side, def.name, root, 2.25, Infinity);
     return root;
   }
+  // 一圈鐵鍊：鏈環一橫一直交錯排成圓，斜斜套在腰上
+  function makeChain(fig) {
+    const T = THREE;
+    const grp = new T.Group();
+    const mat = new T.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.85, roughness: 0.35, emissive: 0x222222 });
+    const geo = new T.TorusGeometry(0.11, 0.032, 6, 12);
+    const N = 18;
+    const R = 0.62;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const m = new T.Mesh(geo, mat);
+      m.scale.set(1.5, 1, 1);
+      m.position.set(Math.cos(a) * R, 0, Math.sin(a) * R);
+      m.rotation.y = -a + Math.PI / 2;
+      if (i % 2) m.rotation.x = Math.PI / 2;
+      grp.add(m);
+    }
+    grp.position.y = 1.05;
+    grp.rotation.z = 0.12;
+    fig.add(grp);
+    return grp;
+  }
   function makeCart() {
     const T = THREE;
     const { mat, cube } = W3;
@@ -1365,6 +1397,9 @@
       u.cart.visible = mu;
       u.cart.userData.sacks.forEach((sk, i) => (sk.visible = i < (h.muniuCount || 0)));
       u.ring.visible = h.id === actor && h.alive;
+      // 鐵索連環橫置：人物腰上綁一圈鐵鍊（12-15 試玩：只看卡片不明顯）
+      if (h.chained && h.alive && !u.chain) u.chain = makeChain(fig);
+      if (u.chain) u.chain.visible = !!h.chained && h.alive;
       u.motes.visible = u.ring.visible;
       buildWeapon(fig, weaponType(g, h));
       if (!h.alive && u.alive) {
@@ -1449,13 +1484,37 @@
   // 出殺等回應（12-14）：出殺先蓄力指著對方，等對方出閃／不出，才衝過去 → 閃開或中招
   let pend = null; // { g, aid, tid, type, mark }
   const PEND_KEEP = new Set(["respond", "pass", "judge", "skill", "info", "timing", "draw", "mod"]);
-  // 語音唱牌（12-14）：出牌、打出牌都唸牌名（🔊 關掉就不唸；連續出牌時後面的蓋掉前面的）
+  // 語音播報（12-15 使用者：播報太少，先什麼都唸）：每一條動作紀錄都唸，排隊唸；跟不上時一次合併幾句，最多留 8 句（🔊 關掉就不唸）
+  const SUIT_SAY = { "♠": "黑桃", "♥": "紅心", "♣": "梅花", "♦": "方塊" };
+  const sayQ = [];
+  let saying = false;
+  function sayText(l) {
+    if (!l || !l.text || l.type === "timing") return "";
+    return l.text
+      .replace(/([♠♥♣♦])\s*(A|J|Q|K|\d+)/g, (m, s, r) => SUIT_SAY[s] + r)
+      .replace(/[【】]/g, "")
+      .replace(/→/g, "，對")
+      .replace(/，體力 (\d+)\/(\d+)/g, "，剩 $1 點體力");
+  }
   function sayCard(g, l) {
-    if (!ctxRef || !ctxRef.speech || !ctxRef.state || !ctxRef.state.room || !ctxRef.state.room.voice) return;
-    let name = "";
-    if (l.type === "use" && !/重鑄/.test(l.text || "")) name = cardDef(g, l.key).name;
-    else if (l.type === "respond") name = ((l.text || "").match(/【(.+?)】/) || [])[1] || "";
-    if (name) ctxRef.speech.speak(name, undefined, "excited");
+    if (!ctxRef || !ctxRef.speech || !ctxRef.state || !ctxRef.state.room || !ctxRef.state.room.voice) {
+      sayQ.length = 0;
+      return;
+    }
+    const t = sayText(l);
+    if (!t) return;
+    sayQ.push(t);
+    if (sayQ.length > 8) sayQ.splice(0, sayQ.length - 8);
+    sayNext();
+  }
+  function sayNext() {
+    if (saying || !sayQ.length || !ctxRef || !ctxRef.speech) return;
+    saying = true;
+    const t = sayQ.splice(0, sayQ.length > 3 ? 3 : 1).join("。");
+    ctxRef.speech.speak(t, () => {
+      saying = false;
+      setTimeout(sayNext, 60);
+    });
   }
   async function playLog(g, l) {
     if (!W3) return;
@@ -1466,6 +1525,7 @@
     if (jd && !(l.type === "judge" || (l.type === "info" && l.hero === jd.hero) || (l.type === "respond" && l.hero === jd.hero && /八卦/.test(l.text || "")))) await closeJudge();
     if (l.type === "delayed" && /的判定區：/.test(l.text || "")) return judgeOpen(g, l, true);
     if (l.type === "judge") return judgeThrow(g, l);
+    if (l.type === "show") return showCard(g, l);
     if (jd && l.hero === jd.hero && (l.type === "info" || l.type === "respond")) {
       judgeStamp(!/沒有|不是|失敗/.test(l.text || ""));
       await wait(0.9);
@@ -1816,6 +1876,23 @@
     jd.n++;
     sfx("sx_draw");
     await wait(0.75);
+  }
+  // 亮牌（火攻的展示，12-15 試玩：對手要看得到亮了什麼）：中間亮大框，丟那張牌上去，停 2 秒再收
+  async function showCard(g, l) {
+    const field = W3 && W3.field;
+    if (!field) return;
+    if (jd) await closeJudge();
+    const h = heroById(g, l.hero);
+    const el = document.createElement("div");
+    el.className = "sx-jd";
+    el.innerHTML = `<div class="big skill"><small>亮牌</small><b>${esc(h ? heroName(g, h.key) : "")}</b><em>亮出這張手牌</em></div>`;
+    field.appendChild(el);
+    jd = { el, hero: l.hero, reason: "show", n: 0 };
+    sfx("sx_draw");
+    await wait(0.5);
+    await judgeThrow(g, Object.assign({}, l, { reason: "show" }));
+    await wait(1.6);
+    await closeJudge();
   }
   function judgeStamp(ok) {
     if (!jd || jd.el.querySelector(".stamp")) return;

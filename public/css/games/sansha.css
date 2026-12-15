@@ -241,7 +241,7 @@
 .sx-slots { display: flex; gap: 8px; align-items: center; border: 1px solid var(--sx-edge); background: rgba(255, 255, 255, .5); padding: 4px 10px; font-weight: 800; font-size: .85rem; border-radius: 3px; }
 
 /* 戰鬥（照 設計檔/手機.html） */
-.sx-top { display: flex; align-items: flex-start; gap: 10px; min-height: 0; }
+.sx-ph .sx-top { display: flex; align-items: flex-start; gap: 10px; min-height: 0; }
 .sx-me { position: relative; width: 74px; height: 64px; flex: none; }
 .sx-av { position: absolute; border-radius: 50%; overflow: hidden; background: var(--sx-paper); display: grid; place-items: center; font-family: var(--sx-serif); font-weight: 900;
   border: 2px solid var(--sx-paper); cursor: pointer; padding: 0; }
@@ -405,8 +405,8 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 /* ===== 12-14 戰鬥畫面新版面（使用者的 戰鬥畫面.html）：上排四張武將卡＋最近動作一列＋全寬戰場 ===== */
 .sx-screen .sx-scroll:has(> .sx-battle.v2) { flex: 1 1 auto; }
 .sx-battle.v2 { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
-.sx-top { display: grid; grid-template-columns: 1fr 1fr 34px 1fr 1fr; gap: 8px; align-items: stretch; flex: none; }
-.sx-top .vs { align-self: center; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--sx-wood); border: 2px solid var(--sx-gold);
+.sx-battle .sx-top { display: grid; grid-template-columns: 1fr 1fr 34px 1fr 1fr; gap: 8px; align-items: stretch; flex: none; }
+.sx-battle .sx-top .vs { align-self: center; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--sx-wood); border: 2px solid var(--sx-gold);
   color: var(--sx-paper); font: 900 .8rem var(--sx-serif); box-shadow: 0 4px 10px rgba(0, 0, 0, .35); }
 .sx-hc { position: relative; min-width: 0; background: var(--sx-paper); border: 2px solid var(--sx-edge); border-radius: 3px; padding: 7px 9px 7px; overflow: hidden; cursor: pointer;
   box-shadow: 0 4px 10px rgba(0, 0, 0, .18); transition: box-shadow .25s, transform .25s, filter .4s; }
@@ -466,3 +466,33 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-battle.v2 .sx-turn { top: 0; border-top: 0; border-radius: 0 0 8px 8px; padding: 3px 18px 5px; }
 .sx-in .sx-top { animation: sxDrop .5s cubic-bezier(.2, 0, 0, 1) both; animation-delay: var(--d); }
 .sx-in .sx-logrow { animation: sxPopIn .4s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--d) + .1s); }
+
+/* ---- 12-15 試玩修正：手機右上資訊區、開戰展示照陣營、結束按鈕 ---- */
+.sx-info2 { flex: 0 1 400px; min-width: 0; display: flex; gap: 6px; text-align: left; font-size: .68rem; line-height: 1.25; }
+.sx-info2 .opps { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; max-width: 54%; }
+.sx-info2 .opps .lbl { font-weight: 800; color: var(--sx-muted); font-size: .62rem; }
+.sx-orow { display: flex; align-items: center; gap: 4px; border: 1px solid var(--sx-edge); border-left: 4px solid var(--sx-red); border-radius: 4px; background: rgba(255, 255, 255, .55);
+  padding: 1px 5px 1px 2px; font: inherit; color: var(--sx-ink); white-space: nowrap; overflow: hidden; cursor: pointer; }
+.sx-orow.blue { border-left-color: var(--sx-blue); }
+.sx-orow.dead { opacity: .45; filter: grayscale(1); }
+.sx-orow .av { width: 18px; height: 18px; border-radius: 50%; overflow: hidden; flex: none; background: #efe2c6; display: grid; place-items: center; font-size: .6rem; }
+.sx-orow .av img { width: 100%; height: 100%; object-fit: cover; }
+.sx-orow b { font-family: var(--sx-serif); font-weight: 900; font-size: .8rem; }
+.sx-orow .hp { color: #c2312b; font-weight: 900; font-family: var(--font-num); }
+.sx-orow .hc { color: var(--sx-muted); font-weight: 700; }
+.sx-orow i { font-style: normal; font-weight: 700; }
+.sx-orow i.st { color: var(--sx-plum); }
+.sx-info2 .logs { flex: 1; min-width: 0; border-left: 1px solid var(--sx-edge); padding-left: 6px; display: flex; flex-direction: column; justify-content: flex-end; }
+.sx-info2 .logs p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sx-muted); font-weight: 700; }
+.sx-info2 .logs p.new { color: var(--sx-ink); font-weight: 900; font-size: .74rem; }
+.sx-info2 .logs em { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #999; margin-right: 4px; vertical-align: middle; }
+.sx-info2 .logs em.red { background: var(--sx-red); } .sx-info2 .logs em.blue { background: var(--sx-blue); }
+
+.sx-ph .sx-rdyrow { gap: 10px; align-items: center; }
+.sx-ph .sx-rdy { width: 19%; font-size: 11px; padding-top: 22px; }
+.sx-ph .sx-rdy.red { border-color: var(--sx-red); } .sx-ph .sx-rdy.blue { border-color: var(--sx-blue); }
+.sx-ph .sx-rdy .rib { position: absolute; left: -2px; right: -2px; top: -2px; color: #fff; font-weight: 900; font-size: 1.05em; text-align: center; padding: 2px 0; border-radius: 6px 6px 0 0; }
+.sx-ph .sx-rdy .rib.red { background: var(--sx-red); } .sx-ph .sx-rdy .rib.blue { background: var(--sx-blue); }
+.sx-ph .sx-vs { font: 900 1.6rem var(--sx-serif); color: var(--sx-gold); padding: 0 4px; }
+
+.sx-endbtns { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; }

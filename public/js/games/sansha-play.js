@@ -127,8 +127,13 @@
     const hand = (g.hands || []).map((h) => h.hero + ":" + h.cards.map((c) => c.id).join(",")).join("|");
     const w = g.waiting ? g.waiting.askId + ":" + g.waiting.answered.join(",") : "";
     const turn = g.turn ? g.turn.hero + g.turn.phase : "";
-    return [g.phase, g.paused, g.ask ? g.ask.askId : "", w, turn, hs, hand, (g.pool || []).map((p) => (p.by ? 1 : 0) + (p.key || "")).join(""), (g.drafted || []).join(","), ver, g.winner || ""].join("#");
+    return [g.phase, g.paused, g.ask ? g.ask.askId : "", w, turn, hs, hand, (g.pool || []).map((p) => (p.by ? 1 : 0) + (p.key || "")).join(""), (g.drafted || []).join(","), ver, g.winner || "", (g.again || []).join(","), logKey(g)].join("#");
   }
+
+  const logKey = (g) => {
+    const l = g.log && g.log[g.log.length - 1];
+    return l ? l.i : "";
+  };
 
   function wrap(inner, land) {
     return `<div class="sx sx-ph ${land ? "land" : ""}"><div class="sx-scroll">${inner}</div>
@@ -209,18 +214,22 @@
   }
 
   // ---- 開戰展示 ----
+  // 12-15：照陣營排（我方主・副 VS 對方副・主），每張卡上面標「紅方・主將」，不再照行動順序混在一起
   function readyView(g) {
     const asked = g.ask && g.ask.kind === "ready";
-    const cols = (g.heroes || [])
-      .map((h) => {
-        const mine = h.owner === meId();
-        return `<div class="sx-hero" data-lp="hero:${esc(h.key)}" data-hero="${esc(h.key)}" style="width:20%;font-size:11px;border-color:${h.side === "red" ? "var(--sx-red)" : "var(--sx-blue)"}">
-          <div class="hd">${kd(g, h.key)}<span>${sideName(h.side)}${h.role === "main" ? "主將" : "副將"}</span></div><div class="pic">${pic(g, h.key)}</div>
-          <div class="nm">${esc(heroName(g, h.key))}${mine ? "" : ""}</div><div class="sk">${h.skills.map((s) => esc(skillName(g, s))).join("・")}</div></div>`;
-      })
-      .join("");
+    const me = g.me;
+    const opp = me === "red" ? "blue" : "red";
+    const H = (side, role) => (g.heroes || []).find((h) => h.side === side && h.role === role);
+    const card = (h) =>
+      h
+        ? `<div class="sx-hero sx-rdy ${h.side}" data-lp="hero:${esc(h.key)}" data-hero="${esc(h.key)}">
+          <div class="rib ${h.side}">${h.owner === meId() ? "我方" : "對方"}・${sideName(h.side)}${h.role === "main" ? "主將" : "副將"}</div>
+          <div class="hd">${kd(g, h.key)}<span>${heroDef(g, h.key).hp}血${h.role === "main" ? "＋1" : ""}</span></div><div class="pic">${pic(g, h.key)}</div>
+          <div class="nm">${esc(heroName(g, h.key))}</div><div class="sk">${h.skills.map((s) => esc(skillName(g, s))).join("・")}</div></div>`
+        : "";
+    const cols = `${card(H(me, "main"))}${card(H(me, "sub"))}<div class="sx-vs">VS</div>${card(H(opp, "sub"))}${card(H(opp, "main"))}`;
     return `${headBar(g, "開戰展示", "四將上場！點武將看技能全文，看完按「開始」")}
-      <div class="sx-assign" style="gap:12px">${cols}</div>
+      <div class="sx-assign sx-rdyrow">${cols}</div>
       <div class="sx-foot2"><div class="grow sx-waitmsg">${asked ? "雙方都按「開始」才開打" : "已按開始，等待對手…"}</div>
       ${asked ? `<button class="sx-btn main" data-sx="ready" type="button">開始</button>` : ""}</div>`;
   }
@@ -239,7 +248,12 @@
     return `${headBar(g, "對戰結束")}
       <div class="sx-done ph-main"><div><div style="font-size:56px">${win ? "🏆" : "🏳️"}</div><h2 class="${win ? "sx-red" : "sx-blue"}">${win ? "勝利！" : "敗北"}</h2>
       <div class="sx-muted">${side ? sideName(side.side) : ""}獲勝・共 ${g.round || 0} 輪</div>
-      <button type="button" class="sx-btn" style="margin-top:14px" data-rank-name="${esc(meName(g))}" onclick="PG.openSanshaRank({ name: this.dataset.rankName })">🏆 看排行榜</button></div></div>`;
+      <div class="sx-endbtns">${
+        (g.again || []).includes(me)
+          ? `<span class="sx-waitmsg">已按再來一局，等對手…</span>`
+          : `<button type="button" class="sx-btn main" data-sx="again">⚔ 再來一局${(g.again || []).length ? "（對手已按）" : ""}</button>`
+      }<button type="button" class="sx-btn" data-sx="lobby">回大廳</button>
+      <button type="button" class="sx-btn" data-rank-name="${esc(meName(g))}" onclick="PG.openSanshaRank({ name: this.dataset.rankName })">🏆 看排行榜</button></div></div></div>`;
   }
 
   // ================= 戰鬥 =================
@@ -307,11 +321,52 @@
           <span class="wpn">${esc(wpn)}・距${h.range}</span>${tags.map((t) => `<span class="wpn">${esc(t)}</span>`).join("")}</div>
         <div class="l2">武將技 ${skillChips}${extra}${other ? `<button class="sx-chip" data-view="${esc(other.id)}" type="button" style="background:var(--sx-gold);color:var(--sx-ink)">⇄ 看${other.role === "main" ? "主將" : "副將"}（${other.handCount}）</button>` : ""}</div>
       </div>
-      <div class="sx-opp"><span class="lbl">對手</span>${opp
-        .map((o) => `<button class="sx-oa ${o.alive ? "" : "dead"}" data-lp="hero:${esc(o.key)}" type="button">${pic(g, o.key)}<span class="hp">${o.hp}</span>
-          <span class="sx-cnt ${o.side}">${esc(firstChar(g, o.key))}・${o.handCount}張</span></button>`)
-        .join("")}</div></div>`;
+      ${infoHtml(g, opp)}</div>`;
     return `${top}${handHtml(g, h)}${askHtml(g, h)}${footHtml(g)}`;
+  }
+
+  // ---- 右上資訊區（12-15 試玩）：對手兩將的體力、手牌、裝備＋最近動作，讓人知道現在打到哪裡 ----
+  const EQ_ICON = { weapon: "⚔", armor: "🛡", offHorse: "🐎−1", defHorse: "🐎＋1", treasure: "◈" };
+  function infoHtml(g, opp) {
+    const rows = [...opp]
+      .sort((a, b) => (a.role === "main" ? 1 : 0) - (b.role === "main" ? 1 : 0))
+      .map((o) => {
+        const eq = ["weapon", "armor", "offHorse", "defHorse", "treasure"]
+          .filter((k) => o.equip[k])
+          .map((k) => `<i class="e ${k}">${EQ_ICON[k]}${k === "weapon" || k === "armor" ? esc(cardDef(g, o.equip[k].key).name.slice(0, 2)) : ""}</i>`)
+          .join("");
+        const st = [o.chained ? `<i class="st">⛓橫置</i>` : "", ...o.judge.map((c) => `<i class="st">${esc(cardDef(g, c.key).name.slice(0, 2))}</i>`)].join("");
+        return `<button class="sx-orow ${o.side} ${o.alive ? "" : "dead"}" data-lp="hero:${esc(o.key)}" type="button"><span class="av">${pic(g, o.key)}</span>
+          <b>${esc(heroName(g, o.key))}</b><span class="hp">♥${o.alive ? o.hp : 0}/${o.maxHp}</span><span class="hc">手${o.handCount}</span>${eq}${st}</button>`;
+      })
+      .join("");
+    const logs = (g.log || []).filter((l) => l.type !== "timing" && !(l.type === "pass" && l.need === "wuxie")).slice(-4);
+    const lines = logs
+      .map((l, i) => {
+        const h = l.hero ? heroById(g, l.hero) : null;
+        return `<p class="${i === logs.length - 1 ? "new" : ""}"><em class="${h ? h.side : ""}"></em>${esc(l.text || "")}</p>`;
+      })
+      .join("");
+    return `<div class="sx-info2"><div class="opps"><span class="lbl">對手</span>${rows}</div><div class="logs">${lines || `<p class="sx-muted">還沒有動作</p>`}</div></div>`;
+  }
+  // 現在在等誰、等什麼（伺服器 waiting.hero／need／topic）
+  const WAIT_KIND = { discard: "棄牌", skill: "決定要不要發動技能", chooseCard: "選牌", guanxing: "觀星排牌", ffBasic: "棄一張基本牌（殺自己人）", rescue: "決定要不要出【桃】救人", assign: "設定主副將", ready: "按開始" };
+  function waitWhat(g, w) {
+    if (!w) return "";
+    const left = w.to.filter((p) => !w.answered.includes(p));
+    const h = w.hero ? heroById(g, w.hero) : null;
+    const who = h ? `${h.owner === meId() ? "我方" : "對手"} ${esc(heroName(g, h.key))}` : left.length > 1 ? "雙方" : left[0] === meId() ? "你" : "對手";
+    let act = "";
+    if (w.kind === "play") act = "出牌中";
+    else if (w.kind === "respond") {
+      const src = w.source ? heroById(g, w.source) : null;
+      act = `決定要不要出【${w.need === "shan" ? "閃" : w.need === "tao" ? "桃" : "殺"}】${w.card ? `（${src ? esc(heroName(g, src.key)) + " 的" : ""}【${esc(w.card)}】）` : ""}`;
+    } else if (w.kind === "wuxie") {
+      const ab = w.about;
+      const tg = ab && ab.target ? heroById(g, ab.target) : null;
+      act = `決定要不要出【無懈可擊】${ab ? `（${ab.cancelled ? "反擋" : "擋"}【${esc(cardDef(g, ab.trick).name)}】${tg ? "→" + esc(heroName(g, tg.key)) : ""}）` : ""}`;
+    } else act = `${w.topic ? `【${esc(w.topic)}】` : ""}${WAIT_KIND[w.kind] || "選擇"}`;
+    return `⏳ 等 ${who}：${act}`;
   }
 
   // ---- 手牌區：依詢問決定哪些牌能點 ----
@@ -399,7 +454,8 @@
       if (w && g.turn) {
         const th = heroById(g, g.turn.hero);
         const mineTurn = th && th.owner === meId();
-        txt = w.to.includes(meId()) && w.answered.includes(meId()) ? "已回答，等待對手…" : mineTurn ? `我方 ${esc(heroName(g, th.key))} 的回合` : `對手 ${esc(th ? heroName(g, th.key) : "")} 行動中…`;
+        const what = waitWhat(g, w);
+        txt = w.to.includes(meId()) && w.answered.includes(meId()) ? `已回答，${what || "等待對手…"}` : what || (mineTurn ? `我方 ${esc(heroName(g, th.key))} 的回合` : `對手 ${esc(th ? heroName(g, th.key) : "")} 行動中…`);
       }
       return `<div class="sx-ask"><div class="q sx-waitmsg">${txt}</div></div>`;
     }
@@ -409,7 +465,9 @@
     const btn = (k, label, cls, dis) => `<button class="sx-btn ${cls || ""}" data-sx="${k}" type="button" ${dis ? "disabled" : ""}>${label}</button>`;
     if (t === "play") {
       const o = sel.opt;
-      if (!o) return `<div class="sx-ask"><div class="q">出牌階段：點一張亮的牌或紅色技能${d.shaLeft ? `<small>這回合還能出殺 ${d.shaLeft} 次・攻擊距離 ${d.range}</small>` : `<small>攻擊距離 ${d.range}</small>`}</div></div>`;
+      if (!o)
+        return `<div class="sx-ask"><div class="q">輪到你出牌：① 點一張亮起來的牌（或紅框技能）② 選目標 ③ 按「確認出牌」
+          <small>不想出了就按「結束出牌」・這回合還能出【殺】${d.shaLeft || 0} 次・攻擊距離 ${d.range}（對手在距離內才能殺）</small></div></div>`;
       const needT = o.maxT > 0 && !(o.targets.length === 1 && o.targets[0] === d.hero && o.minT === 1);
       const tOk = !needT || (sel.targets.length >= o.minT && sel.targets.length <= o.maxT);
       const cOk = o.type !== "skill" || !o.cards || (sel.cards.length >= o.minC && sel.cards.length <= o.maxC);
@@ -440,9 +498,10 @@
       const mine = tg.owner === meId();
       const nm = esc(heroName(g, tg.key));
       const trick = esc(cardDef(g, d.trick).name);
-      const res = d.cancelled ? `對方已經用無懈擋下；再打一張＝【${trick}】照常對 ${nm} 生效` : `打出＝【${trick}】對 ${nm} 無效`;
-      return `<div class="sx-ask"><div class="q">${us ? esc(heroName(g, us.key)) + " 的" : ""}【${trick}】→ <span class="sx-wx ${tg.side}">${mine ? "我方" : "對方"}・${nm}</span>
-        <small>${res}・${d.options.length ? "點亮的牌再按打出" : "你沒有能出的牌"}</small></div></div>`;
+      void us;
+      void trick;
+      return `<div class="sx-ask"><div class="q"><span class="sx-wx ${tg.side}">${mine ? "我方" : "對方"}・${nm}</span> ${prompt}
+        <small>${d.options.length ? "點亮的【無懈可擊】再按打出；不出就按「不出」" : "你沒有【無懈可擊】，按「不出」或等時間到"}</small></div></div>`;
     }
     if (t === "wuxie" || t === "rescue") {
       const has = d.options.length;
@@ -714,6 +773,10 @@
     }
     if (k === "ready") {
       send({});
+      return true;
+    }
+    if (k === "again" || k === "lobby") {
+      ctxRef.send(k, {});
       return true;
     }
     if (!ask) return true;
