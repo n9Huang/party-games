@@ -7,7 +7,8 @@
   const PG = (window.PG = window.PG || {});
   const CONFIG = {
     apiKey: "AIzaSyDbUSvSnMjQPg0UmDNNNKQMtuAAEvRody8",
-    authDomain: "partyking-adb5b.firebaseapp.com",
+    // 登入處理頁走自己的網域（伺服器代理 /__/auth/），iPhone Safari 才不會卡住；本機開發用 firebaseapp.com
+    authDomain: /\.onrender\.com$/.test(location.hostname) ? location.host : "partyking-adb5b.firebaseapp.com",
     projectId: "partyking-adb5b",
     appId: "1:965950062780:web:ec7ba828b524689068d0b9",
   };
@@ -98,21 +99,36 @@
   // LINE、Facebook、Instagram 的內建瀏覽器，Google 不給登入
   const inApp = () => /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
 
+  // 打名字那頁一出現就先載好 SDK：按下按鈕要「馬上」開登入視窗，中間不能等，不然 iPhone 會擋彈出視窗
+  function preload() {
+    if (navigator.onLine !== false) loadSdk().catch(() => {});
+  }
+
   async function signIn(nick) {
     if (inApp()) return PG.toast ? PG.toast(t("auth.inApp")) : alert(t("auth.inApp"));
     state.busy = true;
     emitChange();
+    // 保險：一分鐘還沒回來就把按鈕放回來，可以再按一次
+    const guard = setTimeout(() => {
+      if (state.busy) {
+        state.busy = false;
+        emitChange();
+        if (PG.toast) PG.toast(t("auth.fail"));
+      }
+    }, 60000);
     try {
-      const auth = await loadSdk();
-      await firstAuth;
+      const ready = window.firebase && window.firebase.apps && window.firebase.apps.length;
+      const auth = ready ? window.firebase.app().auth() : await loadSdk();
       if (!auth.currentUser) await auth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider());
       store("pg:auth", "1");
       const r = await refreshAccount();
       if (r.ok && !r.account) await claimDialog(r.claimable || [], nick);
       else if (!r.ok && PG.toast) PG.toast(t(state.off ? "auth.off" : "auth.fail"));
     } catch (e) {
-      if (e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request" && PG.toast) PG.toast(t("auth.fail"));
+      console.warn("google sign-in", e && e.code, e && e.message);
+      if (e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request" && PG.toast) PG.toast(t("auth.fail") + (e && e.code ? ` (${e.code})` : ""));
     }
+    clearTimeout(guard);
     state.busy = false;
     emitChange();
   }
@@ -169,5 +185,5 @@
     });
   }
 
-  PG.auth = { state, init, signIn, signOut, token, claim: () => refreshAccount().then((r) => r.ok && !r.account && claimDialog(r.claimable || [], "")), onChange: (f) => subs.push(f) };
+  PG.auth = { state, init, preload, signIn, signOut, token, claim: () => refreshAccount().then((r) => r.ok && !r.account && claimDialog(r.claimable || [], "")), onChange: (f) => subs.push(f) };
 })();

@@ -27,6 +27,30 @@ const io = new Server(server, {
 // Render 在代理後面：讓 req.ip 是真正的使用者 IP（語音 API 的每 IP 次數限制要用）
 app.set("trust proxy", 1);
 
+// Google 登入的處理頁（/__/auth/…）轉給 Firebase：讓登入視窗跟遊戲同一個網域
+// iPhone Safari 會擋跨網域的登入資料，authDomain 用 firebaseapp.com 時登入視窗回不來（12-15 實測卡在「登入中」）
+// 做法照 Firebase 官方「redirect best practices」選項 3：自己的網域代理 /__/auth/ 和 /__/firebase/
+const FIREBASE_AUTH_HOST = "https://partyking-adb5b.firebaseapp.com";
+app.all(/^\/__\/(auth|firebase)\//, express.raw({ type: () => true, limit: "64kb" }), async (req, res) => {
+  try {
+    const post = req.method === "POST";
+    const r = await fetch(FIREBASE_AUTH_HOST + req.originalUrl, {
+      method: post ? "POST" : "GET",
+      headers: post ? { "content-type": req.get("content-type") || "application/x-www-form-urlencoded" } : {},
+      body: post && Buffer.isBuffer(req.body) ? req.body : undefined,
+      redirect: "manual",
+    });
+    res.status(r.status);
+    for (const h of ["content-type", "cache-control", "location"]) {
+      const v = r.headers.get(h);
+      if (v) res.set(h, v);
+    }
+    res.send(Buffer.from(await r.arrayBuffer()));
+  } catch (e) {
+    res.status(502).send("auth proxy error");
+  }
+});
+
 app.use(express.static(path.join(__dirname, "..", "public")));
 
 app.get("/healthz", (req, res) => res.send("ok"));

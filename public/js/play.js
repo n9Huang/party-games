@@ -279,6 +279,7 @@
         lastKey = null;
         render();
       });
+    if (!PG.auth.state.user) PG.auth.preload();
     document.getElementById("authBox").addEventListener("click", (e) => {
       const nick = document.getElementById("name").value.trim();
       if (e.target.closest("#authIn")) PG.auth.signIn(nick);
