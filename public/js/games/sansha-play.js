@@ -312,7 +312,8 @@
     if (h.flipped) st.push("蓋牌");
     if (h.onCard.length) st.push(`武將牌上 ${h.onCard.length}`);
     if (h.tian && h.tian.length) st.push(`田 ${h.tian.length}`);
-    const jd = h.judge.map((c) => `<span class="jc ${isRed(c) ? "r" : "b"}"><i></i>${esc(cardDef(g, c.key).name)}<em>${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}</em></span>`).join("");
+    // 12-15 使用者：裝備、判定區改成半張大的小卡（判定牌橫放）
+    const jd = h.judge.map((c) => `<span class="jdw">${miniCard(g, c)}</span>`).join("");
     const top = `<div class="sx-top v2">
       <div class="sx-mecol">
         <div class="sx-me">
@@ -322,9 +323,8 @@
         </div>
         <div class="sx-who">
           <div class="l1"><span class="sx-rp ${g.me}">${h.role === "main" ? "主將" : "副將"}</span><b>${esc(heroName(g, h.key))}</b>${hpHtml(h)}${st.map((t) => `<span class="stt">${esc(t)}</span>`).join("")}</div>
-          <div class="l2"><span class="lb">武將技</span>${skillChips}${extra}</div>
-          <div class="l3"><span class="lb">裝備</span>${equipChips(g, h)}<span class="rg">距${h.range}</span></div>
-          ${jd ? `<div class="l3"><span class="lb">判定區</span>${jd}</div>` : ""}
+          <div class="l2"><span class="lb">武將技</span>${skillChips}${extra}<span class="rg">攻擊距離 ${h.range}</span></div>
+          <div class="l4">${EQ_SLOTS.filter((k) => h.equip[k]).map((k) => miniCard(g, h.equip[k])).join("") || `<span class="none">空手</span>`}${jd ? `<span class="jdz">${jd}</span>` : ""}</div>
         </div>
       </div>
       ${infoHtml(g, opp)}</div>`;
@@ -333,16 +333,14 @@
     return `${bgch}${top}<div class="sx-handarea">${handHtml(g, h)}${peekHtml(g, other)}</div>${askHtml(g, h)}${footHtml(g)}`;
   }
 
-  // 裝備：圖示＋名字＋花色點數
   const EQ_SLOTS = ["weapon", "armor", "offHorse", "defHorse", "treasure"];
   const EQ_NAME = { weapon: "武器", armor: "防具", offHorse: "進攻馬（-1）", defHorse: "防禦馬（+1）", treasure: "寶物" };
   const EQ_SYM = { weapon: "⚔", armor: "🛡", offHorse: "🐎", defHorse: "🐎", treasure: "◈" };
-  function equipChips(g, h) {
-    const out = EQ_SLOTS.filter((k) => h.equip[k]).map((k) => {
-      const c = h.equip[k];
-      return `<span class="eqc ${k}" data-lp="card:${esc(c.key)}"><i>${EQ_SYM[k]}</i>${esc(cardDef(g, c.key).name)}<em class="${isRed(c) ? "r" : ""}">${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}</em></span>`;
-    });
-    return out.join("") || `<span class="none">空手</span>`;
+  // 裝備、判定區的小卡：半張大，圖＋名字＋花色點數
+  function miniCard(g, c) {
+    const d = cardDef(g, c.key);
+    return `<span class="sx-card mini ${cardKind(g, c)}" data-lp="card:${esc(c.key)}"><span class="t"><b>${esc(d.name)}</b></span>
+      ${d.img ? `<span class="ic pic" style="background-image:url('${esc(d.img)}')"></span>` : `<span class="ic">${esc(d.name.slice(0, 1))}</span>`}<span class="st ${isRed(c) ? "r" : "b"}">${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}</span></span>`;
   }
   // 五格裝備欄（有裝＝實框圖示、沒裝＝虛線空格）
   function equipSlots(g, h) {

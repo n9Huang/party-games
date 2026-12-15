@@ -547,7 +547,7 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 /* ===== 12-15 手機出牌介面 v2（使用者的 手機出牌介面.html）===== */
 .sx-ph .sx-scroll { position: relative; overflow: hidden; isolation: isolate; }
 .sx-ph .sx-bgch { position: absolute; right: -56px; bottom: -48px; height: 135%; width: auto; opacity: .1; mix-blend-mode: multiply; pointer-events: none; z-index: -1; }
-.sx-ph .sx-top.v2 { display: grid; grid-template-columns: 1.35fr .8fr 1.05fr; gap: 10px; align-items: start; }
+.sx-ph .sx-top.v2 { display: grid; grid-template-columns: 1.6fr .8fr .9fr; gap: 10px; align-items: start; }
 .sx-ph .sx-top.v2 .sx-info2 { display: contents; }
 .sx-mecol { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
 .sx-top.v2 .sx-who { gap: 3px; }
@@ -606,3 +606,16 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 @keyframes sxOrbOut { 0% { transform: translate(-260px, 48px) scale(1.18) rotate(-14deg); } 55% { transform: translate(-110px, -24px) scale(.92) rotate(6deg); } 100% { transform: scale(.82); } }
 .sx-hand.sx-orb-in { animation: sxOrbIn .52s cubic-bezier(.34, 1.25, .64, 1) both; }
 .sx-peek.sx-orb-out { animation: sxOrbOut .52s cubic-bezier(.34, 1.25, .64, 1) both; }
+/* 裝備、判定區小卡（半張大；判定牌橫放）*/
+.sx-who .l4 { display: flex; gap: 4px; align-items: flex-end; flex-wrap: nowrap; margin-top: 1px; }
+.sx-who .l2 .rg { margin-left: 4px; }
+.sx-card.mini { width: 46px; height: 66px; padding: 0 3px 2px; border-width: 1.5px; border-radius: 3px; cursor: default; box-shadow: 0 2px 4px rgba(0, 0, 0, .25); display: flex; flex-direction: column; }
+.sx-card.mini .t { margin: 0 -3px; padding: 1px 2px; border-bottom: 0; justify-content: center; }
+.sx-card.mini .t b { font-size: 9px; line-height: 1.2; white-space: nowrap; letter-spacing: -.5px; color: #fff; }
+.sx-card.mini .ic { font-size: 1rem; } .sx-card.mini .ic.pic { margin: 0 -3px -2px; }
+.sx-card.mini .st { position: absolute; left: 2px; bottom: 1px; font: 800 9px/1 var(--font-num); background: rgba(250, 243, 227, .92); border-radius: 2px; padding: 1px 2px; color: var(--sx-ink); }
+.sx-card.mini .st.r { color: #b0251c; }
+.sx-who .jdz { display: inline-flex; gap: 4px; align-items: flex-end; margin-left: 8px; padding-left: 8px; border-left: 1px dashed rgba(158, 42, 34, .4); }
+.sx-who .jdz .lb { align-self: center; writing-mode: vertical-rl; letter-spacing: 2px; }
+.jdw { width: 66px; height: 46px; position: relative; flex: none; }
+.jdw .sx-card.mini { position: absolute; left: 10px; top: -10px; transform: rotate(90deg); }
