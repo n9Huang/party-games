@@ -400,6 +400,8 @@
         const tg = ab && ab.target ? heroById(g, ab.target) : null;
         const about = ab ? `（${ab.cancelled ? "反擋" : "擋"}【${esc(cardDef(g, ab.trick).name)}】${tg ? ` → <b class="${tg.side === "red" ? "sx-red" : "sx-blue"}" style="color:${tg.side === "red" ? "#ff9b8f" : "#9cc3ff"}">${esc(heroName(g, tg.key))}</b>` : ""}）` : "";
         wxMark(tg ? tg.id : null);
+        // 在等誰：直接標在那位武將頭上（12-15 使用者：這個可以做）；無懈有自己的標記、出牌有光圈
+        waitMark(w.kind !== "wuxie" && w.kind !== "play" && w.hero ? w.hero : null, waitTag(w));
         // 播報：開無懈窗口時唸一句（排在動作後面，順序才對）
         if (ab && !ab.cancelled && w.askId !== saidWx) {
           saidWx = w.askId;
@@ -415,6 +417,7 @@
       } else {
         wait.style.display = "none";
         wxMark(null);
+        waitMark(null);
       }
     }
     const fin = document.getElementById("sxFinal");
@@ -1778,6 +1781,20 @@
   }
 
   // 等無懈可擊時：被這張錦囊指到的人頭上掛「無懈？」，大家知道是在擋誰的
+  function waitTag(w) {
+    if (w.kind === "respond") return `⏳ 出${w.need === "shan" ? "閃" : w.need === "tao" ? "桃" : "殺"}？`;
+    if (w.kind === "discard") return "⏳ 棄牌中";
+    return `⏳ ${w.topic || KIND_NAME[w.kind] || "選擇"}`;
+  }
+  function waitMark(id, text) {
+    if (!W3) return;
+    const key = id ? id + "|" + text : null;
+    if (W3.wm && W3.wm.key === key) return;
+    if (W3.wm) W3.wm.L.life = W3.wm.L.age + 0.01;
+    W3.wm = null;
+    const fig = id && W3.figs[id];
+    if (fig) W3.wm = { key, L: label("pop wx wait", text, fig, 2.9, Infinity) };
+  }
   function wxMark(id) {
     if (!W3) return;
     if (W3.wx && W3.wx.id === id) return;

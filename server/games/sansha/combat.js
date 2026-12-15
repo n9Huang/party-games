@@ -184,7 +184,7 @@ module.exports = {
           prompt: this.wuxiePrompt(trickKey, target, user, cancelled),
           data: { type: "wuxie", trick: trickKey, target: target ? target.id : null, user: user ? user.id : null, cancelled, options: opts },
           def: { pass: true },
-          timeout: A.RESPOND_MS,
+          timeout: A.WUXIE_MS,
           validate: (a) => {
             if (!a || a.pass || !a.cardId) return { pass: true };
             if (!opts.some((o) => o.cardId === String(a.cardId))) throw bad("不能出這張牌");

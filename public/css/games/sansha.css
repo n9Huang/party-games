@@ -511,3 +511,4 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-showcard .cd i { position: absolute; top: 6px; right: 8px; font-style: normal; font-weight: 900; }
 .sx-showcard .cd.red i { color: #c2312b; }
 .sx-showcard .cd .pic { margin-top: 4px; aspect-ratio: 1; background-size: cover; background-position: center; border-radius: 3px; }
+.sx-ov .pop.wx.wait { background: rgba(43, 29, 20, .88); border: 2px solid #e8c873; }

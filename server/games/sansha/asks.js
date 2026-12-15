@@ -2,7 +2,8 @@
 // data 是給畫面看的公開內容（選項清單），畫面不用自己算哪些能選
 const { bad } = require("./engine-errors");
 
-const RESPOND_MS = 6000; // 回應窗口（閃、桃、無懈）
+const RESPOND_MS = 6000; // 回應窗口（閃、桃）
+const WUXIE_MS = 5000; // 無懈可擊窗口（12-15 使用者：先縮短到 5 秒試試）
 const CHOOSE_MS = 15000; // 一般選擇（要不要發動技能、選目標、選牌）
 const PLAY_MS = 60000; // 出牌階段（整個階段共用）
 const DISCARD_MS = 15000; // 棄牌階段
@@ -112,4 +113,4 @@ function cardAndTarget(prompt, cards, targets, { timeout = CHOOSE_MS, data } = {
   };
 }
 
-module.exports = { yesNo, pickOne, pickCards, pickTargets, cardAndTarget, pickN, RESPOND_MS, CHOOSE_MS, PLAY_MS, DISCARD_MS };
+module.exports = { yesNo, pickOne, pickCards, pickTargets, cardAndTarget, pickN, RESPOND_MS, WUXIE_MS, CHOOSE_MS, PLAY_MS, DISCARD_MS };

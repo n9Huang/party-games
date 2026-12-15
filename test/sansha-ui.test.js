@@ -173,14 +173,17 @@ test("電腦對手（測試模式）：1 位玩家就能開，電腦自己回答
   g.start();
   assert.strictEqual(g.screenView().sides.find((s) => s.id === "bot").name, "電腦");
   const rng = mulberry32(12);
-  for (let i = 0; i < 40000 && g.phase !== "final"; i++) {
-    const q = g.engine.pending;
-    if (q && q.to.includes("a") && q.answers.a === undefined) g.onPlayerAction("a", "answer", Object.assign({ askId: q.id }, q.specs.a.bot(rng)));
-    else await new Promise((r) => setImmediate(r));
+  try {
+    for (let i = 0; i < 40000 && g.phase !== "final"; i++) {
+      const q = g.engine.pending;
+      if (q && q.to.includes("a") && q.answers.a === undefined) g.onPlayerAction("a", "answer", Object.assign({ askId: q.id }, q.specs.a.bot(rng)));
+      else await new Promise((r) => setTimeout(r, 0));
+    }
+    assert.strictEqual(g.phase, "final");
+    assert.ok(g.recorded);
+  } finally {
+    g.dispose();
   }
-  assert.strictEqual(g.phase, "final");
-  assert.ok(g.recorded);
-  g.dispose();
   const two = fakeRoom(["a", "b"]);
   assert.throws(() => new SanshaGame(two, { vs: 1 }));
 });
