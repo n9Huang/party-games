@@ -639,6 +639,7 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-ph .sx-ask .sx-tg, .sx-ph .sx-ask > .sx-btn { flex: none; white-space: nowrap; }
 .sx-tg .role { font-style: normal; font-size: .7rem; background: var(--sx-ink); color: #f3d77a; border-radius: 999px; padding: 0 6px; margin-right: 4px; }
 .sx-handarea > .sx-hand { zoom: var(--hz, 1); }
-.sx-peek:not(.float) { top: -42px; transform: scale(calc(.8 * var(--hz, 1))); background: #efe3c8; }
+.sx-peek:not(.float) { top: -26px; transform: scale(calc(.8 * var(--hz, 1))); background: #efe3c8; }
 .sx-ph .sx-who .l4 { min-height: 66px; } /* 上方高度固定，右下空出來給另一位的手牌 */
 .sx-card.off { opacity: 1; filter: grayscale(.9) brightness(1.08) contrast(.55); }
+.sx-ph .sx-bgch { right: auto; bottom: auto; left: 50%; top: 50%; height: 110%; transform: translate(-50%, -50%); } /* 主／侍大字放中間（12-16 使用者） */
