@@ -576,6 +576,35 @@
     }
     if (g.phase !== "assign") assignPick = { main: null, sub: null };
     if (changed) cardsIn(g);
+    showIn(g);
+  }
+
+  // 亮牌（火攻的展示，12-15 使用者）：手機右上角蓋一張大牌，3.5 秒後收掉；剛進畫面時不補播舊的
+  let lastShowI = null;
+  function showIn(g) {
+    const logs = g.log || [];
+    const maxI = logs.length ? logs[logs.length - 1].i : 0;
+    if (lastShowI === null || g.phase !== "battle") {
+      lastShowI = maxI;
+      return;
+    }
+    const fresh = logs.filter((l) => l.i > lastShowI && l.type === "show");
+    lastShowI = Math.max(lastShowI, maxI);
+    const l = fresh[fresh.length - 1];
+    if (!l) return;
+    const m = (l.text || "").match(/【([^】]+)】\s*([♠♥♣♦])\s*(\S+)\s*$/);
+    if (!m) return;
+    const d = Object.values((g.defs && g.defs.cards) || {}).find((x) => x.name === m[1]) || { name: m[1] };
+    const h = l.hero ? heroById(g, l.hero) : null;
+    document.querySelectorAll(".sx-showcard").forEach((x) => x.remove());
+    const el = document.createElement("div");
+    el.className = "sx sx-showcard";
+    el.innerHTML = `<div class="hd">${h ? `<span class="sx-nm ${h.side}">${esc(heroName(g, h.key))}</span>` : ""} 亮出</div>
+      <div class="cd ${m[2] === "♥" || m[2] === "♦" ? "red" : ""}"><b>${esc(m[1])}</b><i>${m[2]}${esc(m[3])}</i>${d.img ? `<div class="pic" style="background-image:url('${esc(d.img)}')"></div>` : ""}</div>`;
+    el.addEventListener("click", () => el.remove());
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add("out"), 3500);
+    setTimeout(() => el.remove(), 3900);
   }
 
   // 手機發牌（12-14）：畫面上方出現牌堆，牌背一張張飛到手牌的位置，到了再翻成正面

@@ -500,3 +500,14 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-mini { font-size: .7rem; font-weight: 800; color: var(--sx-muted); border: 1px solid var(--sx-edge); border-radius: 999px; padding: 0 8px; white-space: nowrap; }
 .sx-nm { display: inline-block; padding: 0 5px; margin: 0 1px; border: 2px solid var(--sx-red); border-radius: 4px; color: var(--sx-red); line-height: 1.2; }
 .sx-nm.blue { border-color: var(--sx-blue); color: var(--sx-blue); }
+/* 手機亮牌（火攻展示）：右上角蓋在最上面 */
+.sx-showcard { position: fixed; z-index: 90; top: max(10px, var(--safe-top)); right: max(12px, var(--safe-right)); width: 150px; padding: 8px; border-radius: 10px; background: rgba(43, 29, 20, .92);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .5); color: var(--sx-paper); text-align: center; animation: sxPopIn .25s ease both; transition: opacity .35s, transform .35s; }
+.sx-showcard.out { opacity: 0; transform: translateY(-12px); }
+.sx-showcard .hd { font-weight: 900; font-size: .85rem; margin-bottom: 6px; }
+.sx-showcard .sx-nm { background: var(--sx-paper); }
+.sx-showcard .cd { position: relative; background: var(--sx-paper); color: var(--sx-ink); border: 2px solid var(--sx-gold); border-radius: 6px; padding: 6px; }
+.sx-showcard .cd b { display: block; font: 900 1.1rem var(--sx-serif); }
+.sx-showcard .cd i { position: absolute; top: 6px; right: 8px; font-style: normal; font-weight: 900; }
+.sx-showcard .cd.red i { color: #c2312b; }
+.sx-showcard .cd .pic { margin-top: 4px; aspect-ratio: 1; background-size: cover; background-position: center; border-radius: 3px; }
