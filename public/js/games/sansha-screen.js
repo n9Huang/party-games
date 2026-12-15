@@ -1502,8 +1502,15 @@
       sayQ.length = 0;
       return;
     }
-    const t = sayText(l);
+    let t = sayText(l);
     if (!t) return;
+    // 武將技（12-15 使用者）：先唸「誰 發動 什麼技能」，再唸內容
+    if (l.type === "skill" && l.hero && l.skill && g.defs && g.defs.skills[l.skill]) {
+      const h = heroById(g, l.hero);
+      const sk = g.defs.skills[l.skill].name;
+      const rest = t.replace(new RegExp("^" + sk + "[：:]\\s*"), "");
+      t = `${h ? heroName(g, h.key) : ""}發動${sk}。${rest}`;
+    }
     sayQ.push(t);
     if (sayQ.length > 8) sayQ.splice(0, sayQ.length - 8);
     sayNext();
