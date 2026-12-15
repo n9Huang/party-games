@@ -371,7 +371,7 @@
       .map((o) => {
         const st = [o.chained ? `<i class="st">⛓</i>` : "", ...o.judge.map((c) => `<i class="st">${esc(cardDef(g, c.key).name.slice(0, 1))}</i>`)].join("");
         return `<button class="sx-orow ${o.side} ${o.alive ? "" : "dead"}" data-lp="hero:${esc(o.key)}" type="button">
-          <b>${esc(heroName(g, o.key))}</b><span class="hp">♥${o.alive ? o.hp : 0}</span><span class="hc">手${o.handCount}</span>${st}${equipSlots(g, o)}</button>`;
+          <b>${esc(heroName(g, o.key))}</b><span class="hp">♥${o.alive ? o.hp : 0}</span><span class="hcb" title="手牌 ${o.handCount} 張">${o.handCount}</span>${st}${equipSlots(g, o)}</button>`;
       })
       .join("");
     const logs = (g.log || []).filter((l) => l.type !== "timing" && !(l.type === "pass" && l.need === "wuxie")).slice(-4);

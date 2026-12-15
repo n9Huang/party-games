@@ -619,3 +619,6 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-who .jdz .lb { align-self: center; writing-mode: vertical-rl; letter-spacing: 2px; }
 .jdw { width: 66px; height: 46px; position: relative; flex: none; }
 .jdw .sx-card.mini { position: absolute; left: 10px; top: -10px; transform: rotate(90deg); }
+/* 對手手牌數：小牌背中間寫數字 */
+.sx-orow .hcb { width: 14px; height: 19px; flex: none; display: grid; place-items: center; border-radius: 2px; border: 1px solid var(--sx-gold);
+  background: #2b1d14 url("/img/sansha-ui/card-back.webp") center / cover; color: #fff; font: 900 .62rem/1 var(--font-num); text-shadow: 0 0 2px #000, 0 0 3px #000; }
