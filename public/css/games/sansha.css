@@ -467,6 +467,19 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-in .sx-top { animation: sxDrop .5s cubic-bezier(.2, 0, 0, 1) both; animation-delay: var(--d); }
 .sx-in .sx-logrow { animation: sxPopIn .4s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--d) + .1s); }
 
+/* ===== 12-15 iPad 新版面 v3：左欄四卡（藍上紅下）＋右邊大戰場＋最近動作疊在戰場右下 ===== */
+.sx-battle.v3 { display: grid; width: 100%; align-self: stretch; grid-template-columns: minmax(260px, 28%) 1fr; grid-template-rows: minmax(0, 1fr); gap: 10px; }
+.sx-battle.v3 .sx-top { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.sx-battle.v3 .sx-top .sx-hc { flex: 1 1 0; min-height: 0; }
+.sx-battle.v3 .sx-top .vs { align-self: center; margin: -2px 0; width: 30px; height: 30px; flex: none; }
+.sx-battle.v3 .sx-field { min-height: 0; }
+.sx-logov { position: absolute; right: 10px; bottom: 10px; width: min(330px, 42%); z-index: 5; text-align: left; background: rgba(20, 12, 6, .55); border-radius: 10px; padding: 8px 10px; color: #fff; font-size: 13px; line-height: 1.45; pointer-events: none; }
+.sx-logov h4 { margin: 0 0 4px; font-size: 12px; opacity: .8; display: flex; justify-content: space-between; }
+.sx-logov p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .8; }
+.sx-logov p:last-child { opacity: 1; font-weight: 900; font-size: 15px; }
+.sx-logov em { display: inline-block; font-style: normal; font-size: 11px; font-weight: 900; border-radius: 3px; padding: 0 4px; margin-right: 5px; background: #666; }
+.sx-logov em.red { background: #9e2a22; } .sx-logov em.blue { background: #274c77; }
+
 /* ---- 12-15 試玩修正：手機右上資訊區、開戰展示照陣營、結束按鈕 ---- */
 .sx-info2 { flex: 0 1 400px; min-width: 0; display: flex; gap: 6px; text-align: left; font-size: .68rem; line-height: 1.25; }
 .sx-info2 .opps { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; max-width: 54%; }

@@ -283,10 +283,10 @@
 
   // ================= 戰鬥 =================
   function battleHtml(g) {
-    // 12-14 使用者的新版面：上排四張武將卡（藍主｜藍副 VS 紅副｜紅主，跟戰場站位一樣）＋一列最近動作＋全寬戰場
-    return `<div class="sx-battle v2"><section class="sx-top" id="sxLeft"></section><section class="sx-logrow" id="sxLogRow"></section>
+    // 12-15 試玩後新版面：左邊一欄四張武將卡（藍主、藍副 VS 紅副、紅主），右邊大戰場，最近動作 10 行疊在戰場右下
+    return `<div class="sx-battle v2 v3"><section class="sx-top" id="sxLeft"></section>
       <section class="sx-field" id="sxField"><div class="sx-turn" id="sxTurn"><b>開戰</b><small></small></div><div class="sx-fieldmsg" id="sxLoad">載入 3D 戰場中…</div><div class="sx-ov" id="sxOv"></div>
-        <div class="sx-waitbox" id="sxWait"></div></section>
+        <div class="sx-logov" id="sxLogRow"></div><div class="sx-waitbox" id="sxWait"></div></section>
       <div id="sxFinal"></div></div>`;
   }
 
@@ -356,12 +356,12 @@
     return `${heroCard(g, H("blue", "main"), actor)}${heroCard(g, H("blue", "sub"), actor)}<div class="vs">VS</div>${heroCard(g, H("red", "sub"), actor)}${heroCard(g, H("red", "main"), actor)}`;
   }
   function logRowHtml(g) {
-    const ls = (g.log || []).filter((l) => l.type !== "timing" && !l.debug).slice(-3).reverse();
+    const ls = (g.log || []).filter((l) => l.type !== "timing" && !l.debug).slice(-10);
     const tag = (l) => {
       const h = l.hero ? heroById(g, l.hero) : null;
       return h ? `<em class="${h.side}">${h.side === "red" ? "紅" : "藍"}</em>` : `<em>戰局</em>`;
     };
-    return `<span class="lb">最近動作<small>牌堆 ${g.deckCount}</small></span>${ls.map((l) => `<p>${tag(l)}<span>${esc(l.text)}</span></p>`).join("")}`;
+    return `<h4><span>最近動作</span><span>牌堆 ${g.deckCount}</span></h4>${ls.map((l) => `<p>${tag(l)}${esc(l.text)}</p>`).join("")}`;
   }
   function logHtml(g) {
     const ls = (g.log || []).filter((l) => !["timing", "pass"].includes(l.type) || l.type === "pass").slice(-4).reverse();
@@ -737,7 +737,7 @@
       if (!w || !h) return;
       renderer.setSize(w, h, false);
       cam.aspect = w / h;
-      cam.fov = w / h < 1.1 ? 50 : w / h > 2 ? 30 : 40; // 新版面戰場又寬又矮：縮小視角，人物才不會變小
+      cam.fov = Math.max(30, Math.min(52, 40 + (1.5 - w / h) * 25)); // 跟著戰場長寬比調視角，左右看到的範圍差不多（四人都在畫面內）
       cam.updateProjectionMatrix();
     };
     W3.ro = new ResizeObserver(resize);
