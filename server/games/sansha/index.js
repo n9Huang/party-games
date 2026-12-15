@@ -146,7 +146,9 @@ class SanshaGame {
         return h ? { hero: h.key, name: (e.heroDefs[h.key] || {}).name || null } : null;
       };
       const p = this.room.getPlayer(pid);
-      return { playerId: pid, name: p ? p.name : null, main: pick("main"), sub: pick("sub") };
+      const acc = p && p.account;
+      // 有登入：記帳號的名字（排行榜用）；沒登入：訪客，這場不進排行榜（sansha-stats.js 會略過）
+      return { playerId: pid, uid: acc ? acc.uid : null, name: acc ? acc.name : p ? p.name : null, nick: p ? p.name : null, main: pick("main"), sub: pick("sub") };
     };
     const loser = e.pids.find((p) => p !== e.winner);
     records.recordSansha({ winner: side(e.winner), losers: [side(loser)], rounds: e.round });

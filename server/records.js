@@ -17,6 +17,7 @@ const state = {
   queue: [],
 };
 let db = null;
+let authApi = null;
 let ready = null;
 let triedAt = 0;
 
@@ -37,6 +38,7 @@ function init() {
       state.projectId = cred.project_id || null;
       const admin = require("firebase-admin");
       const app = admin.apps.find((a) => a.name === "records") || admin.initializeApp({ credential: admin.credential.cert(cred) }, "records");
+      authApi = admin.auth(app);
       const store = admin.firestore(app);
       await store.doc(META_DOC).get(); // 試讀一次，確認金鑰和資料庫都正常
       db = store;
@@ -89,6 +91,7 @@ async function flush() {
       const m = state.queue[0];
       await db.collection(COL_MATCHES).add(m);
       state.queue.shift();
+      statsCache = null; // 有新的一場，排行榜重算
     }
   } catch (e) {
     state.error = String((e && e.message) || e).slice(0, 200);
@@ -121,4 +124,79 @@ async function status() {
   };
 }
 
-module.exports = { init, recordSansha, status };
+// ---- 排行榜 ----
+// 全部場次讀進來算（資料量小：一年幾百場）；快取 5 分鐘，有新的一場就清掉
+// Firestore 沒設定或連不上時，用 git 裡的舊表資料（本機開發也看得到）
+let statsCache = null;
+async function sanshaStats() {
+  if (statsCache && Date.now() - statsCache.t < 5 * 60 * 1000) return statsCache.data;
+  const { compute } = require("./sansha-stats");
+  let matches;
+  let from = "firestore";
+  await init();
+  if (db && state.ok) {
+    try {
+      const snap = await db.collection(COL_MATCHES).get();
+      matches = snap.docs.map((d) => d.data());
+    } catch (e) {
+      state.error = String((e && e.message) || e).slice(0, 200);
+    }
+  }
+  if (!matches) {
+    matches = require(path.join(__dirname, "..", "data", "sansha", "legacy-matches.json")).matches;
+    from = "local";
+  }
+  const data = { ...compute(matches), from, at: new Date().toISOString() };
+  statsCache = { t: Date.now(), data };
+  return data;
+}
+
+// ---- 登入（Google，Firebase Auth）----
+// 手機用 Firebase 網頁 SDK 登入後拿 idToken 給伺服器；伺服器驗證後才相信 uid
+// accounts/{uid}：{ name（排行榜上的名字）, email, at }；names/{名字小寫}：{ uid, name } 防止兩個帳號用同一個名字
+const nameKey = (n) => String(n || "").trim().toLowerCase();
+
+async function verifyToken(idToken) {
+  if (!idToken || typeof idToken !== "string" || idToken.length > 4000) return null;
+  await init();
+  if (!authApi) return null;
+  try {
+    const d = await authApi.verifyIdToken(idToken);
+    return { uid: d.uid, email: d.email || null };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function getAccount(uid) {
+  if (!db || !uid) return null;
+  const doc = await db.doc(`accounts/${uid}`).get();
+  return doc.exists ? doc.data() : null;
+}
+
+// 還沒被認領、而且在排行榜上出現過的名字（給第一次登入的人挑「我是舊表的誰」）
+async function claimableNames() {
+  const stats = await sanshaStats();
+  const taken = new Set();
+  if (db) (await db.collection("names").get()).docs.forEach((d) => taken.add(d.id));
+  return stats.players.filter((p) => !taken.has(nameKey(p.name))).sort((a, b) => b.n - a.n).map((p) => ({ name: p.name, n: p.n }));
+}
+
+// 第一次登入：決定排行榜上的名字（可以是舊表的名字＝認領舊戰績，或新名字）
+async function claimName(uid, email, rawName) {
+  const name = String(rawName || "").trim().replace(/\s+/g, " ").slice(0, 12);
+  if (!name) return { ok: false, error: "name" };
+  const accRef = db.doc(`accounts/${uid}`);
+  const nameRef = db.doc(`names/${nameKey(name)}`);
+  return db.runTransaction(async (tx) => {
+    const [acc, nm] = await Promise.all([tx.get(accRef), tx.get(nameRef)]);
+    if (acc.exists) return { ok: true, account: acc.data() };
+    if (nm.exists && nm.data().uid !== uid) return { ok: false, error: "taken" };
+    const account = { name, email: email || null, at: new Date().toISOString() };
+    tx.set(accRef, account);
+    tx.set(nameRef, { uid, name });
+    return { ok: true, account };
+  });
+}
+
+module.exports = { init, recordSansha, status, sanshaStats, verifyToken, getAccount, claimableNames, claimName, ready: () => !!(db && authApi) };

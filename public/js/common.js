@@ -269,5 +269,21 @@
     extraLangs = list || [];
   }
 
-  Object.assign(PG, { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame, setExtraLangs, howtoKeys, howtoCard });
+  // 殺三國排行榜（12-14）：用到才載入 js/games/sansha-rank.js＋css，蓋一層在畫面上
+  function openSanshaRank(opts) {
+    if (!document.querySelector('link[data-rank-css]')) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "css/games/sansha-rank.css";
+      link.dataset.rankCss = "1";
+      document.head.appendChild(link);
+    }
+    if (PG.sanshaRank) return PG.sanshaRank.open(opts);
+    const s = document.createElement("script");
+    s.src = "js/games/sansha-rank.js";
+    s.onload = () => PG.sanshaRank && PG.sanshaRank.open(opts);
+    document.body.appendChild(s);
+  }
+
+  Object.assign(PG, { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame, setExtraLangs, howtoKeys, howtoCard, openSanshaRank });
 })();

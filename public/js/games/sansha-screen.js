@@ -413,7 +413,8 @@
         const s = sideOf(g, g.winner);
         if (!fin.innerHTML) {
           fin.innerHTML = `<div class="sx-final"><div class="box"><div style="font-size:54px">🏆</div><h2 class="${s === "red" ? "sx-red" : "sx-blue"}">${sideName(s)}獲勝</h2>
-            <div class="sx-muted" style="font-weight:800">${esc(playerOf(g, s).name || "")}・共 ${g.round} 輪</div></div></div>`;
+            <div class="sx-muted" style="font-weight:800">${esc(playerOf(g, s).name || "")}・共 ${g.round} 輪</div>
+            <button type="button" class="sx-btn" style="margin-top:12px;pointer-events:auto" onclick="PG.openSanshaRank()">🏆 看排行榜</button></div></div>`;
           setTimeout(() => {
             const f = fin.querySelector(".sx-final");
             if (f) f.style.background = "rgba(20,12,6,.15)";

@@ -34,6 +34,7 @@
         <button class="btn small secondary" type="button" id="watchBtn" data-i18n="home.watch"></button>
       </form>
     </div>
+    <button class="btn small secondary" id="rankBtn" type="button" data-i18n="home.sanshaRank"></button>
     <a class="btn small secondary" id="feedbackLink" target="_blank" rel="noopener" data-i18n="common.feedback"></a>
     <div class="app-version" id="appVersion"></div>
   </main>
@@ -60,6 +61,18 @@
       const code = input.value.trim().toUpperCase();
       if (code.length !== 4) return input.focus();
       location.href = "screen.html?room=" + encodeURIComponent(code) + "&watch=1";
+    });
+    // 殺三國排行榜（12-14）：首頁也能看
+    document.getElementById("rankBtn").addEventListener("click", () => {
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "css/games/sansha-rank.css";
+      document.head.appendChild(css);
+      if (window.PG.sanshaRank) return PG.sanshaRank.open();
+      const s = document.createElement("script");
+      s.src = "js/games/sansha-rank.js";
+      s.onload = () => PG.sanshaRank.open();
+      document.body.appendChild(s);
     });
   </script>
 </body>

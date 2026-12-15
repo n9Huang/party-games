@@ -3,6 +3,7 @@
 const crypto = require("crypto");
 const { createGame, hasGame, gameMeta, listGames } = require("./games");
 const { GameError, errorPayload } = require("./errors");
+const records = require("./records");
 const LANGS = ["zh-TW", "en"]; // 跟 public/js/i18n.js 的 LANGS 一致
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // 去掉 I、O，避免跟 1、0 搞混
@@ -179,7 +180,7 @@ class Room {
         serverNow,
         theme: this.themeFor("player"),
         room: { code: this.code, counts, screenConnected: !!this.screenSocketId, lobby: this.lobbyForPlayer() },
-        me: { id: p.id, name: p.name, avatar: p.avatar, score: p.score, rank: this.rankOf(p.id) },
+        me: { id: p.id, name: p.name, avatar: p.avatar, score: p.score, rank: this.rankOf(p.id), account: p.account ? p.account.name : null },
         game: this.game ? this.game.playerView(p.id) : null,
       });
     }
@@ -405,7 +406,14 @@ class RoomManager {
       reply(ack, { ok: true, code: room.code });
     });
 
-    socket.on("player:join", (data, ack) => {
+    socket.on("player:join", async (data, ack) => {
+      // 有 Google 登入就驗證 idToken，綁到玩家身上（戰績記到帳號的名字）；沒登入＝訪客，照常玩
+      let account = null;
+      if (data && data.idToken) {
+        const u = await records.verifyToken(data.idToken);
+        const acc = u && (await records.getAccount(u.uid).catch(() => null));
+        if (acc) account = { uid: u.uid, name: acc.name };
+      }
       try {
         const room = this.get(data && data.code);
         if (!room) throw new GameError("err.roomNotFound", "找不到這個房間，請確認房號");
@@ -429,6 +437,7 @@ class RoomManager {
           p.avatar = avatar;
           p.lang = cleanLang(data.lang) || p.lang;
         }
+        p.account = account;
         bindPlayer(room, p);
         reply(ack, { ok: true, code: room.code });
       } catch (e) {

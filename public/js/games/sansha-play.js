@@ -226,13 +226,20 @@
   }
 
   // ---- 結束 ----
+  function meName(g) {
+    const acc = PG.auth && PG.auth.state.account;
+    if (acc) return acc.name; // 有登入：排行榜上的名字
+    const me = (g.sides || []).find((s) => s.id === meId());
+    return (me && me.name) || "";
+  }
   function finalView(g) {
     const me = meId();
     const win = g.winner === me;
     const side = (g.sides || []).find((s) => s.id === g.winner);
     return `${headBar(g, "對戰結束")}
       <div class="sx-done ph-main"><div><div style="font-size:56px">${win ? "🏆" : "🏳️"}</div><h2 class="${win ? "sx-red" : "sx-blue"}">${win ? "勝利！" : "敗北"}</h2>
-      <div class="sx-muted">${side ? sideName(side.side) : ""}獲勝・共 ${g.round || 0} 輪</div></div></div>`;
+      <div class="sx-muted">${side ? sideName(side.side) : ""}獲勝・共 ${g.round || 0} 輪</div>
+      <button type="button" class="sx-btn" style="margin-top:14px" data-rank-name="${esc(meName(g))}" onclick="PG.openSanshaRank({ name: this.dataset.rankName })">🏆 看排行榜</button></div></div>`;
   }
 
   // ================= 戰鬥 =================

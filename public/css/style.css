@@ -137,6 +137,8 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 html { background-color: var(--bg); }
+/* 12-15：長按圖片不要跳出 iOS 的「分享／儲存圖片」選單（遊戲裡長按是看卡片說明） */
+img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 body {
   margin: 0;
   background-color: var(--bg);

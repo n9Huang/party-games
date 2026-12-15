@@ -46,6 +46,44 @@ app.get("/api/info", (req, res) => {
 app.get("/api/records/status", async (req, res) => {
   res.json(await records.status());
 });
+// 殺三國排行榜資料（玩家榜、武將榜、個人頁）
+app.get("/api/records/sansha", async (req, res) => {
+  try {
+    res.json(await records.sanshaStats());
+  } catch (e) {
+    res.status(500).json({ error: "stats" });
+  }
+});
+// Google 登入（Firebase Auth）：手機登入後把 idToken 送來，伺服器驗證
+app.use("/api/auth", express.json({ limit: "8kb" }));
+async function authed(req, res) {
+  if (!(await records.init()) || !records.ready()) {
+    res.status(503).json({ ok: false, error: "off" });
+    return null;
+  }
+  const u = await records.verifyToken(req.body && req.body.idToken);
+  if (!u) res.status(401).json({ ok: false, error: "token" });
+  return u;
+}
+app.post("/api/auth/me", async (req, res) => {
+  try {
+    const u = await authed(req, res);
+    if (!u) return;
+    const account = await records.getAccount(u.uid);
+    res.json({ ok: true, account, claimable: account ? [] : await records.claimableNames() });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: "server" });
+  }
+});
+app.post("/api/auth/claim", async (req, res) => {
+  try {
+    const u = await authed(req, res);
+    if (!u) return;
+    res.json(await records.claimName(u.uid, u.email, req.body && req.body.name));
+  } catch (e) {
+    res.status(500).json({ ok: false, error: "server" });
+  }
+});
 records.init();
 
 // 大螢幕語音（Azure）；沒設金鑰時回 503，前端改用內建語音

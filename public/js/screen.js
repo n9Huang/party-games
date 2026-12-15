@@ -600,6 +600,7 @@
           <div class="opts" id="gameOptions"></div>
           <div class="acts">
             <span id="startHint"></span>
+            <button class="btn secondary" data-action="sansha-rank" id="rankBtn" hidden>🏆 ${t("screen.sanshaRank")}</button>
             <button class="btn secondary" data-action="show-howto" id="howtoBtn">📖 ${t("screen.showHowto")}</button>
             <button class="btn secondary" data-action="step" data-step="1">${t("screen.backStep1")}</button>
             <button class="btn big" data-action="start" id="startBtn">${t("screen.start")}</button>
@@ -649,6 +650,7 @@
     // 選中的遊戲：規則不常駐，按「📖 看規則」才跳出說明卡（12-13）
     const hwBtn = document.getElementById("howtoBtn");
     hwBtn.hidden = !(gm && gm.available && PG.howtoKeys(gm.id, "screen").length);
+    document.getElementById("rankBtn").hidden = selectedGame !== "sansha";
     const opts = (gameOptions[selectedGame] = gameOptions[selectedGame] || {});
     document.getElementById("gameOptions").innerHTML =
       gm && gm.options
@@ -1083,6 +1085,8 @@
       render();
     } else if (a === "reset-scores") {
       if (confirm(t("screen.confirmReset"))) cmd("resetScores");
+    } else if (a === "sansha-rank") {
+      PG.openSanshaRank();
     } else if (a === "show-howto") {
       openStage2Howto();
     } else if (a === "step") {

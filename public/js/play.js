@@ -226,6 +226,21 @@
     setTimeout(() => input.focus(), 50);
   }
 
+  // Google 登入（可選，12-15）：打名字這頁一行；登入了顯示排行榜上的名字
+  function authBoxHtml() {
+    const a = PG.auth.state;
+    if (a.busy) return `<span class="tip">${t("auth.busy")}</span>`;
+    if (a.user && a.account)
+      return `<span class="auth-ok">✓ ${t("auth.as", { name: esc(a.account.name) })}</span><button type="button" class="chg" id="authOut">${t("auth.signOut")}</button>`;
+    if (a.user) return `<button type="button" class="btn small secondary" id="authClaim">${t("auth.pickName")}</button><button type="button" class="chg" id="authOut">${t("auth.signOut")}</button>`;
+    return `<button type="button" class="btn small secondary" id="authIn">${t("auth.signIn")}</button><span class="tip">${t("auth.why")}</span>`;
+  }
+  PG.auth.onChange(() => {
+    const box = document.getElementById("authBox");
+    if (box) box.innerHTML = authBoxHtml();
+  });
+  PG.i18n.ready.then(() => PG.auth.init());
+
   function showProfileStep() {
     lastKey = "join";
     clearAnims();
@@ -242,6 +257,7 @@
           <div class="avatar-grid" id="avatarGrid">
             ${AVATARS.map((a) => `<button type="button" data-avatar="${a}" class="${a === avatar ? "active" : ""}">${a}</button>`).join("")}
           </div></div>
+        <div class="auth-box" id="authBox">${authBoxHtml()}</div>
         <div class="error" id="joinErr"></div>
       </form>
       <div class="ph-foot">
@@ -263,6 +279,12 @@
         lastKey = null;
         render();
       });
+    document.getElementById("authBox").addEventListener("click", (e) => {
+      const nick = document.getElementById("name").value.trim();
+      if (e.target.closest("#authIn")) PG.auth.signIn(nick);
+      else if (e.target.closest("#authOut")) PG.auth.signOut();
+      else if (e.target.closest("#authClaim")) PG.auth.claim();
+    });
     document.getElementById("avatarGrid").addEventListener("click", (e) => {
       const b = e.target.closest("[data-avatar]");
       if (!b) return;
@@ -280,7 +302,8 @@
       }
       btn.disabled = true;
       err.textContent = "";
-      const r = await emit("player:join", { code, playerId, name: n, avatar, lang: PG.lang });
+      const idToken = await PG.auth.token().catch(() => null);
+      const r = await emit("player:join", { code, playerId, name: n, avatar, lang: PG.lang, idToken });
       btn.disabled = false;
       if (!r.ok) {
         err.textContent = errText(r, "play.joinFail");
