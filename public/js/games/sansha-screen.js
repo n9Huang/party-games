@@ -1613,7 +1613,7 @@
   const PEND_KEEP = new Set(["respond", "pass", "judge", "skill", "info", "timing", "draw", "mod"]);
   // 語音播報（12-16 使用者：全唸語音跟不上、花色點數不用唸）：只唸重點類型，牌只唸名字、括號說明不唸；
   // 武將技只唸「誰發動什麼」；跟不上時丟掉舊的、只留最新 2 句（🔊 關掉就不唸）
-  const SAY_TYPES = new Set(["turn", "use", "respond", "wuxie", "damage", "dying", "rescue", "recover", "death", "over", "skill", "awaken", "delayed", "say"]);
+  const SAY_TYPES = new Set(["turn", "use", "equip", "respond", "wuxie", "damage", "dying", "rescue", "recover", "death", "over", "skill", "awaken", "delayed", "say"]);
   const sayQ = [];
   let saying = false;
   function sayText(l) {
@@ -1622,8 +1622,17 @@
       .replace(/([♠♥♣♦])\s*(A|J|Q|K|\d+)/g, "")
       .replace(/（[^（）]*）/g, "")
       .replace(/\([^()]*\)/g, "");
+    t = t.replace(/[【】]/g, "").replace(/\s+/g, " ").trim();
+    // 12-16 使用者：受傷唸「貂蟬 體力減1」；出牌唸「黃月英 對貂蟬 使用殺」；裝備唸「誰 裝備 什麼」
+    if (l.type === "damage") {
+      const m = t.match(/^(.+?) 受到 (\d+) 點/);
+      if (m) return `${m[1]} 體力減${m[2]}`;
+    }
+    if (l.type === "use") {
+      const m = t.match(/^(.+?) 使用 (.+?)\s*→\s*(.+)$/);
+      if (m) return `${m[1]} 對${m[3].replace(/、/g, "和")} 使用${m[2]}`;
+    }
     return t
-      .replace(/[【】]/g, "")
       .replace(/\s*→\s*/g, "，對")
       .replace(/，體力 (\d+)\/(\d+)/g, "，剩 $1 點體力")
       .replace(/\s+/g, " ")

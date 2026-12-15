@@ -111,7 +111,7 @@
   };
   function resetSel(g) {
     const id = g.ask ? g.ask.askId : null;
-    if (!sel || sel.askId !== id) sel = { askId: id, opt: null, cards: [], targets: [], fire: false, zhangba: false, bottom: [] };
+    if (!sel || sel.askId !== id) sel = { askId: id, opt: null, cards: [], targets: [], fire: false, zhangba: false, top: [] };
   }
   function send(data) {
     if (!gRef || !gRef.ask || sending) return;
@@ -444,8 +444,10 @@
       return `<div class="sx-hand center">${cs
         .map((c) => {
           if (d.type === "guanxing") {
-            const bot = sel.bottom.includes(c.id);
-            return cardHtml(g, c, { cls: bot ? "off" : "", chip: bot ? "放牌堆底" : "牌堆頂" });
+            // 觀星（12-16 使用者：看不懂怎麼換順序）：照想摸的順序點牌，標「第 N 張摸」；沒點的放牌堆底
+            const i = sel.top.indexOf(c.id);
+            if (i >= 0) return cardHtml(g, c, { cls: "sel", chip: `第 ${i + 1} 張摸` });
+            return cardHtml(g, c, { cls: sel.top.length ? "off" : "", chip: sel.top.length ? "放牌堆底" : "" });
           }
           const on = sel.cards.includes(c.id);
           return cardHtml(g, c, { cls: on ? "sel" : "", chip: on ? "已選取" : "" });
@@ -468,13 +470,16 @@
   }
 
   // ---- 目標按鈕 ----
-  function targetChips(g, ids, chosen) {
+  function targetChips(g, ids, chosen, roles) {
     return `<div class="tg">${ids
       .map((id) => {
         const x = heroById(g, id);
         if (!x) return "";
         const mine = x.owner === meId();
-        return `<button class="sx-tg ${x.side} ${chosen.includes(id) ? "on" : ""}" data-target="${esc(id)}" type="button">${mine ? "我方" : "敵"}${x.role === "main" ? "主" : "副"}・${esc(heroName(g, x.key))}</button>`;
+        const k = chosen.indexOf(id);
+        // 借刀殺人（12-16 使用者：第一第二個沒寫）：選到的標「拿刀」「被殺」
+        const tag = roles && k >= 0 && roles[k] ? `<i class="role">${roles[k]}</i>` : "";
+        return `<button class="sx-tg ${x.side} ${k >= 0 ? "on" : ""}" data-target="${esc(id)}" type="button">${tag}${mine ? "我方" : "敵"}${x.role === "main" ? "主" : "副"}・${esc(heroName(g, x.key))}</button>`;
       })
       .join("")}</div>`;
   }
@@ -515,9 +520,11 @@
       const title = o.type === "skill" ? `發動【${esc(o.label || skillName(g, o.skill))}】` : `使用 ${esc(o.label || "")}`;
       const need = [];
       if (o.type === "skill" && o.cards) need.push(`選 ${o.minC === o.maxC ? o.minC : `${o.minC}～${o.maxC}`} 張牌（已選 ${sel.cards.length}）`);
-      if (needT) need.push(`選 ${o.minT === o.maxT ? o.minT : `${o.minT}～${o.maxT}`} 個目標`);
-      return `<div class="sx-ask"><div class="q">${title}<small>${need.join("，")}${o.hint ? `｜${esc(o.hint)}` : ""}</small></div>
-        ${needT ? targetChips(g, o.targets, sel.targets) : ""}
+      const jd = o.type === "card" && o.key === "jiedao";
+      if (jd) need.push(sel.targets.length === 0 ? "① 先選「拿刀」的人（要有武器）" : sel.targets.length === 1 ? "② 再選他要「殺」誰" : "按確認出牌");
+      else if (needT) need.push(`選 ${o.minT === o.maxT ? o.minT : `${o.minT}～${o.maxT}`} 個目標`);
+      return `<div class="sx-ask"><div class="q">${title}<small>${need.join("，")}${o.hint && !jd ? `｜${esc(o.hint)}` : ""}</small></div>
+        ${needT ? targetChips(g, o.targets, sel.targets, jd ? ["🗡拿刀", "🎯被殺"] : null) : ""}
         ${o.fireOk ? `<button class="sx-tg ${sel.fire ? "on" : ""}" data-sx="fire" type="button">🔥 當火殺</button>` : ""}
         ${o.recastOk ? btn("recast", "重鑄", "") : ""}
         ${btn("cancel", "取消", "")}</div>`;
@@ -556,7 +563,7 @@
     if (t === "pickTargets") return `<div class="sx-ask"><div class="q">${prompt}<small>選 ${d.min === d.max ? d.max : `${d.min}～${d.max}`} 個</small></div>${targetChips(g, d.targets, sel.targets)}</div>`;
     if (t === "pickCards") return `<div class="sx-ask"><div class="q">${prompt}<small>選 ${d.min === d.max ? d.max : `${d.min}～${d.max}`} 張（已選 ${sel.cards.length}）</small></div></div>`;
     if (t === "cardAndTarget") return `<div class="sx-ask"><div class="q">${prompt}<small>選一張牌和一個目標</small></div>${targetChips(g, d.targets, sel.targets)}</div>`;
-    if (t === "guanxing") return `<div class="sx-ask"><div class="q">${prompt}<small>點牌切換「牌堆頂／放牌堆底」，牌堆頂照左到右的順序</small></div></div>`;
+    if (t === "guanxing") return `<div class="sx-ask"><div class="q">${prompt}<small>照你想摸到的順序點牌：先點的先摸到。沒點的放到牌堆底，再點一次可以取消</small></div></div>`;
     return `<div class="sx-ask"><div class="q">${prompt}</div></div>`;
   }
 
@@ -591,7 +598,7 @@
       else if (t === "pickCards") btns = (d.min === 0 ? b("none", "不用", "") : "") + b("confirm", "確認", "main", sel.cards.length < d.min || sel.cards.length > d.max);
       else if (t === "pickTargets") btns = (d.min === 0 ? b("none", "不發動", "") : "") + b("confirm", "確認", "main", sel.targets.length < d.min || sel.targets.length > d.max);
       else if (t === "cardAndTarget") btns = b("pass", "不發動", "") + b("confirm", "確認", "main", !(sel.cards[0] && sel.targets[0]));
-      else if (t === "guanxing") btns = b("confirm", "放好了", "main");
+      else if (t === "guanxing") btns = sel.top.length ? b("gxreset", "重排", "") + b("confirm", "放好了", "main") : b("gxbottom", "全部放牌堆底", "") + b("confirm", "照原樣放回", "main");
     }
     return `<div class="sx-foot2">${steps}${timer}<div class="grow"></div>${btns}</div>`;
   }
@@ -612,7 +619,21 @@
     if (changed) cardsIn(g);
     if (changed) orbit(g);
     showIn(g);
+    fitHand();
   }
+
+  // 手牌依剩下的高度縮放（12-16 使用者：手機矮的時候手牌被上方蓋住、一下一行一下兩行牌會跳）
+  // 另一位的手牌在右上，留一條讓它的牌頭字露出來
+  const CARD_H = 132;
+  function fitHand() {
+    const area = document.querySelector(".sx-ph .sx-handarea");
+    if (!area) return;
+    const hasPeek = !!area.querySelector(".sx-peek:not(.float)");
+    const room = area.clientHeight - (hasPeek ? 14 : 8);
+    const z = Math.max(0.55, Math.min(1, room / (CARD_H + 22)));
+    area.style.setProperty("--hz", z.toFixed(3));
+  }
+  window.addEventListener("resize", () => fitHand());
 
   // 換武將（輪到另一位、或點小頭像）：兩副手牌繞一圈交換位置（照 手機出牌介面.html orbitToActive／orbitToPeeking）
   function orbit(g) {
@@ -846,9 +867,9 @@
     if (!d) return true;
     const t = d.type;
     if (t === "guanxing") {
-      const i = sel.bottom.indexOf(id);
-      if (i >= 0) sel.bottom.splice(i, 1);
-      else sel.bottom.push(id);
+      const i = sel.top.indexOf(id);
+      if (i >= 0) sel.top.splice(i, 1);
+      else sel.top.push(id);
       bump();
       return true;
     }
@@ -916,6 +937,8 @@
     else if (k === "pass") send(t === "respond" ? { way: "pass" } : { pass: true });
     else if (k === "yes") send({ yes: true });
     else if (k === "no") send({ yes: false });
+    else if (k === "gxreset") sel.top = [];
+    else if (k === "gxbottom") send({ top: [], bottom: [...d.cards] });
     else if (k === "none") send(t === "pickTargets" ? { targets: [] } : { cards: [] });
     else if (k === "confirm") {
       if (t === "play" && sel.opt) {
@@ -941,7 +964,10 @@
       else if (t === "pickCards") send({ cards: sel.cards });
       else if (t === "pickTargets") send({ targets: sel.targets });
       else if (t === "cardAndTarget") send({ card: sel.cards[0], target: sel.targets[0] });
-      else if (t === "guanxing") send({ top: d.cards.filter((id) => !sel.bottom.includes(id)), bottom: [...sel.bottom] });
+      else if (t === "guanxing") {
+        const top = sel.top.length ? [...sel.top] : [...d.cards];
+        send({ top, bottom: d.cards.filter((id) => !top.includes(id)) });
+      }
     }
     bump();
     return true;

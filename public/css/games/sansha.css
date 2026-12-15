@@ -628,3 +628,17 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-foot.mid > .sx-turnbar { justify-self: start; }
 .sx-foot.mid > .sx-btn { grid-column: 2; font-size: 1.15em; padding: .6em 2.4em; }
 .sx-pool .sx-hero { aspect-ratio: 2 / 3; min-height: 0; }
+
+/* 12-16 使用者試玩（手機）：提示列固定高度不再一行兩行跳；手牌照剩下高度縮放（--hz）；另一位手牌往上、留牌頭；不能出的牌改灰但不透明 */
+.sx-ph .sx-scroll > .sx-ask { flex: none; flex-wrap: nowrap; height: 46px; overflow: hidden; }
+.sx-ph .sx-ask .q { min-width: 0; flex: 1 1 auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sx-ph .sx-ask .q small { display: inline; margin-left: 6px; }
+.sx-ph .sx-ask .q.one { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.sx-ph .sx-ask .tg { flex: 0 1 auto; flex-wrap: nowrap; overflow-x: auto; min-width: 0; scrollbar-width: none; }
+.sx-ph .sx-ask .tg::-webkit-scrollbar { display: none; }
+.sx-ph .sx-ask .sx-tg, .sx-ph .sx-ask > .sx-btn { flex: none; white-space: nowrap; }
+.sx-tg .role { font-style: normal; font-size: .7rem; background: var(--sx-ink); color: #f3d77a; border-radius: 999px; padding: 0 6px; margin-right: 4px; }
+.sx-handarea > .sx-hand { zoom: var(--hz, 1); }
+.sx-peek:not(.float) { top: -42px; transform: scale(calc(.8 * var(--hz, 1))); background: #efe3c8; }
+.sx-ph .sx-who .l4 { min-height: 66px; } /* 上方高度固定，右下空出來給另一位的手牌 */
+.sx-card.off { opacity: 1; filter: grayscale(.9) brightness(1.08) contrast(.55); }

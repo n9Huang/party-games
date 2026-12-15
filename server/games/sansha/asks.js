@@ -7,6 +7,7 @@ const WUXIE_MS = 5000; // 無懈可擊窗口（12-15 使用者：先縮短到 5 
 const CHOOSE_MS = 15000; // 一般選擇（要不要發動技能、選目標、選牌）
 const PLAY_MS = 60000; // 出牌階段（整個階段共用）
 const DISCARD_MS = 15000; // 棄牌階段
+const GUANXING_MS = 30000; // 觀星排五張牌（12-16 使用者：太快）
 
 function pickN(arr, n, rng) {
   const a = [...arr];
@@ -113,4 +114,4 @@ function cardAndTarget(prompt, cards, targets, { timeout = CHOOSE_MS, data } = {
   };
 }
 
-module.exports = { yesNo, pickOne, pickCards, pickTargets, cardAndTarget, pickN, RESPOND_MS, WUXIE_MS, CHOOSE_MS, PLAY_MS, DISCARD_MS };
+module.exports = { yesNo, pickOne, pickCards, pickTargets, cardAndTarget, pickN, RESPOND_MS, WUXIE_MS, CHOOSE_MS, PLAY_MS, DISCARD_MS, GUANXING_MS };

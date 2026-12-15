@@ -64,7 +64,7 @@ const SKILLS = {
           prompt: "觀星：看牌堆頂的 5 張牌，任意放回牌堆頂或牌堆底",
           data: { type: "guanxing", hero: h.id, cards: ids },
           def: { top: ids, bottom: [] },
-          timeout: A.CHOOSE_MS,
+          timeout: A.GUANXING_MS,
           validate: (x) => {
             const top = x && Array.isArray(x.top) ? x.top.map(String) : [];
             const bottom = x && Array.isArray(x.bottom) ? x.bottom.map(String) : [];
