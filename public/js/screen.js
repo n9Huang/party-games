@@ -668,7 +668,14 @@
         : "";
 
     const active = activeCount();
-    const short = gm ? Math.max(0, (gm.minPlayers || 1) - active) : 0;
+    // 最少人數：選項可以改（殺三國「對手：電腦（測試）」只要 1 人）
+    let minP = gm ? gm.minPlayers || 1 : 1;
+    if (gm && gm.options)
+      gm.options.forEach((o) => {
+        const c = o.choices.find((x) => x.value === opts[o.key]);
+        if (c && c.minPlayers !== undefined) minP = c.minPlayers;
+      });
+    const short = gm ? Math.max(0, minP - active) : 0;
     const hint = document.getElementById("startHint");
     hint.className = short ? "need" : "muted";
     hint.textContent = !gm ? "" : active === 0 ? t("screen.waitPlayers") : short ? t("screen.shortN", { n: short }) : t("screen.readyN", { n: active });

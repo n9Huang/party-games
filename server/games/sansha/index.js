@@ -40,6 +40,9 @@ const DEFS = (() => {
 })();
 // 輪選順序（同 flow.js 的 DRAFT）：選將方 1 → 先攻方 2 → 選將方 2 → 先攻方 2 → 選將方 2 → 先攻方 1
 const DRAFT_SEQ = [["picker", 1], ["first", 2], ["picker", 2], ["first", 2], ["picker", 2], ["first", 1]];
+// 電腦對手的玩家代號、每一步想多久（讓人看得到它在做什麼）
+const BOT_PID = "bot";
+const BOT_MS = 1100;
 // iPad 可以代答的詢問
 const SCREEN_KINDS = new Set(["toss", "draft"]);
 
@@ -48,8 +51,17 @@ class SanshaGame {
     this.room = room;
     const o = options || {};
     const ids = room.activePlayerIds();
-    if (ids.length !== 2) throw new GameError("err.maxPlayers", "殺三國需要剛好 2 位玩家", { max: 2 });
+    // 12-15 測試模式：對手由電腦出牌（一支手機就能打完一局）；電腦用引擎的機器人答案
+    this.botPid = o.vs === 1 ? BOT_PID : null;
+    if (this.botPid) {
+      if (ids.length < 1) throw new GameError("err.noPlayers", "還沒有玩家加入");
+      if (ids.length > 1) throw new GameError("err.maxPlayers", "電腦對手模式只能 1 位玩家", { max: 1 });
+      ids.push(BOT_PID);
+    } else if (ids.length !== 2) throw new GameError("err.maxPlayers", "殺三國需要剛好 2 位玩家", { max: 2 });
     this.engine = new Engine(ids.slice(0, 2), { rng: o.rng || Math.random });
+    this.botRng = o.rng || Math.random;
+    this.botTimer = null;
+    this.botMs = o.botMs !== undefined ? o.botMs : BOT_MS;
     this.timer = null;
     this.timerDue = null;
     this.timerFn = null;
@@ -99,6 +111,7 @@ class SanshaGame {
     if (!this.paused) return;
     this.paused = false;
     if (this.timerFn) this.schedule(this.pausedRemaining, this.timerFn);
+    this.botStep();
   }
 
   // 引擎狀態變了：重新排計時器、推畫面
@@ -133,11 +146,31 @@ class SanshaGame {
       }
     }
     if (this.engine.phase === "over" && !this.recorded) this.recordResult();
+    this.botStep();
     this.room.requestSync();
+  }
+  // 電腦對手：被問到就等一下再用機器人答案回答（先後手、輪選也自己選）
+  botStep() {
+    if (!this.botPid || this.botTimer) return;
+    const q = this.engine.pending;
+    if (!q || !q.to.includes(this.botPid) || q.answers[this.botPid] !== undefined) return;
+    const id = q.id;
+    this.botTimer = setTimeout(() => {
+      this.botTimer = null;
+      const cur = this.engine.pending;
+      if (this.paused || !cur || cur.id !== id || cur.answers[this.botPid] !== undefined) return this.paused ? null : this.botStep();
+      try {
+        this.engine.answer(this.botPid, Object.assign({ askId: id }, cur.specs[this.botPid].bot(this.botRng)));
+      } catch (e) {
+        this.engine.timeout(); // 機器人答案不合法（少見）：用預設答案
+      }
+      this.sync();
+    }, this.botMs * (q.kind === "play" ? 1.5 : 1));
   }
   // 整局結束：記一筆戰績（Firestore 沒設定就什麼都不做）
   recordResult() {
     this.recorded = true;
+    if (this.botPid) return; // 電腦對手的測試局不記戰績
     const e = this.engine;
     const side = (pid) => {
       const hs = Object.values(e.heroes).filter((h) => h.owner === pid);
@@ -168,10 +201,12 @@ class SanshaGame {
       if (type === "again") {
         this.again = this.again || new Set();
         this.again.add(pid);
+        if (this.botPid) this.again.add(this.botPid);
         if (this.engine.pids.every((p) => this.again.has(p))) {
           const room = this.room;
+          const opts = this.botPid ? { vs: 1 } : {};
           room.endGame();
-          room.startGame("sansha");
+          room.startGame("sansha", opts);
         } else this.room.requestSync();
         return;
       }
@@ -211,6 +246,8 @@ class SanshaGame {
   }
 
   dispose() {
+    clearTimeout(this.botTimer);
+    this.botTimer = null;
     this.clearTimer();
     this.timerFn = null;
   }
@@ -240,6 +277,7 @@ class SanshaGame {
 
   // ---- 畫面資料 ----
   who(pid) {
+    if (pid === BOT_PID && this.botPid) return { id: pid, name: "電腦", avatar: "🤖", bot: true };
     const p = this.room.getPlayer(pid);
     return p ? { id: p.id, name: p.name, avatar: p.avatar } : { id: pid, name: "（已離開）", avatar: "👻", left: true };
   }
@@ -352,6 +390,8 @@ SanshaGame.meta = {
   minPlayers: 2,
   maxPlayers: 2,
   strictMax: true,
+  // 12-15：測試用，一個人就能打（對手由電腦出牌，戰績不記）
+  options: [{ key: "vs", label: "對手", choices: [{ value: 0, label: "兩人對戰" }, { value: 1, label: "電腦（測試）", minPlayers: 1 }], default: 0 }],
   minutes: 30,
   level: 5,
   color: ["#9e2a22", "#274c77"],

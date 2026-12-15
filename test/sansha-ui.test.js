@@ -165,3 +165,22 @@ test("等待資訊：公開武將和題目名稱，不公開題目後半（可�
   }
   assert.ok(seen > 0);
 });
+
+test("電腦對手（測試模式）：1 位玩家就能開，電腦自己回答，打得完、不記戰績", async () => {
+  const room = fakeRoom(["a"]);
+  assert.throws(() => new SanshaGame(room, {}));
+  const g = new SanshaGame(room, { rng: mulberry32(11), vs: 1, botMs: 0 });
+  g.start();
+  assert.strictEqual(g.screenView().sides.find((s) => s.id === "bot").name, "電腦");
+  const rng = mulberry32(12);
+  for (let i = 0; i < 40000 && g.phase !== "final"; i++) {
+    const q = g.engine.pending;
+    if (q && q.to.includes("a") && q.answers.a === undefined) g.onPlayerAction("a", "answer", Object.assign({ askId: q.id }, q.specs.a.bot(rng)));
+    else await new Promise((r) => setImmediate(r));
+  }
+  assert.strictEqual(g.phase, "final");
+  assert.ok(g.recorded);
+  g.dispose();
+  const two = fakeRoom(["a", "b"]);
+  assert.throws(() => new SanshaGame(two, { vs: 1 }));
+});

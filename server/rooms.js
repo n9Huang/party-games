@@ -21,6 +21,17 @@ const MAX_WATCHERS = 10;
 
 const cleanLang = (x) => (LANGS.includes(x) ? x : null);
 
+// 最少人數：選項的某個選擇可以改掉（殺三國「對手由電腦出牌」只要 1 人）
+function minPlayersOf(meta, options) {
+  let min = meta.minPlayers || 1;
+  for (const o of meta.options || []) {
+    const v = options && options[o.key] !== undefined ? options[o.key] : o.default;
+    const c = (o.choices || []).find((x) => x.value === v);
+    if (c && c.minPlayers !== undefined) min = c.minPlayers;
+  }
+  return min;
+}
+
 class Room {
   constructor(manager, code) {
     this.manager = manager;
@@ -196,7 +207,7 @@ class Room {
     if (!hasGame(gameId)) throw new GameError("err.noSuchGame", "沒有這個遊戲");
     const active = this.activePlayerIds().length;
     if (active === 0) throw new GameError("err.noPlayers", "還沒有玩家加入");
-    const min = gameMeta(gameId).minPlayers || 1; // 伺服器把關，不只靠大螢幕停用按鈕
+    const min = minPlayersOf(gameMeta(gameId), options) || 1; // 伺服器把關，不只靠大螢幕停用按鈕
     if (active < min) throw new GameError("err.minPlayers", `這款遊戲至少要 ${min} 人`, { min });
     // 人數上限：只有 meta 宣告 strictMax 的遊戲才由伺服器擋（例如殺三國固定 2 人）；
     // 賓果、你畫我猜的 maxPlayers 20 只是建議人數，房間最多 30 人時照樣能開，不受影響
