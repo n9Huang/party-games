@@ -43,6 +43,7 @@ const DRAFT_SEQ = [["picker", 1], ["first", 2], ["picker", 2], ["first", 2], ["p
 // 電腦對手的玩家代號、每一步想多久（讓人看得到它在做什麼）
 const BOT_PID = "bot";
 const BOT_MS = 1100;
+const BEAT_MS = 2500; // 判定翻牌後停幾毫秒（等 iPad 判定動畫）
 // iPad 可以代答的詢問
 const SCREEN_KINDS = new Set(["toss", "draft"]);
 
@@ -59,6 +60,8 @@ class SanshaGame {
       ids.push(BOT_PID);
     } else if (ids.length !== 2) throw new GameError("err.maxPlayers", "殺三國需要剛好 2 位玩家", { max: 2 });
     this.engine = new Engine(ids.slice(0, 2), { rng: o.rng || Math.random });
+    // 判定後停一下讓 iPad 演完；測試會帶 rng（固定亂數），那時預設不停
+    this.engine.beatMs = o.beatMs !== undefined ? o.beatMs : o.rng ? 0 : BEAT_MS;
     this.botRng = o.rng || Math.random;
     this.botTimer = null;
     this.botMs = o.botMs !== undefined ? o.botMs : BOT_MS;
@@ -124,8 +127,8 @@ class SanshaGame {
     } else if (q.id !== this.askId) {
       this.settlePlayClock();
       this.askId = q.id;
-      const spec = q.specs[q.to[0]];
-      let ms = spec.timeout;
+      const spec = q.specs[q.to[0]] || {};
+      let ms = q.kind === "beat" ? q.beatMs : spec.timeout;
       if (spec.phaseKey) {
         // 出牌階段：同一個階段共用 60 秒
         if (!this.playLeft || this.playLeft.key !== spec.phaseKey) this.playLeft = { key: spec.phaseKey, ms: PLAY_MS };

@@ -187,3 +187,34 @@ test("電腦對手（測試模式）：1 位玩家就能開，電腦自己回答
   const two = fakeRoom(["a", "b"]);
   assert.throws(() => new SanshaGame(two, { vs: 1 }));
 });
+
+test("判定後停一下（beat）：不問任何人、手機沒有題目，時間到才往下走", () => {
+  let seen = 0;
+  for (let seed = 1; seed < 40 && !seen; seed++) {
+    const room = fakeRoom(["a", "b"]);
+    const g = new SanshaGame(room, { rng: mulberry32(seed), beatMs: 2500 });
+    g.start();
+    const rng = mulberry32(seed * 3);
+    try {
+      for (let i = 0; i < 20000 && g.engine.phase !== "over"; i++) {
+        const q = g.engine.pending;
+        if (!q) break;
+        if (q.kind === "beat") {
+          seen++;
+          assert.deepStrictEqual(q.to, []);
+          assert.strictEqual(g.playerView("a").ask, null);
+          assert.strictEqual(g.screenView().waiting.kind, "beat");
+          assert.ok(g.timerDue, "要排計時器");
+          g.engine.timeout();
+          g.sync();
+          assert.notStrictEqual(g.engine.pending, q);
+          break;
+        }
+        step(g, rng);
+      }
+    } finally {
+      g.dispose();
+    }
+  }
+  assert.ok(seen > 0, "打了好幾局都沒遇到判定");
+});

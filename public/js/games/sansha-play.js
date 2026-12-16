@@ -222,8 +222,6 @@
   // 12-15：照陣營排（我方主・副 VS 對方副・主），每張卡上面標「紅方・主將」，不再照行動順序混在一起
   function readyView(g) {
     const asked = g.ask && g.ask.kind === "ready";
-    const me = g.me;
-    const opp = me === "red" ? "blue" : "red";
     const H = (side, role) => (g.heroes || []).find((h) => h.side === side && h.role === role);
     const card = (h) =>
       h
@@ -232,7 +230,8 @@
           <div class="hd">${kd(g, h.key)}<span>${heroDef(g, h.key).hp}血${h.role === "main" ? "＋1" : ""}</span></div><div class="pic">${pic(g, h.key)}</div>
           <div class="nm">${esc(heroName(g, h.key))}</div><div class="sk">${h.skills.map((s) => esc(skillName(g, s))).join("・")}</div></div>`
         : "";
-    const cols = `${card(H(me, "main"))}${card(H(me, "sub"))}<div class="sx-vs">VS</div>${card(H(opp, "sub"))}${card(H(opp, "main"))}`;
+    // 12-16 使用者：跟 iPad 同方向（藍主、藍副 VS 紅副、紅主）
+    const cols = `${card(H("blue", "main"))}${card(H("blue", "sub"))}<div class="sx-vs">VS</div>${card(H("red", "sub"))}${card(H("red", "main"))}`;
     return `${headBar(g, "開戰展示", "四將上場！點武將看技能全文，看完按「開始」")}
       <div class="sx-assign sx-rdyrow">${cols}</div>
       <div class="sx-foot2"><div class="grow sx-waitmsg">${asked ? "雙方都按「開始」才開打" : "已按開始，等待對手…"}</div>
@@ -337,16 +336,32 @@
   const EQ_NAME = { weapon: "武器", armor: "防具", offHorse: "進攻馬（-1）", defHorse: "防禦馬（+1）", treasure: "寶物" };
   const EQ_SYM = { weapon: "⚔", armor: "🛡", offHorse: "🐎", defHorse: "🐎", treasure: "◈" };
   // 裝備、判定區的小卡：半張大，圖＋名字＋花色點數
+  // 場上的牌現在能不能點（巧變移動場上的牌）
+  function fieldPick(g, c) {
+    const d = g.ask && g.ask.data;
+    if (!c || !d || d.type !== "pickCards" || !(d.cards || []).includes(c.id)) return "";
+    return ` data-pick="${esc(c.id)}"`;
+  }
+  function fieldPickCls(g, c) {
+    return fieldPick(g, c) ? (sel && sel.cards.includes(c.id) ? " pickable picked" : " pickable") : "";
+  }
+  function fieldOwner(g, id) {
+    for (const h of g.heroes || []) {
+      if (Object.values(h.equip || {}).some((c) => c && c.id === id)) return { h, zone: "裝備" };
+      if ((h.judge || []).some((c) => c.id === id)) return { h, zone: "判定區" };
+    }
+    return null;
+  }
   function miniCard(g, c) {
     const d = cardDef(g, c.key);
-    return `<span class="sx-card mini ${cardKind(g, c)}" data-lp="card:${esc(c.key)}"><span class="t"><b>${esc(d.name)}</b></span>
+    return `<span class="sx-card mini ${cardKind(g, c)}${fieldPickCls(g, c)}" data-lp="card:${esc(c.key)}"${fieldPick(g, c)}><span class="t"><b>${esc(d.name)}</b></span>
       ${d.img ? `<span class="ic pic" style="background-image:url('${esc(d.img)}')"></span>` : `<span class="ic">${esc(d.name.slice(0, 1))}</span>`}<span class="st ${isRed(c) ? "r" : "b"}">${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}</span></span>`;
   }
   // 五格裝備欄（有裝＝實框圖示、沒裝＝虛線空格）
   function equipSlots(g, h) {
     return `<span class="eqs">${EQ_SLOTS.map((k) => {
       const c = h.equip[k];
-      return c ? `<i class="on ${k}" title="${EQ_NAME[k]}：${esc(cardDef(g, c.key).name)}">${EQ_SYM[k]}</i>` : `<i class="off" title="${EQ_NAME[k]}：未裝備"></i>`;
+      return c ? `<i class="on ${k}${fieldPickCls(g, c)}"${fieldPick(g, c)} title="${EQ_NAME[k]}：${esc(cardDef(g, c.key).name)}">${EQ_SYM[k]}</i>` : `<i class="off" title="${EQ_NAME[k]}：未裝備"></i>`;
     }).join("")}</span>`;
   }
 
@@ -387,6 +402,7 @@
   const WAIT_KIND = { discard: "棄牌", skill: "決定要不要發動技能", chooseCard: "選牌", guanxing: "觀星排牌", ffBasic: "棄一張基本牌（殺自己人）", rescue: "決定要不要出【桃】救人", assign: "設定主副將", ready: "按開始" };
   function waitWhat(g, w) {
     if (!w) return "";
+    if (w.kind === "beat") return "⏳ 判定中…看 iPad";
     const left = w.to.filter((p) => !w.answered.includes(p));
     const h = w.hero ? heroById(g, w.hero) : null;
     const who = h ? esc(heroName(g, h.key)) : left.length > 1 ? "雙方" : left[0] === meId() ? "你" : "對手";
@@ -450,7 +466,8 @@
             return cardHtml(g, c, { cls: sel.top.length ? "off" : "", chip: sel.top.length ? "放牌堆底" : "" });
           }
           const on = sel.cards.includes(c.id);
-          return cardHtml(g, c, { cls: on ? "sel" : "", chip: on ? "已選取" : "" });
+          const ow = fieldOwner(g, c.id); // 場上的牌標是誰的（巧變）
+          return cardHtml(g, c, { cls: on ? "sel" : "", chip: on ? "已選取" : ow ? `${heroName(g, ow.h.key)}・${ow.zone}` : "" });
         })
         .join("")}</div>`;
     }
@@ -616,6 +633,7 @@
       }
     }
     if (g.phase !== "assign") assignPick = { main: null, sub: null };
+    if (changed) cardsOut(g);
     if (changed) cardsIn(g);
     if (changed) orbit(g);
     showIn(g);
@@ -764,6 +782,40 @@
     root.querySelectorAll(".sx-peek .sx-card[data-card]").forEach((el) => seenCards.add(el.dataset.card)); // 另一位的牌也算看過：換武將時不再重發
   }
 
+  // 出掉的牌飛出去再消失（12-16 使用者：手機上的牌出去不要直接不見）：記住上一次手牌的位置，
+  // 這次不見的牌從原位複製一張往上飛（往 iPad／桌面的方向）
+  let lastHand = null; // { view, cards: [{ id, html, rect }] }
+  function cardsOut(g) {
+    const root = document.querySelector(".sx-ph");
+    const els = root && g.phase === "battle" ? [...root.querySelectorAll("#sxHand .sx-card[data-card]")] : [];
+    const prev = lastHand;
+    lastHand = els.length || (root && root.querySelector("#sxHand")) ? { view, cards: els.map((el) => ({ id: el.dataset.card, html: el.outerHTML, rect: el.getBoundingClientRect() })) } : null;
+    if (!prev || !lastHand || prev.view !== view) return;
+    const now = new Set(lastHand.cards.map((c) => c.id));
+    const gone = prev.cards.filter((c) => !now.has(c.id));
+    if (!gone.length || gone.length > 4) return; // 一次少很多張（換將、重整）就不演
+    gone.forEach((c, i) => {
+      const w = document.createElement("div");
+      w.innerHTML = c.html;
+      const el = w.firstElementChild;
+      if (!el) return;
+      el.classList.remove("sel", "off", "sx-enter");
+      el.classList.add("sx-flyout");
+      el.style.animationDelay = i * 0.08 + "s";
+      el.style.margin = "0";
+      // 外框放在原位置、照手牌縮放比例縮；裡面那張牌做飛出動畫
+      const box = document.createElement("div");
+      Object.assign(box.style, { position: "fixed", left: c.rect.left + "px", top: c.rect.top + "px", zIndex: 60, pointerEvents: "none", transformOrigin: "top left" });
+      box.appendChild(el);
+      document.body.appendChild(box);
+      const sc = c.rect.width / (el.offsetWidth || c.rect.width);
+      box.style.transform = `scale(${sc})`;
+      const done = () => box.remove();
+      el.addEventListener("animationend", done, { once: true });
+      setTimeout(done, 1500);
+    });
+  }
+
   // ================= 點擊 =================
   let lpFired = 0;
   function onClick(e, ctx) {
@@ -773,6 +825,8 @@
     if (Date.now() - lpFired < 500) return true; // 剛剛長按跳出說明：這次點擊不算
     const el = (s) => e.target.closest(s);
     let x;
+    // 巧變（12-16 使用者）：直接點上方某人的裝備格／判定區小卡選牌
+    if ((x = el("[data-pick]"))) return pickCard(g, x.dataset.pick);
     if ((x = el("[data-view]"))) {
       view = x.dataset.view;
       peekFloat = false;

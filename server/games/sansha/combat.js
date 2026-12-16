@@ -408,6 +408,7 @@ module.exports = {
     const final = ctx.card;
     const res = { card: final, suit: this.suitOf(final, h), rank: final.rank };
     if (final !== card) this.log(`判定牌改為 ${this.cardText(final)}`, { type: "judge", hero: h.id, card: final.id, reason });
+    if (this.beatMs) yield this.beat(this.beatMs); // 等 iPad 演完判定再往下
     if (final.zone === "process") this.toDiscard(final);
     yield* this.trigger("judge.after", Object.assign(ctx, { result: res }));
     return res;

@@ -516,7 +516,11 @@
     const wait = document.getElementById("sxWait");
     if (wait) {
       const w = g.waiting;
-      if (w && g.phase !== "final") {
+      if (w && w.kind === "beat") {
+        wait.style.display = "none"; // 判定停頓：iPad 正在演，不用寫在等誰
+        wxMark(null);
+        waitMark(null);
+      } else if (w && g.phase !== "final") {
         const sides = w.to.filter((p) => !w.answered.includes(p)).map((p) => sideName(sideOf(g, p)));
         wait.style.display = "";
         const ab = w.kind === "wuxie" && w.about;
@@ -528,8 +532,7 @@
         // 播報：開無懈窗口時唸一句（排在動作後面，順序才對）
         if (ab && !ab.cancelled && w.askId !== saidWx) {
           saidWx = w.askId;
-          const us = ab.user ? heroById(g, ab.user) : null;
-          const t = `${us ? heroName(g, us.key) + "的" : ""}${cardDef(g, ab.trick).name}${tg ? "，對" + heroName(g, tg.key) : ""}，要出無懈可擊嗎？`;
+          const t = "要無懈嗎？"; // 12-16 使用者：語音再短（牌和目標剛剛已經唸過）
           animQueue = animQueue.then(() => sayCard(g, { type: "say", text: t })).catch(() => {});
         }
         const wh = w.hero ? heroById(g, w.hero) : null;
@@ -1611,27 +1614,60 @@
   // 出殺等回應（12-14）：出殺先蓄力指著對方，等對方出閃／不出，才衝過去 → 閃開或中招
   let pend = null; // { g, aid, tid, type, mark }
   const PEND_KEEP = new Set(["respond", "pass", "judge", "skill", "info", "timing", "draw", "mod"]);
-  // 語音播報（12-16 使用者：全唸語音跟不上、花色點數不用唸）：只唸重點類型，牌只唸名字、括號說明不唸；
-  // 武將技只唸「誰發動什麼」；跟不上時丟掉舊的、只留最新 2 句（🔊 關掉就不唸）
-  const SAY_TYPES = new Set(["turn", "use", "equip", "respond", "wuxie", "damage", "dying", "rescue", "recover", "death", "over", "skill", "awaken", "delayed", "say"]);
+  // 語音播報（12-16 使用者第三次：再短一點）：回合開始唸「華佗的回合」，之後當回合的人出牌不唸名字
+  // （「殺 張郃」「吃桃」「兵糧寸斷 張郃」）；別人出的牌才加名字（「張郃 閃」）；受傷「張郃 體力減1」；
+  // 判定「判定 兵糧寸斷」→「生效／失敗」；被擋「殺 無效」；技能只唸技能名。不唸花色點數與括號；跟不上只留最新 2 句（🔊 關掉就不唸）
+  const SAY_TYPES = new Set(["turn", "use", "equip", "respond", "wuxie", "damage", "dying", "rescue", "recover", "death", "over", "skill", "awaken", "delayed", "info", "say"]);
+  const SAY_EAT = { 桃: "吃桃", 酒: "喝酒" };
   const sayQ = [];
   let saying = false;
-  function sayText(l) {
+  function sayText(l, turnName) {
     if (!l || !l.text || !SAY_TYPES.has(l.type)) return "";
     let t = l.text
       .replace(/([♠♥♣♦])\s*(A|J|Q|K|\d+)/g, "")
       .replace(/（[^（）]*）/g, "")
       .replace(/\([^()]*\)/g, "");
     t = t.replace(/[【】]/g, "").replace(/\s+/g, " ").trim();
-    // 12-16 使用者：受傷唸「貂蟬 體力減1」；出牌唸「黃月英 對貂蟬 使用殺」；裝備唸「誰 裝備 什麼」
-    if (l.type === "turn") return t.replace(/^.*?[：:]\s*/, ""); // 回合開始只唸「誰 的回合」（12-16 使用者），第幾輪不唸
+    const who = (n) => (n && n === turnName ? "" : n + " "); // 當回合的人不用唸名字
+    if (l.type === "turn") return t.replace(/^.*?[：:]\s*/, "").replace(/\s+/g, "");
+    if (l.type === "info") {
+      // 只唸判定結果、被擋掉
+      if (/沒有生效/.test(t)) return "失敗";
+      if (/生效|劈中/.test(t)) return "生效";
+      const m = t.replace(/^.*[：:]/, "").match(/^(?:黑色|紅色)?(.+?)\s*對 .+ 無效$/);
+      if (m) return `${m[1]} 無效`;
+      return "";
+    }
+    if (l.type === "delayed") {
+      const m = t.match(/的判定區：(.+)$/);
+      return m ? `判定 ${m[1]}` : "";
+    }
     if (l.type === "damage") {
       const m = t.match(/^(.+?) 受到 (\d+) 點/);
       if (m) return `${m[1]} 體力減${m[2]}`;
     }
     if (l.type === "use") {
-      const m = t.match(/^(.+?) 使用 (.+?)\s*→\s*(.+)$/);
-      if (m) return `${m[1]} 對${m[3].replace(/、/g, "和")} 使用${m[2]}`;
+      const m = t.match(/^(.+?) 使用 (.+?)(?:\s*→\s*(.+))?$/);
+      if (m) {
+        if (SAY_EAT[m[2]]) return who(m[1]) + SAY_EAT[m[2]];
+        return `${who(m[1])}${m[2]}${m[3] ? " " + m[3].replace(/、/g, "和") : ""}`.trim();
+      }
+    }
+    if (l.type === "respond") {
+      const m = t.match(/^(.+?) 打出 (.+)$/);
+      if (m) return `${who(m[1])}${m[2]}`.trim();
+    }
+    if (l.type === "wuxie") {
+      const m = t.match(/^(.+?) 打出無懈可擊/);
+      if (m) return `${who(m[1])}無懈可擊`.trim();
+    }
+    if (l.type === "equip") {
+      const m = t.match(/^(.+?) 裝備 (.+)$/);
+      if (m) return `${who(m[1])}裝備 ${m[2]}`.trim();
+    }
+    if (l.type === "rescue") {
+      const m = t.match(/^(.+?) 對 (.+?) 使用 桃/);
+      if (m) return `${m[1]} 救 ${m[2]}`;
     }
     return t
       .replace(/\s*→\s*/g, "，對")
@@ -1645,10 +1681,13 @@
       return;
     }
     let t;
+    const th = g.turn && g.turn.hero ? heroById(g, g.turn.hero) : null;
+    const tn = th ? heroName(g, th.key) : "";
     if (l.type === "skill" && l.hero && l.skill && g.defs && g.defs.skills[l.skill]) {
       const h = heroById(g, l.hero);
-      t = `${h ? heroName(g, h.key) : ""}發動${g.defs.skills[l.skill].name}`;
-    } else t = sayText(l);
+      const hn = h ? heroName(g, h.key) : "";
+      t = `${hn && hn !== tn ? hn + " " : ""}${g.defs.skills[l.skill].name}`;
+    } else t = sayText(l, tn);
     if (!t) return;
     sayQ.push(t);
     if (sayQ.length > 2) sayQ.splice(0, sayQ.length - 2);
@@ -1675,7 +1714,7 @@
     if (l.type === "show") return showCard(g, l);
     if (jd && l.hero === jd.hero && (l.type === "info" || l.type === "respond")) {
       judgeStamp(!/沒有|不是|失敗/.test(l.text || ""));
-      await wait(0.9);
+      await wait(1.4);
       await closeJudge();
       if (l.type === "info") return;
     }
@@ -2030,7 +2069,7 @@
     field.appendChild(el);
     jd = { el, hero: l.hero, reason, n: 0 };
     sfx("sx_judge");
-    await wait(delayed ? 1.0 : 0.7);
+    await wait(delayed ? 1.5 : 1.1); // 12-16 使用者：判定放慢
   }
   async function judgeThrow(g, l) {
     if (!jd || jd.hero !== l.hero || jd.reason !== l.reason) await judgeOpen(g, l, false);
@@ -2045,8 +2084,9 @@
     c.style.setProperty("--rz", (jd.n % 2 ? -1 : 1) * (6 + jd.n * 2) + "deg");
     jd.el.appendChild(c);
     jd.n++;
+    jd.at = Date.now();
     sfx("sx_draw");
-    await wait(0.75);
+    await wait(1.2);
   }
   // 亮牌（火攻的展示，12-15 試玩：對手要看得到亮了什麼）：中間亮大框，丟那張牌上去，停 2 秒再收
   async function showCard(g, l) {
@@ -2076,6 +2116,8 @@
     const j = jd;
     jd = null;
     if (!j) return;
+    // 判定牌至少亮 2.2 秒才收（12-16 使用者：判定牌一出現馬上就消失）
+    if (j.at && Date.now() - j.at < 2200) await sleep((2200 - (Date.now() - j.at)) / 1000);
     const p = figScreen(W3 && W3.figs[j.hero]);
     const r = j.el.getBoundingClientRect();
     const f = W3.field.getBoundingClientRect();

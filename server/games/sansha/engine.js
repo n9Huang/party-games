@@ -103,6 +103,11 @@ class Engine {
     pids.forEach((p) => (specs[p] = specOf(p)));
     return { kind, mode: "all", to: [...pids], specs };
   }
+  // 停一下（12-16 使用者：判定一瞬間就算完，手機跳下一步、iPad 還在演）：不問任何人，計時到才往下走
+  // 只有 index.js 設了 beatMs 才會停（測試、模擬器 beatMs＝0 不停）
+  beat(ms) {
+    return { kind: "beat", mode: "all", to: [], specs: {}, beatMs: ms };
+  }
   // 問好幾個人，第一個回答的算數
   askAny(pids, kind, specOf) {
     const r = this.askAll(pids, kind, specOf);
