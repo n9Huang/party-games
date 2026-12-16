@@ -1668,7 +1668,7 @@
   // 語音播報（12-16 使用者第三次：再短一點）：回合開始唸「華佗的回合」，之後當回合的人出牌不唸名字
   // （「殺 張郃」「吃桃」「兵糧寸斷 張郃」）；別人出的牌才加名字（「張郃 閃」）；受傷「張郃 體力減1」；
   // 判定「判定 兵糧寸斷」→「生效／失敗」；被擋「殺 無效」；技能只唸技能名。不唸花色點數與括號；跟不上只留最新 2 句（🔊 關掉就不唸）
-  const SAY_TYPES = new Set(["turn", "use", "equip", "respond", "wuxie", "damage", "dying", "rescue", "recover", "death", "over", "skill", "awaken", "delayed", "info", "say"]);
+  const SAY_TYPES = new Set(["turn", "use", "equip", "respond", "wuxieBlock", "damage", "dying", "rescue", "recover", "death", "over", "skill", "awaken", "delayed", "info", "say"]);
   const SAY_EAT = { 桃: "吃桃", 酒: "喝酒" };
   const sayQ = [];
   let saying = false;
@@ -1807,6 +1807,11 @@
     }
     if (!fig) return;
     if (l.type === "draw") return dealCards([{ hero: l.hero, n: l.n || 1 }]);
+    if (l.type === "wuxieBlock") {
+      sfx("sx_block");
+      label("pop blk", "🛡 無懈可擊", fig, 2.4, 1.6);
+      return wait(0.6);
+    }
     if (l.type === "huashen") return dealCards([{ hero: l.hero, n: l.n || 1 }], "hs"); // 左慈抽化身：武將牌背飛過去
     if (l.type === "damage") {
       await hurtAnim(fig, l);

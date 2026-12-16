@@ -195,7 +195,12 @@ module.exports = {
       // 照行動順序：第一張生效，其他的退回手牌（不消耗）
       cancelled = yield* this.playWuxie(plays[0], trickKey, target, cancelled);
     }
+    if (cancelled) this.wuxieBlocked(trickKey, target);
     return cancelled;
+  },
+  // 整串無懈結束、錦囊被擋下：iPad 只在這時候唸「無懈可擊，擋下○○」（12-16 使用者）
+  wuxieBlocked(trickKey, target) {
+    this.log(`無懈可擊，擋下【${this.cardDefs[trickKey].name}】`, { type: "wuxieBlock", hero: target ? target.id : null, trick: trickKey });
   },
   wuxieSpec(pid, trickKey, target, user, cancelled, prompt, aoe) {
     const opts = this.wuxieOptions(pid);
@@ -236,6 +241,7 @@ module.exports = {
       cancelled = yield* this.playWuxie(c, trickKey, target, cancelled);
       if (cancelled) last = by; // last＝目前「擋下錦囊」的那張無懈是誰出的
     }
+    if (cancelled) this.wuxieBlocked(trickKey, target);
     return cancelled;
   },
   *playWuxie(c, trickKey, target, cancelled) {
