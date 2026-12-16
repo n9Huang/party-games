@@ -9,7 +9,7 @@
   const KD = { wei: "魏", shu: "蜀", wu: "吳", qun: "群" };
   const TYPE_NAME = { basic: "基本牌", trick: "錦囊牌", delay: "延時錦囊", weapon: "武器", armor: "防具", offHorse: "進攻馬", defHorse: "防禦馬", treasure: "寶物" };
   const PHASE_NAME = { start: "回合開始", prepare: "準備階段", judge: "判定階段", draw: "抽牌階段", play: "出牌階段", discard: "棄牌階段", finish: "結束階段" };
-  const KIND_NAME = { play: "出牌", respond: "回應", wuxie: "無懈可擊", rescue: "救援", discard: "棄牌", skill: "發動技能", chooseCard: "選牌", guanxing: "觀星", assign: "設定主副將", ready: "按開始" };
+  const KIND_NAME = { play: "出牌", respond: "回應", wuxie: "無懈可擊", rescue: "救援", discard: "棄牌", skill: "發動技能", chooseCard: "選牌", guanxing: "觀星", assign: "設定主副將", ready: "按開始", aoe: "選怎麼應對" };
   const sideName = (s) => (s === "red" ? "紅方" : "藍方");
   const heroDef = (g, key) => (g.defs && g.defs.heroes[key]) || { name: key || "?", kingdom: "qun", hp: 0, skills: [] };
   const heroName = (g, key) => heroDef(g, key).name;

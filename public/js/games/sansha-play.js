@@ -111,7 +111,77 @@
   };
   function resetSel(g) {
     const id = g.ask ? g.ask.askId : null;
-    if (!sel || sel.askId !== id) sel = { askId: id, opt: null, cards: [], targets: [], fire: false, zhangba: false, top: [] };
+    if (!sel || sel.askId !== id) {
+      sel = { askId: id, opt: null, cards: [], targets: [], fire: false, zhangba: false, top: [], aoe: null };
+      // 南蠻萬箭大彈窗：自己每位武將先幫忙選好第一張能出的牌
+      const d = g.ask && g.ask.data;
+      if (d && d.type === "aoe") {
+        sel.aoe = { resp: {}, wx: {} };
+        for (const r of d.rows) {
+          const ws = (d.resp && d.resp[r.hero]) || [];
+          const w = ws.find((x) => !aoeUsed().has(x.cardId));
+          if (w) sel.aoe.resp[r.hero] = { way: w.way, cardId: w.cardId };
+        }
+      }
+    }
+  }
+  function aoeUsed(skipResp, skipWx) {
+    const u = new Set();
+    if (!sel || !sel.aoe) return u;
+    for (const [h, w] of Object.entries(sel.aoe.resp)) if (h !== skipResp && w) u.add(w.cardId);
+    for (const [h, id] of Object.entries(sel.aoe.wx)) if (h !== skipWx && id) u.add(id);
+    return u;
+  }
+  // 南蠻入侵／萬箭齊發大彈窗（12-16 使用者手繪）：左邊大牌，右邊照結算順序一列一位
+  function aoeHtml(g) {
+    const ask = g.ask;
+    const d = ask && ask.data;
+    if (!d || d.type !== "aoe" || !sel.aoe) return "";
+    const def = cardDef(g, d.trick);
+    const u = heroById(g, d.user);
+    const needName = d.need === "sha" ? "殺" : "閃";
+    const mine = new Map(allMyCards(g).map((c) => [c.id, c]));
+    const label = (w) => {
+      const c = mine.get(w.cardId);
+      if (!c) return needName;
+      const nm = cardDef(g, c.key).name;
+      return `${w.way === "card" ? nm : nm + "當" + needName} ${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}`;
+    };
+    const wxLeft = d.wx.filter((o) => !aoeUsed().has(o.cardId)).length;
+    const rows = d.rows
+      .map((r, i) => {
+        const h = heroById(g, r.hero);
+        if (!h) return "";
+        const my = h.owner === meId();
+        const arm = r.immune ? `<span class="tag ok">${esc(r.immune === "無效" ? "無效" : r.immune + " 無效")}</span>` : r.bagua === true ? `<span class="tag ok">八卦 成功</span>` : r.bagua === false ? `<span class="tag ng">八卦 失敗</span>` : `<span></span>`;
+        let resp;
+        if (r.immune || r.bagua === true) resp = `<span class="bt x">不用出</span>`;
+        else if (!my) resp = `<span class="bt x">對方自己選</span>`;
+        else {
+          const w = sel.aoe.resp[r.hero];
+          const n = ((d.resp && d.resp[r.hero]) || []).length;
+          resp = `<button class="bt ${w ? "on" : ""}" data-aoer="${esc(r.hero)}" type="button" ${n ? "" : "disabled"}>${w ? esc(label(w)) : n ? `不出${needName}` : `沒有${needName}`}</button>`;
+        }
+        const wxOn = sel.aoe.wx[r.hero];
+        const wx = r.immune ? `<span></span>` : `<button class="bt ${wxOn ? "on" : ""}" data-aoew="${esc(r.hero)}" type="button" ${wxOn || wxLeft ? "" : "disabled"}>🛡 ${wxOn ? "出無懈" : "無懈"}</button>`;
+        return `<div class="row ${h.side}"><span class="no">${i + 1}</span><span class="nm">${esc(heroName(g, h.key))}<small>${my ? "我方" : "對方"}・${h.role === "main" ? "主將" : "副將"}</small></span>${arm}${resp}${wx}</div>`;
+      })
+      .join("");
+    return `<div class="sx-aoebg"></div><div class="sx-aoe">
+      <div class="big"><div class="t">${esc(def.name)}</div>${def.img ? `<div class="ic" style="background-image:url('${esc(def.img)}')"></div>` : `<div class="ic"></div>`}
+        <div class="by"><b class="${u ? u.side : ""}">${u ? esc(heroName(g, u.key)) : ""}</b> 使用・每人都要出${needName}</div></div>
+      <div class="rt"><div class="hd">照結算順序，每位要怎麼應對？<span class="wx">你手上無懈：${d.wx.length} 張（兩將加總）</span></div>
+        <div class="cols"><span></span><span>武將</span><span>防具</span><span>出${needName}</span><span>無懈可擊</span></div>
+        <div class="rows">${rows}</div>
+        <div class="ft"><span class="msg">點「${needName}」那格換一張或改成不出。雙方都按確定後照順序結算，選的牌到時候不在手上就算沒出。</span><span class="due">⏱ <b class="num" id="sxDue2"></b>秒</span><button class="sx-btn main" data-sx="confirm" type="button">確定</button></div></div></div>`;
+  }
+  // 大彈窗之後的反無懈：疊一個小窗（12-16 使用者）
+  function aoeWxHtml(g) {
+    const ask = g.ask;
+    const d = ask && ask.data;
+    if (!d || d.type !== "wuxie" || !d.aoe) return "";
+    return `<div class="sx-aoebg top"></div><div class="sx-aoewx"><h3>🛡 ${d.cancelled ? "要抵銷這張無懈嗎？" : "反無懈？"}</h3><p>${colorNames(g, esc(ask.prompt || ""))}<small>（你手上還有 ${d.options.length} 張）</small></p>
+      <div class="bb"><button class="sx-btn" data-sx="pass" type="button">不出</button><button class="sx-btn main" data-sx="wxquick" type="button" ${d.options.length ? "" : "disabled"}>出無懈</button></div></div>`;
   }
   function send(data) {
     if (!gRef || !gRef.ask || sending) return;
@@ -329,7 +399,7 @@
       ${infoHtml(g, opp)}</div>`;
     // 背景大字：主／侍（照 設計檔/手機.html）
     const bgch = `<img class="sx-bgch" src="/img/sansha-ui/bg-${h.role === "main" ? "main" : "sub"}.png" alt="" aria-hidden="true">`;
-    return `${bgch}${top}<div class="sx-handarea">${handHtml(g, h)}${peekHtml(g, other)}</div>${askHtml(g, h)}${footHtml(g)}`;
+    return `${bgch}${top}<div class="sx-handarea">${handHtml(g, h)}${peekHtml(g, other)}</div>${askHtml(g, h)}${footHtml(g)}${aoeHtml(g)}${aoeWxHtml(g)}`;
   }
 
   const EQ_SLOTS = ["weapon", "armor", "offHorse", "defHorse", "treasure"];
@@ -399,7 +469,7 @@
     return `<div class="sx-info2"><div class="opps"><span class="lbl">對手</span>${rows}</div><div class="logs">${lines || `<p class="sx-muted">還沒有動作</p>`}</div></div>`;
   }
   // 現在在等誰、等什麼（伺服器 waiting.hero／need／topic）
-  const WAIT_KIND = { discard: "棄牌", skill: "決定要不要發動技能", chooseCard: "選牌", guanxing: "觀星排牌", ffBasic: "棄一張基本牌（殺自己人）", rescue: "決定要不要出【桃】救人", assign: "設定主副將", ready: "按開始" };
+  const WAIT_KIND = { discard: "棄牌", skill: "決定要不要發動技能", chooseCard: "選牌", guanxing: "觀星排牌", ffBasic: "棄一張基本牌（殺自己人）", rescue: "決定要不要出【桃】救人", assign: "設定主副將", ready: "按開始", aoe: "選怎麼應對" };
   function waitWhat(g, w) {
     if (!w) return "";
     if (w.kind === "beat") return "⏳ 判定中…看 iPad";
@@ -625,6 +695,8 @@
     gRef = g;
     const due = document.getElementById("sxDue");
     if (due) ctx.setDue(due, g);
+    const due2 = document.getElementById("sxDue2");
+    if (due2) ctx.setDue(due2, g);
     if (changed) {
       const hand = document.getElementById("sxHand");
       if (hand) {
@@ -825,6 +897,27 @@
     if (Date.now() - lpFired < 500) return true; // 剛剛長按跳出說明：這次點擊不算
     const el = (s) => e.target.closest(s);
     let x;
+    // 大彈窗：點「殺／閃」格換下一張（最後一張之後是不出）；點「無懈」格選／取消
+    if ((x = el("[data-aoer]")) && sel && sel.aoe && g.ask) {
+      const hid = x.dataset.aoer;
+      const ws = (g.ask.data.resp[hid] || []).filter((w) => !aoeUsed(hid).has(w.cardId));
+      const cur = sel.aoe.resp[hid];
+      const i = cur ? ws.findIndex((w) => w.cardId === cur.cardId) : -1;
+      const nx = ws[i + 1];
+      sel.aoe.resp[hid] = nx ? { way: nx.way, cardId: nx.cardId } : null;
+      bump();
+      return true;
+    }
+    if ((x = el("[data-aoew]")) && sel && sel.aoe && g.ask) {
+      const hid = x.dataset.aoew;
+      if (sel.aoe.wx[hid]) sel.aoe.wx[hid] = null;
+      else {
+        const o = g.ask.data.wx.find((w) => !aoeUsed(null, hid).has(w.cardId));
+        if (o) sel.aoe.wx[hid] = o.cardId;
+      }
+      bump();
+      return true;
+    }
     // 巧變（12-16 使用者）：直接點上方某人的裝備格／判定區小卡選牌
     if ((x = el("[data-pick]"))) return pickCard(g, x.dataset.pick);
     if ((x = el("[data-view]"))) {
@@ -992,6 +1085,7 @@
     else if (k === "yes") send({ yes: true });
     else if (k === "no") send({ yes: false });
     else if (k === "gxreset") sel.top = [];
+    else if (k === "wxquick" && d.options && d.options[0]) send({ cardId: d.options[0].cardId });
     else if (k === "gxbottom") send({ top: [], bottom: [...d.cards] });
     else if (k === "none") send(t === "pickTargets" ? { targets: [] } : { cards: [] });
     else if (k === "confirm") {
@@ -1018,7 +1112,13 @@
       else if (t === "pickCards") send({ cards: sel.cards });
       else if (t === "pickTargets") send({ targets: sel.targets });
       else if (t === "cardAndTarget") send({ card: sel.cards[0], target: sel.targets[0] });
-      else if (t === "guanxing") {
+      else if (t === "aoe" && sel.aoe) {
+        const resp = {};
+        const wx = {};
+        for (const [h, w] of Object.entries(sel.aoe.resp)) if (w) resp[h] = w;
+        for (const [h, id] of Object.entries(sel.aoe.wx)) if (id) wx[h] = id;
+        send({ resp, wx });
+      } else if (t === "guanxing") {
         const top = sel.top.length ? [...sel.top] : [...d.cards];
         send({ top, bottom: d.cards.filter((id) => !top.includes(id)) });
       }

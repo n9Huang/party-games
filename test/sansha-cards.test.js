@@ -98,13 +98,18 @@ test("無中生有：摸 2 張", () => {
   assert.equal(e.heroes.lvmeng.hand.length, 2);
 });
 
-test("南蠻入侵：其他所有人（含隊友）各出一張殺，否則受 1 點傷害", () => {
+// 南蠻入侵／萬箭齊發（12-16 使用者）：大彈窗，雙方同時選每位要出哪張牌、要不要無懈，再照順序結算
+const aoeAns = (e, pid, resp = {}, wx = {}) => e.answer(pid, { resp, wx });
+test("南蠻入侵：雙方同時選，照順序結算，沒出殺的受 1 點傷害（含隊友）", () => {
   const e = K.battle(B1);
   const s = K.give(e, "diaochan", "sha");
   useCard(e, "lvmeng", "nanman");
-  K.skipUntil(e, "respond", "B");
-  assert.equal(K.ask(e, "B").data.hero, "diaochan");
-  e.answer("B", { way: "card", cardId: s.id });
+  const q = K.skipUntil(e, "aoe", "B");
+  assert.deepEqual(e.pending.to.sort(), ["B", "R"]);
+  assert.deepEqual(q.data.rows.map((r) => r.hero), ["diaochan", "liubei", "zhoutai"]); // 呂蒙的下一位開始
+  assert.ok(q.data.resp.diaochan.some((w) => w.cardId === s.id));
+  aoeAns(e, "B", { diaochan: { way: "card", cardId: s.id } });
+  aoeAns(e, "R");
   K.skipUntil(e, "play");
   assert.equal(K.hp(e, "diaochan"), 3);
   assert.equal(K.hp(e, "liubei"), 3);
@@ -116,13 +121,70 @@ test("萬箭齊發：其他所有人各出一張閃", () => {
   const e = K.battle(B1);
   const s = K.give(e, "liubei", "shan");
   useCard(e, "lvmeng", "wanjian");
-  K.skipUntil(e, "respond", "R");
-  assert.equal(K.ask(e, "R").data.hero, "liubei");
-  e.answer("R", { way: "card", cardId: s.id });
+  K.skipUntil(e, "aoe", "R");
+  aoeAns(e, "R", { liubei: { way: "card", cardId: s.id } });
+  aoeAns(e, "B");
   K.skipUntil(e, "play");
   assert.equal(K.hp(e, "liubei"), 4);
   assert.equal(K.hp(e, "diaochan"), 2);
   assert.equal(K.hp(e, "zhoutai"), 3);
+});
+
+test("萬箭齊發：八卦陣在彈窗前先判定，紅色就不用出閃", () => {
+  const e = K.battle(B1);
+  K.equip(e, "zhoutai", "bagua");
+  K.top(e, { suit: "heart" });
+  useCard(e, "lvmeng", "wanjian");
+  const q = K.skipUntil(e, "aoe", "B");
+  assert.equal(q.data.rows.find((r) => r.hero === "zhoutai").bagua, true);
+  assert.ok(!q.data.resp.zhoutai, "八卦成功的不用選閃");
+  aoeAns(e, "B");
+  aoeAns(e, "R");
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "zhoutai"), 4);
+});
+
+test("南蠻入侵：藤甲直接無效，不用選", () => {
+  const e = K.battle(B1);
+  K.equip(e, "zhoutai", "tengjia");
+  useCard(e, "lvmeng", "nanman");
+  const q = K.skipUntil(e, "aoe", "B");
+  assert.equal(q.data.rows.find((r) => r.hero === "zhoutai").immune, "藤甲");
+  aoeAns(e, "B");
+  aoeAns(e, "R");
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "zhoutai"), 4);
+});
+
+test("南蠻入侵：彈窗裡選無懈，先打出再問反無懈；被抵銷後寫「X的無懈可擊被抵銷了」", () => {
+  const e = K.battle(B1);
+  const w1 = K.give(e, "liubei", "wuxie");
+  const w2 = K.give(e, "diaochan", "wuxie");
+  useCard(e, "lvmeng", "nanman");
+  K.skipUntil(e, "aoe", "R");
+  aoeAns(e, "R", {}, { liubei: w1.id });
+  aoeAns(e, "B");
+  // 輪到劉備：紅方的無懈先打出，接著問雙方要不要反無懈
+  const q = K.skipUntil(e, "wuxie", "B");
+  assert.equal(q.data.aoe, true);
+  assert.equal(q.data.target, "liubei");
+  assert.equal(e.cards[w1.id].zone, "discard");
+  e.answer("B", { cardId: w2.id });
+  e.answer("R", { pass: true });
+  const q2 = K.ask(e, "R");
+  assert.match(q2.prompt, /劉備的無懈可擊被抵銷了/);
+  e.answer("R", { pass: true });
+  e.answer("B", { pass: true });
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "liubei"), 3, "無懈被抵銷，又沒出殺：受傷");
+});
+
+test("南蠻入侵：同一張牌不能又出殺又當無懈", () => {
+  const e = K.battle(B1);
+  const s = K.give(e, "diaochan", "sha");
+  useCard(e, "lvmeng", "nanman");
+  K.skipUntil(e, "aoe", "B");
+  assert.throws(() => e.answer("B", { resp: { diaochan: { way: "card", cardId: s.id } }, wx: { zhoutai: s.id } }));
 });
 
 test("桃園結義：所有受傷的人回復 1 點", () => {
@@ -618,14 +680,15 @@ test("銀月槍：自己回合外打出黑色牌，可以指定一人出閃，�
   const n = K.give(e, "lvmeng", "nanman");
   K.play(e, "lvmeng");
   K.act(e, { type: "card", cardId: n.id, targets: [] });
-  K.skipUntil(e, "respond", "B");
-  e.answer("B", { way: "card", cardId: s.id });
-  const q = K.ask(e, "B");
+  K.skipUntil(e, "aoe", "B");
+  e.answer("B", { resp: { diaochan: { way: "card", cardId: s.id } }, wx: {} });
+  e.answer("R", { resp: {}, wx: {} });
+  const q = K.skipUntil(e, "skill", "B");
   assert.equal(q.kind, "skill");
   assert.ok(q.data.targets.includes("liubei"));
   e.answer("B", { targets: ["liubei"] });
   e.timeout(); // 劉備不出閃
-  assert.equal(K.hp(e, "liubei"), 3);
+  assert.equal(K.hp(e, "liubei"), 2, "銀月槍失去 1 點，南蠻又沒出殺再受 1 點（大彈窗已經先選好不出）");
   assert.ok(K.logHas(e, /失去 1 點體力（銀月槍）/));
 });
 

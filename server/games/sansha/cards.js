@@ -348,26 +348,7 @@ module.exports = {
     } else if (k === "wuzhong") {
       if (!(yield* this.wuxie(k, h, h))) yield* this.drawCards(h, 2, "無中生有");
     } else if (k === "nanman" || k === "wanjian") {
-      // 禍首：南蠻入侵的傷害都算孟獲造成的
-      const hs = k === "nanman" ? this.alive().find((x) => this.hasSkill(x, "huoshou")) : null;
-      for (const x of this.fromNext(h)) {
-        if (!x.alive || !h.alive) continue;
-        if (k === "nanman" && this.hasSkill(x, "juxiang")) {
-          this.log(`巨象：【南蠻入侵】對 ${this.heroName(x)} 無效`, { type: "info", hero: x.id });
-          continue;
-        }
-        if (!this.canTarget(h, x, k, c)) {
-          this.log(`【${def.name}】對 ${this.heroName(x)} 無效`, { type: "info", hero: x.id });
-          continue;
-        }
-        if (x.equip.armor && x.equip.armor.key === "tengjia") {
-          this.log(`藤甲：【${def.name}】對 ${this.heroName(x)} 無效`, { type: "info", hero: x.id });
-          continue;
-        }
-        if (yield* this.wuxie(k, x, h)) continue;
-        const r = yield* this.needCard(x, k === "nanman" ? "sha" : "shan", { source: h, card: c });
-        if (!r.ok) yield* this.damage({ source: hs || h, target: x, n: 1, element: null, card: c });
-      }
+      yield* this.aoeTrick(h, k, c, def);
       // 巨象：別人的南蠻入侵結算完，祝融拿走
       if (k === "nanman") {
         const zr = this.alive().find((x) => x !== h && this.hasSkill(x, "juxiang"));
