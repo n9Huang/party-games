@@ -181,26 +181,10 @@ module.exports = {
   // o.pre：已經先出好的一張無懈（南蠻萬箭大彈窗裡選的），先打出再開窗口問要不要反無懈
   // o.aoe：大彈窗來的，手機用疊在上面的小窗問
   *wuxie(trickKey, target, user, o = {}) {
+    if (o.aoe) return yield* this.aoeWuxieChain(trickKey, target, o.pre);
     let cancelled = false;
-    if (o.pre) cancelled = yield* this.playWuxie(o.pre, trickKey, target, cancelled);
     for (let round = 0; round < 50; round++) {
-      // 12-16 使用者：大彈窗的反無懈寫「黃月英的無懈可擊被抵銷了，你要再出無懈可擊嗎？」
-      const countered = o.aoe && !cancelled && (o.pre || round > 0);
-      const answers = yield this.askAll(this.pids, "wuxie", (pid) => {
-        const opts = this.wuxieOptions(pid);
-        return {
-          prompt: countered ? `${this.heroName(target)}的無懈可擊被抵銷了，你要再出無懈可擊嗎？` : this.wuxiePrompt(trickKey, target, user, cancelled),
-          data: { type: "wuxie", trick: trickKey, target: target ? target.id : null, user: user ? user.id : null, cancelled, options: opts, aoe: !!o.aoe },
-          def: { pass: true },
-          timeout: A.WUXIE_MS,
-          validate: (a) => {
-            if (!a || a.pass || !a.cardId) return { pass: true };
-            if (!opts.some((o) => o.cardId === String(a.cardId))) throw bad("不能出這張牌");
-            return { cardId: String(a.cardId) };
-          },
-          bot: (rng) => (opts.length && rng() < 0.3 ? { cardId: opts[Math.floor(rng() * opts.length)].cardId } : { pass: true }),
-        };
-      });
+      const answers = yield this.askAll(this.pids, "wuxie", (pid) => this.wuxieSpec(pid, trickKey, target, user, cancelled, this.wuxiePrompt(trickKey, target, user, cancelled), false));
       for (const pid of this.pids) if (answers[pid].pass) this.log(`${this.sideName(pid)}不出無懈可擊`, { type: "pass", pid, need: "wuxie" });
       const plays = this.pids
         .filter((p) => answers[p].cardId)
@@ -210,6 +194,47 @@ module.exports = {
       if (!plays.length) break;
       // 照行動順序：第一張生效，其他的退回手牌（不消耗）
       cancelled = yield* this.playWuxie(plays[0], trickKey, target, cancelled);
+    }
+    return cancelled;
+  },
+  wuxieSpec(pid, trickKey, target, user, cancelled, prompt, aoe) {
+    const opts = this.wuxieOptions(pid);
+    return {
+      prompt,
+      data: { type: "wuxie", trick: trickKey, target: target ? target.id : null, user: user ? user.id : null, cancelled, options: opts, aoe },
+      def: { pass: true },
+      timeout: A.WUXIE_MS,
+      validate: (a) => {
+        if (!a || a.pass || !a.cardId) return { pass: true };
+        if (!opts.some((o) => o.cardId === String(a.cardId))) throw bad("不能出這張牌");
+        return { cardId: String(a.cardId) };
+      },
+      bot: (rng) => (opts.length && rng() < 0.3 ? { cardId: opts[Math.floor(rng() * opts.length)].cardId } : { pass: true }),
+    };
+  },
+  // 南蠻萬箭大彈窗的無懈連鎖（12-16 使用者）：只問「想出的那一方」，一來一往，誰不出就結束
+  //  擋下了 → 只問目標的敵方要不要反無懈；被抵銷了 → 只問目標那方要不要再出
+  *aoeWuxieChain(trickKey, target, pre) {
+    const nm = `【${this.cardDefs[trickKey].name}】`;
+    let last = this.heroes[pre.owner]; // 打出去之後 owner 會清掉，先記
+    let cancelled = yield* this.playWuxie(pre, trickKey, target, false);
+    for (let round = 0; round < 50; round++) {
+      const ask = cancelled ? this.pids.find((p) => p !== target.owner) : target.owner;
+      if (!ask) break;
+      const L = this.heroName(last);
+      const prompt = cancelled
+        ? `${last === target ? L : `${L} 替 ${this.heroName(target)}`} 用無懈可擊擋下了${nm}，要出無懈可擊抵銷嗎？`
+        : `${L}的無懈可擊被抵銷了，你要再出無懈可擊嗎？`;
+      const answers = yield this.askAll([ask], "wuxie", (pid) => this.wuxieSpec(pid, trickKey, target, null, cancelled, prompt, true));
+      const a = answers[ask];
+      const c = a && a.cardId ? this.cards[a.cardId] : null;
+      if (!c || (c.zone !== "hand" && c.zone !== "equip")) {
+        this.log(`${this.sideName(ask)}不出無懈可擊`, { type: "pass", pid: ask, need: "wuxie" });
+        break;
+      }
+      const by = this.heroes[c.owner];
+      cancelled = yield* this.playWuxie(c, trickKey, target, cancelled);
+      if (cancelled) last = by; // last＝目前「擋下錦囊」的那張無懈是誰出的
     }
     return cancelled;
   },

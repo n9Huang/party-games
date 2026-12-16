@@ -481,6 +481,9 @@
     else if (w.kind === "respond") {
       const src = w.source ? heroById(g, w.source) : null;
       act = `決定要不要出【${w.need === "shan" ? "閃" : w.need === "tao" ? "桃" : "殺"}】${w.card ? `（${src ? esc(heroName(g, src.key)) + " 的" : ""}【${esc(w.card)}】）` : ""}`;
+    } else if (w.kind === "wuxie" && w.about && w.about.aoe && !w.to.includes(meId())) {
+      // 南蠻萬箭的無懈連鎖只問一方（12-16）
+      return `⏳ 等對方決定要不要${w.about.cancelled ? "反無懈" : "再出無懈"}`;
     } else if (w.kind === "wuxie") {
       const ab = w.about;
       const tg = ab && ab.target ? heroById(g, ab.target) : null;

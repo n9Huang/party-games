@@ -260,7 +260,7 @@ class SanshaGame {
     if (q.kind !== "wuxie") return null;
     const sp = q.specs[q.to[0]];
     const d = sp && sp.data;
-    return d ? { trick: d.trick, target: d.target, user: d.user, cancelled: !!d.cancelled } : null;
+    return d ? { trick: d.trick, target: d.target, user: d.user, cancelled: !!d.cancelled, aoe: !!d.aoe } : null;
   }
 
   // 在等哪位武將、為了什麼（12-15 試玩：手機只寫「對手行動中」，不知道在等什麼）

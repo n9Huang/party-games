@@ -164,17 +164,19 @@ test("南蠻入侵：彈窗裡選無懈，先打出再問反無懈；被抵銷�
   K.skipUntil(e, "aoe", "R");
   aoeAns(e, "R", {}, { liubei: w1.id });
   aoeAns(e, "B");
-  // 輪到劉備：紅方的無懈先打出，接著問雙方要不要反無懈
+  // 輪到劉備：紅方的無懈先打出，接著只問藍方（劉備的敵方）要不要反無懈
   const q = K.skipUntil(e, "wuxie", "B");
+  assert.deepStrictEqual(e.pending.to, ["B"]);
   assert.equal(q.data.aoe, true);
   assert.equal(q.data.target, "liubei");
+  assert.match(q.prompt, /劉備 用無懈可擊擋下了【南蠻入侵】/);
   assert.equal(e.cards[w1.id].zone, "discard");
   e.answer("B", { cardId: w2.id });
-  e.answer("R", { pass: true });
+  // 被抵銷 → 只問紅方要不要再出
+  assert.deepStrictEqual(e.pending.to, ["R"]);
   const q2 = K.ask(e, "R");
   assert.match(q2.prompt, /劉備的無懈可擊被抵銷了/);
   e.answer("R", { pass: true });
-  e.answer("B", { pass: true });
   K.skipUntil(e, "play");
   assert.equal(K.hp(e, "liubei"), 3, "無懈被抵銷，又沒出殺：受傷");
 });
