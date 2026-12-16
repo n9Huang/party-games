@@ -321,13 +321,20 @@ test("劉禪・享樂：用殺指定劉禪要多棄一張基本牌，否則殺�
   assert.equal(K.hp(e, "liushan"), 2);
 });
 
-test("劉禪・放權：棄一張牌，結束本回合，指定的武將（含敵方）馬上進行額外回合", () => {
+test("劉禪・放權：出牌階段開始前問，棄一張牌跳過出牌階段，回合結束後指定的武將（含敵方）額外進行回合", () => {
   const e = K.battle({ red: ["liubei", "liushan"], blue: ["zhoutai", "lvmeng"] });
   const c = K.give(e, "liushan", "tao");
-  K.play(e, "liushan");
-  K.act(e, { type: "skill", skill: "fangquan", cards: [c.id], targets: ["lvmeng"] });
-  assert.equal(e.pending, null);
-  assert.ok(e.turn.ended);
+  const h = e.heroes.liushan;
+  e.turn = { hero: h, n: 1, skip: {}, used: {}, shaCount: 0 };
+  K.run(e, e.trigger("phase.before", { hero: h, phase: "draw", skip: false }));
+  assert.equal(e.pending, null); // 別的階段不問
+  const ctx = { hero: h, phase: "play", skip: false };
+  const it = e.trigger("phase.before", ctx);
+  K.run(e, it);
+  assert.equal(K.ask(e, "R").data.skill, "fangquan");
+  e.answer("R", { card: c.id, target: "lvmeng" });
+  assert.ok(ctx.skip);
+  assert.ok(!h.hand.includes(c));
   assert.deepStrictEqual(e.extraTurns, ["lvmeng"]);
 });
 

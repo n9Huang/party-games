@@ -121,7 +121,26 @@ const SKILLS = {
       },
     },
   },
-  fangquan: { name: "放權" },
+  fangquan: {
+    name: "放權",
+    on: {
+      // 12-16 使用者：只在出牌階段開始前問一次。發動＝棄一張牌、指定一名角色，跳過自己的出牌階段，回合結束後那人額外進行一個回合
+      *"phase.before"(h, ctx) {
+        if (ctx.hero !== h || ctx.skip || ctx.phase !== "play") return false;
+        const cs = this.cardsOf(h);
+        const ts = this.others(h).map((x) => x.id);
+        if (!cs.length || !ts.length) return false;
+        const a = yield this.ask(h.owner, "skill", A.cardAndTarget("放權：棄一張牌、跳過出牌階段，讓一名角色在你回合結束後額外進行一個回合？", cs, ts, { data: { hero: h.id, skill: "fangquan" } }));
+        if (a.pass) return false;
+        yield* this.discardFrom(h, [this.cards[a.card]], "放權");
+        ctx.skip = true;
+        const x = this.heroes[a.target];
+        this.log(`放權：${this.heroName(h)} 跳過出牌階段，回合結束後 ${this.heroName(x)} 額外進行一個回合`, { type: "skill", hero: h.id, skill: "fangquan" });
+        this.extraTurns.push(x.id);
+        return true;
+      },
+    },
+  },
   ruoyu: {
     name: "若愚",
     on: {

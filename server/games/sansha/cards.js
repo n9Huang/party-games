@@ -78,7 +78,6 @@ module.exports = {
       const weapons = this.cardsOf(h).filter((c) => this.cardDefs[c.key] && this.cardDefs[c.key].type === "weapon");
       sk("qiangxi", { cards: weapons.map((c) => c.id), minC: 0, maxC: 1, targets: others.filter((x) => this.inAttackRange(h, x)).map((x) => x.id), minT: 1, maxT: 1, hint: "選一張武器牌棄掉；不選牌就失去 1 點體力" });
     }
-    if (this.hasSkill(h, "fangquan") && !t.used.fangquan && allIds.length) sk("fangquan", { cards: allIds, minC: 1, maxC: 1, targets: others.map((x) => x.id), minT: 1, maxT: 1 });
     if (h.role === "main" && !t.used.buji && handIds.length) {
       const sub = this.teammate(h);
       if (sub) sk("buji", { cards: handIds, minC: 1, maxC: 1, targets: [sub.id], minT: 1, maxT: 1 });
@@ -557,12 +556,6 @@ module.exports = {
       if (!h.alive || !x.alive) return;
       this.log(`強襲：${this.heroName(h)} 對 ${this.heroName(x)} 造成 1 點傷害`, { type: "skill", hero: h.id, skill });
       yield* this.damage({ source: h, target: x, n: 1 });
-    } else if (skill === "fangquan") {
-      t.used.fangquan = true;
-      yield* this.discardFrom(h, cards, "放權");
-      this.log(`放權：${this.heroName(h)} 跳過這個回合剩下的階段，${this.heroName(x)} 馬上額外進行一個回合`, { type: "skill", hero: h.id, skill });
-      this.extraTurns.push(x.id);
-      t.ended = true;
     } else if (skill === "buji") {
       t.used.buji = true;
       yield* this.moveToHand(h, x, cards, "補給", true);
