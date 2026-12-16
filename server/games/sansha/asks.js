@@ -5,7 +5,8 @@ const { bad } = require("./engine-errors");
 const RESPOND_MS = 6000; // 回應窗口（閃、桃）
 const WUXIE_MS = 5000; // 無懈可擊窗口（12-15 使用者：先縮短到 5 秒試試）
 const CHOOSE_MS = 15000; // 一般選擇（要不要發動技能、選目標、選牌）
-const PLAY_MS = 60000; // 出牌階段（整個階段共用）
+const PLAY_MS = 30000; // 出牌階段：每出一張重新算（12-16 使用者）
+const PLAY_TOTAL_MS = 180000; // 出牌階段整段上限 3 分鐘
 const DISCARD_MS = 15000; // 棄牌階段
 const AOE_MS = 20000; // 南蠻、萬箭大彈窗：雙方同時選（12-16）
 const GUANXING_MS = 30000; // 觀星排五張牌（12-16 使用者：太快）
@@ -115,4 +116,4 @@ function cardAndTarget(prompt, cards, targets, { timeout = CHOOSE_MS, data } = {
   };
 }
 
-module.exports = { yesNo, pickOne, pickCards, pickTargets, cardAndTarget, pickN, RESPOND_MS, WUXIE_MS, CHOOSE_MS, PLAY_MS, DISCARD_MS, GUANXING_MS, AOE_MS };
+module.exports = { yesNo, pickOne, pickCards, pickTargets, cardAndTarget, pickN, RESPOND_MS, WUXIE_MS, CHOOSE_MS, PLAY_MS, PLAY_TOTAL_MS, DISCARD_MS, GUANXING_MS, AOE_MS };

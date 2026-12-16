@@ -301,7 +301,7 @@ test("平台：暗將只有選到的人看得到；手牌只送給自己", () =>
   g.dispose();
 });
 
-test("平台：出牌階段 60 秒倒數、回應 6 秒；舊的詢問答案忽略；逾時用預設答案", () => {
+test("平台：出牌階段 30 秒倒數、回應 6 秒；舊的詢問答案忽略；逾時用預設答案", () => {
   const { g, ans } = startGame(9);
   ans("R", { card: 0, side: "red" });
   const e = g.engine;
@@ -321,7 +321,7 @@ test("平台：出牌階段 60 秒倒數、回應 6 秒；舊的詢問答案忽�
   for (let i = 0; i < 50 && e.pending.kind !== "play"; i++) g.onHostAction("next");
   assert.equal(e.pending.kind, "play");
   const left = g.timerDue - Date.now();
-  assert.ok(left > 59000 && left <= 60000, `出牌倒數 ${left}`);
+  assert.ok(left > 29000 && left <= 30000, `出牌倒數 ${left}`);
   const id = e.pending.id;
   g.onPlayerAction(e.pending.to[0], "answer", { askId: id - 1, type: "end" });
   assert.equal(e.pending.id, id);

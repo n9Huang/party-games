@@ -9,7 +9,7 @@
 const { Engine } = require("./engine");
 const fs = require("fs");
 const path = require("path");
-const { PLAY_MS } = require("./asks");
+const { PLAY_MS, PLAY_TOTAL_MS } = require("./asks");
 const { GameError } = require("../../errors");
 const records = require("../../records");
 const HERO_DATA = require("../../../data/sansha/heroes.json");
@@ -130,9 +130,9 @@ class SanshaGame {
       const spec = q.specs[q.to[0]] || {};
       let ms = q.kind === "beat" ? q.beatMs : spec.timeout;
       if (spec.phaseKey) {
-        // 出牌階段：同一個階段共用 60 秒
-        if (!this.playLeft || this.playLeft.key !== spec.phaseKey) this.playLeft = { key: spec.phaseKey, ms: PLAY_MS };
-        ms = this.playLeft.ms;
+        // 出牌階段（12-16 使用者）：每次出牌重新算 30 秒，整個階段最多 3 分鐘
+        if (!this.playLeft || this.playLeft.key !== spec.phaseKey) this.playLeft = { key: spec.phaseKey, ms: PLAY_TOTAL_MS };
+        ms = Math.min(PLAY_MS, this.playLeft.ms);
         this.playStartedAt = Date.now();
       }
       if (ms) {
