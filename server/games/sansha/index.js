@@ -306,6 +306,8 @@ class SanshaGame {
       judge: h.judge.map((c) => this.cardInfo(c)),
       onCard: h.onCard.map((c) => this.cardInfo(c)),
       tian: h.tian.map((c) => this.cardInfo(c)), // 鄧艾的田（公開）
+      hsCount: h.huashen ? h.huashen.length : 0, // 左慈化身張數（是誰不公開）
+      hsHero: h.hsHero || null, // 目前化身成誰（發動時已經公開）
       muniuCount: h.muniu.length, // 木牛流馬下面幾張（牌面只有自己手機看得到）
       chained: h.chained,
       flipped: h.flipped,
@@ -379,6 +381,7 @@ class SanshaGame {
       ...base,
       me: e.P[pid].side,
       drafted: e.setup.drafted[pid] || [],
+      huashen: Object.fromEntries(mine.filter((h) => h.huashen).map((h) => [h.id, [...h.huashen]])), // 左慈：自己的化身
       hands: mine.map((h) => ({ hero: h.id, cards: [...h.hand.map((c) => this.cardInfo(c)), ...h.muniu.map((c) => Object.assign(this.cardInfo(c), { muniu: true }))] })),
       ask,
       cards: seen,

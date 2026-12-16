@@ -1801,6 +1801,7 @@
     }
     if (!fig) return;
     if (l.type === "draw") return dealCards([{ hero: l.hero, n: l.n || 1 }]);
+    if (l.type === "huashen") return dealCards([{ hero: l.hero, n: l.n || 1 }], "hs"); // 左慈抽化身：武將牌背飛過去
     if (l.type === "damage") {
       await hurtAnim(fig, l);
       return wait(0.1);
@@ -2041,7 +2042,7 @@
   }
 
   // ================= 發牌（12-14）：牌從戰場上方的牌堆一張張飛向武將；多人時輪流發 =================
-  function dealCards(list) {
+  function dealCards(list, cls) {
     const ov = document.getElementById("sxOv");
     if (!ov || !W3) return Promise.resolve();
     const deck = document.createElement("div");
@@ -2061,7 +2062,7 @@
           if (!p) return res();
           if (k % 2 === 0) sfx("sx_draw");
           const c = document.createElement("div");
-          c.className = "sx-dealt";
+          c.className = "sx-dealt" + (cls ? " " + cls : "");
           c.style.left = x0 + "px";
           c.style.top = y0 + "px";
           ov.appendChild(c);
@@ -2074,13 +2075,13 @@
               { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${spin}deg) scale(.55)`, opacity: 1, offset: 0.8 },
               { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + 10}px)) rotate(${spin}deg) scale(.4)`, opacity: 0 },
             ],
-            { duration: 560, easing: "cubic-bezier(.25,.6,.35,1)" }
+            { duration: cls ? 900 : 560, easing: "cubic-bezier(.25,.6,.35,1)" }
           );
           an.onfinish = () => {
             c.remove();
             res();
           };
-        }, k * 110)
+        }, k * (cls ? 380 : 110))
       );
     return Promise.all(order.map(one)).then(() => {
       deck.classList.add("out");

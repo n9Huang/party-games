@@ -175,6 +175,38 @@
         <div class="rows">${rows}</div>
         <div class="ft"><span class="msg">點「${needName}」那格換一張或改成不出。雙方都按確定後照順序結算，選的牌到時候不在手上就算沒出。</span><span class="due">⏱ <b class="num" id="sxDue2"></b>秒</span><button class="sx-btn main" data-sx="confirm" type="button">確定</button></div></div></div>`;
   }
+  // 左慈化身（12-16 使用者）：化身畫成武將卡，下面每個技能一顆按鈕；新拿到的一張張飛進來；長按卡看全文
+  const hsSeen = new Map(); // 化身 key → 第一次看到的時間（重畫時接著演，不會重來或中斷）
+  function huashenHtml(g) {
+    const ask = g.ask;
+    const d = ask && ask.data;
+    if (!d || d.type !== "pickOne" || d.skill !== "huashen" || !d.huashen) return "";
+    const vs = new Set(d.choices.map((c) => c.v));
+    const now = Date.now();
+    let n = 0;
+    const cards = d.huashen
+      .map((x) => {
+        if (!hsSeen.has(x.key)) hsSeen.set(x.key, { t: now, delay: n++ * 0.35 });
+        const sn = hsSeen.get(x.key);
+        const delay = sn.delay - (now - sn.t) / 1000;
+        const fresh = delay > -0.7;
+        const on = d.cur && d.cur.startsWith(x.key + ":");
+        const bts = x.skills
+          .map((sk) => {
+            const v = x.key + ":" + sk;
+            if (d.cur === v) return `<span class="sk2 cur">✓ ${esc(skillName(g, sk))}・使用中</span>`;
+            return vs.has(v) ? `<button class="sk2" data-choice="${esc(v)}" type="button">${esc(skillName(g, sk))}</button>` : "";
+          })
+          .join("");
+        return `<div class="hsc ${on ? "on" : ""} ${fresh ? "new" : ""}" style="${fresh ? `animation-delay:${delay.toFixed(2)}s` : ""}">
+          <div class="sx-hero" data-lp="hero:${esc(x.key)}"><div class="hd">${kd(g, x.key)}<span>${heroDef(g, x.key).hp}血</span></div><div class="pic">${pic(g, x.key)}</div><div class="nm">${esc(heroName(g, x.key))}</div></div>${bts}</div>`;
+      })
+      .join("");
+    const keep = d.choices.find((c) => c.v === "keep");
+    return `<div class="sx-aoebg"></div><div class="sx-hsbox"><h3>${colorNames(g, esc(ask.prompt || ""))}<small>化身 ${d.huashen.length} 張・長按武將看技能全文</small></h3>
+      <div class="hsl">${cards}</div>
+      <div class="ft"><span class="msg">點武將下面的技能就換成那個技能。</span><span class="due">⏱ <b class="num" id="sxDue2"></b>秒</span>${keep ? `<button class="sx-btn main" data-choice="keep" type="button">${esc(keep.label)}</button>` : ""}</div></div>`;
+  }
   // 五穀豐登彈窗（12-16 使用者手繪）：左大牌、右亮出的牌（被拿走的寫誰拿）、下面拿牌順序、最下面無懈 Yes/No
   function wuguHtml(g) {
     const W = g.wugu;
@@ -446,7 +478,7 @@
       ${infoHtml(g, opp)}</div>`;
     // 背景大字：主／侍（照 設計檔/手機.html）
     const bgch = `<img class="sx-bgch" src="/img/sansha-ui/bg-${h.role === "main" ? "main" : "sub"}.png" alt="" aria-hidden="true">`;
-    return `${bgch}${top}<div class="sx-handarea">${handHtml(g, h)}${peekHtml(g, other)}</div>${askHtml(g, h)}${footHtml(g)}${aoeHtml(g)}${aoeWxHtml(g)}${wuguHtml(g)}`;
+    return `${bgch}${top}<div class="sx-handarea">${handHtml(g, h)}${peekHtml(g, other)}</div>${askHtml(g, h)}${footHtml(g)}${aoeHtml(g)}${aoeWxHtml(g)}${wuguHtml(g)}${huashenHtml(g)}`;
   }
 
   const EQ_SLOTS = ["weapon", "armor", "offHorse", "defHorse", "treasure"];

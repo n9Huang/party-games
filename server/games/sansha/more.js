@@ -156,6 +156,8 @@ module.exports = {
     const pool = Object.keys(this.heroDefs).filter((k) => !used.has(k) && this.huashenSkills(k).length);
     const got = require("./engine").shuffle(pool, this.rng).slice(0, n);
     h.huashen.push(...got);
+    // 12-16 使用者：iPad 演抽武將牌飛到左慈（公開只說幾張；是誰只有自己手機看得到）
+    if (got.length) this.log(`${this.heroName(h)} 得到 ${got.length} 張化身`, { type: "huashen", hero: h.id, n: got.length });
     return got;
   },
   huashenSkills(key) {
@@ -169,7 +171,9 @@ module.exports = {
     if (!first) ch.push({ v: "keep", label: h.hsSkill ? "不換" : "不選" });
     for (const k of h.huashen) for (const s of this.huashenSkills(k)) if (s !== h.hsSkill) ch.push({ v: k + ":" + s, label: `${this.heroDefs[k].name}【${require("./skills").SKILLS[s].name}】` });
     if (ch.length <= (first ? 0 : 1)) return false;
-    const a = yield this.ask(h.owner, "skill", A.pickOne(first ? "化身：選一個化身技能" : "化身：要換化身技能嗎？", ch, { def: ch[0].v, data: { hero: h.id, skill: "huashen" } }));
+    // 手機畫成化身武將卡（立繪＋每個技能一顆按鈕），長按看全文
+    const cards = h.huashen.map((k) => ({ key: k, skills: this.huashenSkills(k) }));
+    const a = yield this.ask(h.owner, "skill", A.pickOne(first ? "化身：選一個化身技能" : "化身：要換化身技能嗎？", ch, { def: ch[0].v, data: { hero: h.id, skill: "huashen", huashen: cards, cur: h.hsSkill ? h.hsHero + ":" + h.hsSkill : null } }));
     if (a.v === "keep") return false;
     const [k, s] = a.v.split(":");
     if (h.hsSkill) h.skills = h.skills.filter((x) => x !== h.hsSkill);
