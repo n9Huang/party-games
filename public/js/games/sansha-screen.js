@@ -1319,12 +1319,17 @@
     }
     const shield = new T.Group();
     if (blk) {
-      // 方塊人：盾背在背上（跟著身體轉）
-      shield.position.set(0, 0.4, -0.2);
-      blk.J.waist.add(shield);
-      add(shield, box(0.5, 0.6, 0.08, h.side === "blue" ? 0x2f5590 : 0x8a2e27), 0, 0, 0);
-      add(shield, box(0.2, 0.2, 0.1, 0xe9c46a), 0, 0, -0.02);
-      glowEdge(shield, 0x7fe0ff);
+      // 方塊人：防具穿在身上（胸甲＋肩甲，依防具換樣式；12-16 使用者），用到才做
+      shield.userData.armors = {};
+      shield.userData.setKey = (key) => {
+        const A = shield.userData.armors;
+        if (key && !A[key]) {
+          A[key] = blk.makeArmor(key);
+          glowEdge(A[key], 0x7fe0ff, 0.06);
+        }
+        for (const k in A) A[k].visible = k === key && shield.visible;
+        shield.userData.key = key;
+      };
     } else {
       shield.position.set(-0.34, 0.75, 0);
       rider.add(shield);
@@ -1563,6 +1568,7 @@
       if (u.blk) u.blk.setSit(off || defH);
       u.winning = g.phase === "final" && !!g.winner && sideOf(g, g.winner) === h.side && h.alive;
       u.shield.visible = !!h.equip.armor;
+      if (u.shield.userData.setKey) u.shield.userData.setKey(h.equip.armor ? h.equip.armor.key : null);
       const mu = !!(h.equip.treasure && h.equip.treasure.key === "muniu") && h.alive;
       if (mu && !u.cart.userData.glow) {
         glowEdge(u.cart, 0x4f9a3a, 0.05);
@@ -1840,7 +1846,7 @@
     setFace(fig, "angry", 700);
     const u = fig.userData;
     const sv = u.shield.visible;
-    u.shield.visible = true;
+    if (!u.blk) u.shield.visible = true; // Q 版閃的時候舉盾；方塊人的防具是穿在身上的
     await tween(0.45, (t) => {
       u.act.position.x = -0.35 * Math.sin(t * Math.PI);
       if (u.blk) u.P.dodge = Math.sin(t * Math.PI);

@@ -780,7 +780,64 @@ export function create(T) {
     }
     setSit(false);
     body.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    return { body, J, held, faceMat, faceFor: faceCv, mats, setSit, animate, height: 32 * C, ws, os };
+    // 防具（12-16 使用者：背盾改成穿在身上的胸甲＋肩甲，依防具換樣式）
+    const makeArmor = (key) => {
+      const grp = new T.Group();
+      const wa = J.waist.userData.abs;
+      const bw = ANIME ? G.body[0] : 4, bdp = ANIME ? G.body[2] : 2, top = ANIME ? G.body[1] : 24, hip = ANIME ? G.hip : 12;
+      const st = {
+        bagua: { c: 0x2b3048, t: 0xe8b43c }, tengjia: { c: 0x8a5a2b, t: 0x5e3b18 }, renwang: { c: 0x9a3b22, t: 0xe8b43c },
+        baiyin: { c: 0xc9ced6, t: 0xe8b43c }, lianhuan: { c: 0x7d838c, t: 0x3e434a }, leishen: { c: 0x343a86, t: 0xffd84a },
+      }[key] || { c: 0x6f747c, t: 0xe8b43c };
+      // b(格)：中心 x、高 y、前後 z（正＝前面）
+      const b = (w, h, d, col, x, y, z) => {
+        const m = new T.MeshLambertMaterial({ color: col });
+        mats.push(m);
+        const mesh = new T.Mesh(new T.BoxGeometry(w * C, h * C, d * C), m);
+        mesh.position.set((x - wa[0]) * C, (y - wa[1]) * C, (z - wa[2]) * C);
+        mesh.castShadow = true;
+        grp.add(mesh);
+        return mesh;
+      };
+      const y0 = hip + 0.6, y1 = female ? Math.min(top - 1, 19.2) : top - 0.6; // 女將胸甲只到胸下，不壓胸部
+      const W = bw * 2 + 0.7, D = bdp * 2 + 0.7, H = y1 - y0, yc = (y0 + y1) / 2, fz = bdp + 0.36;
+      b(W, H, D, st.c, 0, yc, 0);
+      b(W + 0.2, 0.7, D + 0.2, st.t, 0, y0 + 0.35, 0); // 下緣
+      if (!female) b(W + 0.2, 0.6, D + 0.2, st.t, 0, y1 - 0.3, 0); // 上緣
+      // 肩甲：兩片斜一點的板
+      const sx = ANIME ? (G.arm[0] + G.arm[1]) / 2 : 6, sy = ANIME ? G.shoulderY + 0.2 : 22.6;
+      for (const sg of [-1, 1]) {
+        const p = b(3.4, 1.0, D + 0.4, st.c, sg * (sx - 0.3), sy, 0);
+        p.rotation.z = sg * -0.35;
+        const q = b(3.5, 0.35, D + 0.5, st.t, sg * (sx - 0.15), sy - 0.55, 0);
+        q.rotation.z = sg * -0.35;
+      }
+      // 正面花樣
+      const ey = female ? y0 + H * 0.55 : yc + 1.2, ez = fz + 0.05;
+      if (key === "bagua") {
+        b(3.2, 3.2, 0.3, st.t, 0, ey, ez);
+        b(2.2, 2.2, 0.35, 0x141012, 0, ey, ez + 0.05).rotation.z = Math.PI / 4;
+        b(1.0, 1.0, 0.4, 0xfbf6ee, 0, ey, ez + 0.1);
+      } else if (key === "tengjia") {
+        for (let y = y0 + 1.4; y < y1 - 0.4; y += 1.3) b(W + 0.05, 0.35, D + 0.05, st.t, 0, y, 0);
+      } else if (key === "renwang") {
+        b(3.0, 3.0, 0.35, st.t, 0, ey, ez);
+        b(1.2, 1.2, 0.45, 0xffe08a, 0, ey, ez + 0.1);
+      } else if (key === "baiyin") {
+        b(3.4, 3.0, 0.3, st.t, 0, ey, ez);
+        b(0.6, 0.5, 0.4, 0x141012, -0.7, ey + 0.5, ez + 0.05);
+        b(0.6, 0.5, 0.4, 0x141012, 0.7, ey + 0.5, ez + 0.05);
+        b(1.6, 0.5, 0.4, 0xd4243a, 0, ey - 0.7, ez + 0.05);
+      } else if (key === "lianhuan") {
+        for (let y = y0 + 1.2; y < y1 - 0.5; y += 1.1) for (let x = -bw + 0.4; x <= bw - 0.3; x += 1.2) b(0.5, 0.5, 0.2, st.t, x, y, ez - 0.05);
+      } else if (key === "leishen") {
+        const zz = [[-0.8, 1.6], [0.4, 0.6], [-0.4, -0.4], [0.8, -1.5]];
+        zz.forEach(([x, dy], i) => (b(1.6, 0.55, 0.35, st.t, x * 0.6, ey + dy * 0.8, ez).rotation.z = i % 2 ? 0.7 : -0.7));
+      } else b(2.4, 2.4, 0.3, st.t, 0, ey, ez);
+      J.waist.add(grp);
+      return grp;
+    };
+    return { body, J, held, faceMat, faceFor: faceCv, mats, setSit, animate, height: 32 * C, ws, os, makeArmor };
   }
   return { build };
 }
