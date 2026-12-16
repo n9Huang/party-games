@@ -400,17 +400,29 @@ module.exports = {
       shown.push(x);
     }
     this.log(`五穀豐登亮出：${shown.map((x) => this.cardText(x)).join("、")}`, { type: "wugu", cards: shown.map((x) => x.id) });
-    for (const x of this.fromSelf(h)) {
+    // 12-16 使用者：五穀豐登彈窗（手機＋iPad 同一個版面）要知道亮了哪些、誰拿走哪張、拿牌順序、現在輪到誰
+    const order = this.fromSelf(h).filter((x) => x.alive);
+    const W = (this.wuguView = { user: h.id, cards: shown.map((x) => x.id), order: order.map((x) => x.id), taken: {}, blocked: [], cur: null });
+    for (const x of order) {
       const left = shown.filter((s) => s.zone === "process");
       if (!left.length) break;
-      if (yield* this.wuxie("wugu", x, h)) continue;
-      const ans = yield this.ask(x.owner, "chooseCard", A.pickCards(`五穀豐登：${this.heroName(x)} 選一張`, left, { min: 1, max: 1, def: [left[0].id], data: { hero: x.id } }));
+      if (!x.alive) continue;
+      W.cur = x.id;
+      if (yield* this.wuxie("wugu", x, h)) {
+        W.blocked.push(x.id);
+        continue;
+      }
+      const ans = yield this.ask(x.owner, "chooseCard", A.pickCards(`五穀豐登：${this.heroName(x)} 選一張`, left, { min: 1, max: 1, def: [left[0].id], data: { hero: x.id, wugu: true } }));
       const got = this.cards[ans.cards[0]];
       this._take(got);
       this._put(got, "hand", x);
+      W.taken[got.id] = x.id;
       this.log(`${this.heroName(x)} 拿了 ${this.cardText(got)}`, { type: "gain", hero: x.id, cards: [got.id] });
       yield* this.trigger("hand.gain", { hero: x, cards: [got] });
     }
+    W.cur = null;
+    if (this.beatMs) yield this.beat(1500); // 彈窗留一下讓大家看到最後一張被誰拿
+    this.wuguView = null;
     shown.filter((s) => s.zone === "process").forEach((s) => this.toDiscard(s));
   },
 

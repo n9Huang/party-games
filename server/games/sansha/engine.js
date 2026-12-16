@@ -62,6 +62,7 @@ class Engine {
     this.turnCount = 0;
     this.round = 0;
     this.extraTurns = [];
+    this.wuguView = null; // 五穀豐登進行中（彈窗用）
     this.logs = [];
     this.logSeq = 0;
     this.pending = null;

@@ -175,6 +175,53 @@
         <div class="rows">${rows}</div>
         <div class="ft"><span class="msg">點「${needName}」那格換一張或改成不出。雙方都按確定後照順序結算，選的牌到時候不在手上就算沒出。</span><span class="due">⏱ <b class="num" id="sxDue2"></b>秒</span><button class="sx-btn main" data-sx="confirm" type="button">確定</button></div></div></div>`;
   }
+  // 五穀豐登彈窗（12-16 使用者手繪）：左大牌、右亮出的牌（被拿走的寫誰拿）、下面拿牌順序、最下面無懈 Yes/No
+  function wuguHtml(g) {
+    const W = g.wugu;
+    if (!W) return "";
+    const ask = g.ask;
+    const d = ask && ask.data;
+    const def = cardDef(g, "wugu");
+    const u = heroById(g, W.user);
+    const cur = W.cur ? heroById(g, W.cur) : null;
+    const myPick = d && d.type === "pickCards" && d.wugu;
+    const myWx = d && d.type === "wuxie" && d.trick === "wugu" && !d.aoe;
+    const nm = (h) => (h ? `<b class="${h.side}">${esc(heroName(g, h.key))}</b>` : "");
+    const cards = W.cards
+      .map((c) => {
+        const by = W.taken[c.id] ? heroById(g, W.taken[c.id]) : null;
+        const can = myPick && !by && d.cards.includes(c.id);
+        return `<div class="wc ${by ? "gone" : ""} ${can ? "can" : ""}" ${can ? `data-wg="${esc(c.id)}"` : ""}>${cardHtml(g, c)}${by ? `<span class="who ${by.side}">${esc(heroName(g, by.key))}</span>` : ""}</div>`;
+      })
+      .join("");
+    const NUM = "①②③④⑤⑥⑦⑧";
+    const order = W.order
+      .map((id, i) => {
+        const h = heroById(g, id);
+        if (!h) return "";
+        const got = Object.values(W.taken).includes(id);
+        const blk = W.blocked.includes(id);
+        return `<span class="od ${h.side} ${id === W.cur ? "cur" : ""} ${got || blk ? "done" : ""}">${NUM[i] || i + 1} ${esc(heroName(g, h.key))}${blk ? "<small>被無懈</small>" : ""}</span>`;
+      })
+      .join("");
+    let ft;
+    const due = `<span class="due">⏱ <b class="num" id="sxDue2"></b>秒</span>`;
+    if (myWx) {
+      const n = d.options.length;
+      ft = `<span class="msg">${d.cancelled ? `要反無懈，讓 ${nm(cur)} 照樣拿牌嗎？` : `要無懈，讓 ${nm(cur)} 拿不到牌嗎？`}<small>（你有 ${n} 張）</small></span>${due}<button class="sx-btn" data-sx="pass" type="button">No</button><button class="sx-btn main" data-sx="wxquick" type="button" ${n ? "" : "disabled"}>Yes</button>`;
+    } else if (myPick) ft = `<span class="msg">輪到 ${nm(cur)}：點一張牌拿走</span>${due}`;
+    else {
+      const w = g.waiting;
+      const txt = !cur ? "分完了" : w && w.kind === "wuxie" ? `等${w.to.length > 1 ? "雙方" : "對方"}決定要不要無懈（${esc(heroName(g, cur.key))}）` : `等 ${esc(heroName(g, cur.key))} 選牌`;
+      ft = `<span class="msg">⏳ ${txt}</span>`;
+    }
+    return `<div class="sx-aoebg"></div><div class="sx-aoe sx-wugu">
+      <div class="big"><div class="t">${esc(def.name)}</div>${def.img ? `<div class="ic" style="background-image:url('${esc(def.img)}')"></div>` : `<div class="ic"></div>`}
+        <div class="by">${nm(u)} 使用・每人拿一張</div></div>
+      <div class="rt"><div class="wcs">${cards}</div>
+        <div class="ods">${order}</div>
+        <div class="ft">${ft}</div></div></div>`;
+  }
   // 大彈窗之後的反無懈：疊一個小窗（12-16 使用者）
   function aoeWxHtml(g) {
     const ask = g.ask;
@@ -197,7 +244,7 @@
     const hand = (g.hands || []).map((h) => h.hero + ":" + h.cards.map((c) => c.id).join(",")).join("|");
     const w = g.waiting ? g.waiting.askId + ":" + g.waiting.answered.join(",") : "";
     const turn = g.turn ? g.turn.hero + g.turn.phase : "";
-    return [g.phase, g.paused, g.ask ? g.ask.askId : "", w, turn, hs, hand, (g.pool || []).map((p) => (p.by ? 1 : 0) + (p.key || "")).join(""), (g.drafted || []).join(","), ver, g.winner || "", (g.again || []).join(","), logKey(g)].join("#");
+    return [g.phase, g.paused, g.ask ? g.ask.askId : "", w, turn, hs, hand, (g.pool || []).map((p) => (p.by ? 1 : 0) + (p.key || "")).join(""), (g.drafted || []).join(","), ver, g.winner || "", (g.again || []).join(","), logKey(g), g.wugu ? JSON.stringify([g.wugu.taken, g.wugu.cur, g.wugu.blocked]) : ""].join("#");
   }
 
   const logKey = (g) => {
@@ -399,7 +446,7 @@
       ${infoHtml(g, opp)}</div>`;
     // 背景大字：主／侍（照 設計檔/手機.html）
     const bgch = `<img class="sx-bgch" src="/img/sansha-ui/bg-${h.role === "main" ? "main" : "sub"}.png" alt="" aria-hidden="true">`;
-    return `${bgch}${top}<div class="sx-handarea">${handHtml(g, h)}${peekHtml(g, other)}</div>${askHtml(g, h)}${footHtml(g)}${aoeHtml(g)}${aoeWxHtml(g)}`;
+    return `${bgch}${top}<div class="sx-handarea">${handHtml(g, h)}${peekHtml(g, other)}</div>${askHtml(g, h)}${footHtml(g)}${aoeHtml(g)}${aoeWxHtml(g)}${wuguHtml(g)}`;
   }
 
   const EQ_SLOTS = ["weapon", "armor", "offHorse", "defHorse", "treasure"];
@@ -900,6 +947,11 @@
     if (Date.now() - lpFired < 500) return true; // 剛剛長按跳出說明：這次點擊不算
     const el = (s) => e.target.closest(s);
     let x;
+    // 五穀豐登彈窗：點牌直接拿
+    if ((x = el("[data-wg]")) && g.ask && g.ask.data.wugu) {
+      send({ cards: [x.dataset.wg] });
+      return true;
+    }
     // 大彈窗：點「殺／閃」格換下一張（最後一張之後是不出）；點「無懈」格選／取消
     if ((x = el("[data-aoer]")) && sel && sel.aoe && g.ask) {
       const hid = x.dataset.aoer;

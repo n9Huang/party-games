@@ -345,6 +345,8 @@ class SanshaGame {
         step: e.setup.turnIdx,
         seq: e.picker ? DRAFT_SEQ.map(([who, n]) => ({ pid: who === "picker" ? e.picker : e.first, n })) : [],
       },
+      // 五穀豐登彈窗（亮出的牌本來就公開）
+      wugu: e.wuguView ? { ...e.wuguView, order: [...e.wuguView.order], taken: { ...e.wuguView.taken }, blocked: [...e.wuguView.blocked], cards: e.wuguView.cards.map((id) => this.cardInfo(e.cards[id])) } : null,
       defs: DEFS,
       log: e.logs.filter((l) => !l.debug).slice(-60).map((l) => (l.secret ? { ...l, cards: undefined } : l)),
     };

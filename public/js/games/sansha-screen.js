@@ -409,7 +409,7 @@
     // 12-15 試玩後新版面：左邊一欄四張武將卡（藍主、藍副 VS 紅副、紅主），右邊大戰場，最近動作 10 行疊在戰場右下
     return `<div class="sx-battle v2 v3"><section class="sx-top" id="sxLeft"></section>
       <section class="sx-field" id="sxField"><div class="sx-turn" id="sxTurn"><b>開戰</b><small></small></div><div class="sx-fieldmsg" id="sxLoad">載入 3D 戰場中…</div><div class="sx-ov" id="sxOv"></div>
-        <div class="sx-logov" id="sxLogRow"></div><div class="sx-waitbox" id="sxWait"></div></section>
+        <div class="sx-logov" id="sxLogRow"></div><div class="sx-waitbox" id="sxWait"></div></section><div id="sxWugu"></div>
       <div id="sxFinal"></div></div>`;
   }
 
@@ -493,10 +493,55 @@
   let sndTurn = null;
   let saidWx = null;
   let sndWin = false;
+  // 五穀豐登彈窗（12-16 使用者）：和手機同一個版面，iPad 只看不操作
+  function wuguHtml(g) {
+    const W = g.wugu;
+    if (!W) return "";
+    const def = cardDef(g, "wugu");
+    const u = heroById(g, W.user);
+    const cur = W.cur ? heroById(g, W.cur) : null;
+    const nm = (h) => (h ? `<b class="${h.side}">${esc(heroName(g, h.key))}</b>` : "");
+    const SUIT = { spade: "♠", heart: "♥", club: "♣", diamond: "♦" };
+    const RANK = { 1: "A", 11: "J", 12: "Q", 13: "K" };
+    const kind = (d, k) => (d.type === "basic" ? (k === "shan" ? "k-basic-b" : k === "tao" || k === "jiu" ? "k-basic-g" : "k-basic-r") : ["weapon", "armor", "offHorse", "defHorse", "treasure"].includes(d.type) ? "k-equip" : "k-trick");
+    const cards = W.cards
+      .map((c) => {
+        const d = cardDef(g, c.key);
+        const by = W.taken[c.id] ? heroById(g, W.taken[c.id]) : null;
+        const red = c.suit === "heart" || c.suit === "diamond";
+        return `<div class="wc ${by ? "gone" : ""}"><div class="sx-card ${kind(d, c.key)}"><div class="t"><b class="${d.name.length > 4 ? "xl" : d.name.length > 2 ? "long" : ""}">${esc(d.name)}</b><span class="st ${red ? "r" : "b"}">${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}</span></div>
+          ${d.img ? `<div class="ic pic" style="background-image:url('${esc(d.img)}')"></div>` : `<div class="ic">${esc(d.name.slice(0, 1))}</div>`}</div>${by ? `<span class="who ${by.side}">${esc(heroName(g, by.key))}</span>` : ""}</div>`;
+      })
+      .join("");
+    const NUM = "①②③④⑤⑥⑦⑧";
+    const order = W.order
+      .map((id, i) => {
+        const h = heroById(g, id);
+        if (!h) return "";
+        const done = Object.values(W.taken).includes(id) || W.blocked.includes(id);
+        return `<span class="od ${h.side} ${id === W.cur ? "cur" : ""} ${done ? "done" : ""}">${NUM[i] || i + 1} ${esc(heroName(g, h.key))}${W.blocked.includes(id) ? "<small>被無懈</small>" : ""}</span>`;
+      })
+      .join("");
+    const w = g.waiting;
+    const txt = !cur ? "分完了" : w && w.kind === "wuxie" ? `${nm(cur)} 要拿牌：要無懈嗎？` : `輪到 ${nm(cur)} 選一張`;
+    return `<div class="sx-aoebg"></div><div class="sx-aoe sx-wugu scr">
+      <div class="big"><div class="t">${esc(def.name)}</div>${def.img ? `<div class="ic" style="background-image:url('${esc(def.img)}')"></div>` : `<div class="ic"></div>`}
+        <div class="by">${nm(u)} 使用・每人拿一張</div></div>
+      <div class="rt"><div class="wcs">${cards}</div><div class="ods">${order}</div><div class="ft"><span class="msg">${txt}</span></div></div></div>`;
+  }
+
   function updateBattle(g, ctx) {
     const left = document.getElementById("sxLeft");
     if (!left) return;
     left.innerHTML = topHtml(g);
+    const wg = document.getElementById("sxWugu");
+    if (wg) {
+      const k = g.wugu ? JSON.stringify([g.wugu.cards.length, g.wugu.taken, g.wugu.cur, g.wugu.blocked, g.waiting && g.waiting.kind]) : "";
+      if (wg.dataset.k !== k) {
+        wg.dataset.k = k;
+        wg.innerHTML = wuguHtml(g);
+      }
+    }
     const lr = document.getElementById("sxLogRow");
     if (lr) lr.innerHTML = logRowHtml(g);
     // 輪到誰一聲戰鼓、分出勝負吹號角（剛進畫面不響）

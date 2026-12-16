@@ -685,3 +685,28 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-aoewx h3 { margin: 0 0 6px; font-size: 1rem; } .sx-aoewx p { margin: 0 0 10px; font-size: .85rem; font-weight: 700; line-height: 1.45; } .sx-aoewx p small { display: block; color: var(--sx-muted); }
 .sx-aoewx .bb { display: flex; gap: 10px; justify-content: flex-end; }
 .sx-aoe .nm, .sx-aoe .hd, .sx-aoe .ft .msg, .sx-aoewx { text-align: left; }
+
+/* 五穀豐登彈窗（12-16 使用者手繪）：手機和 iPad 同一個版面 */
+.sx-wugu .rt { gap: 8px; }
+.sx-wugu .wcs { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; overflow-y: auto; }
+.sx-wugu .wc { position: relative; width: clamp(58px, 11vw, 92px); }
+.sx-wugu .wc .sx-card { width: 100%; height: auto; aspect-ratio: 2 / 3; margin: 0; pointer-events: none; }
+.sx-wugu .wc.can { cursor: pointer; } .sx-wugu .wc.can .sx-card { box-shadow: 0 0 0 3px var(--sx-gold), 0 0 14px rgba(232, 184, 74, .9); animation: sxWgGlow 1.2s ease-in-out infinite alternate; }
+@keyframes sxWgGlow { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+.sx-wugu .wc.gone .sx-card { filter: grayscale(.85) brightness(.8); }
+.sx-wugu .wc .who { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg); white-space: nowrap; color: #fff; font: 900 .8rem var(--sx-serif); padding: 3px 8px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
+.sx-wugu .who.red, .sx-wugu .od.red.cur { background: var(--sx-red); } .sx-wugu .who.blue, .sx-wugu .od.blue.cur { background: var(--sx-blue); }
+.sx-wugu .ods { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.sx-wugu .od { font: 900 .85rem var(--sx-serif); padding: 3px 10px; border-radius: 999px; border: 2px solid; background: #fbf4e3; }
+.sx-wugu .od.red { border-color: var(--sx-red); color: var(--sx-red); } .sx-wugu .od.blue { border-color: var(--sx-blue); color: var(--sx-blue); }
+.sx-wugu .od.cur { color: #fff; transform: scale(1.12); box-shadow: 0 0 10px rgba(232, 184, 74, .9); }
+.sx-wugu .od.done { opacity: .45; } .sx-wugu .od small { font: 800 .6rem sans-serif; margin-left: 3px; }
+.sx-wugu .ft { border-top: 1px dashed #cdb98f; padding-top: 6px; }
+.sx-wugu .ft .msg { font-size: .82rem; color: var(--sx-ink); } .sx-wugu .ft .msg small { color: var(--sx-muted); margin-left: 4px; }
+.sx-wugu .ft .msg b.red { color: var(--sx-red); } .sx-wugu .ft .msg b.blue { color: var(--sx-blue); }
+/* iPad：同版面置中、大一點 */
+.sx-wugu.scr { left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(880px, 82vw); height: min(520px, 70vh); }
+.sx-wugu.scr .wc { width: clamp(80px, 9vw, 120px); }
+.sx-wugu.scr .big { width: 170px; }
+.sx-wugu .ft .msg { display: block; text-align: left; } .sx-wugu .ft .msg b { display: inline; }
+.sx-wugu.scr .wc { width: clamp(100px, 12vw, 150px); } .sx-wugu.scr .od { font-size: 1.1rem; } .sx-wugu.scr .ft .msg { font-size: 1.15rem; }
