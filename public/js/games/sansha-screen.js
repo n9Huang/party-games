@@ -2218,7 +2218,7 @@
   }
 
   // ================= 背景音樂（12-14 使用者給的 Heavy_Artillery）：iPad 上小聲循環，跟 🎵 音效開關一起開關 =================
-  const BGM_VOL = 0.14;
+  const BGM_VOL = 0.1; // 12-16 使用者：再小聲一點（原 0.14）
   let bgm = null;
   function bgmTick() {
     const want = !!document.querySelector(".sx-screen") && !(window.PG && PG.sfx && !PG.sfx.on);
