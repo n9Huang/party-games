@@ -735,6 +735,6 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-hc .tianz b { color: #fff; font: 900 1rem var(--sx-serif); white-space: nowrap; }
 .sx-who .tianz { display: inline-flex; gap: 4px; align-items: center; margin-left: 8px; padding: 2px 6px; border-radius: 6px; background: rgba(44, 90, 40, .15); border: 2px solid #6aa356; }
 .sx-who .tianz .lb { font: 900 .9rem var(--sx-serif); color: #2c5a28; }
-.sx-who .tianz .pile { display: flex; } .sx-who .tianz .pile .sx-card.mini + .sx-card.mini { margin-left: -22px; }
+.sx-who .tianz .pile { display: flex; } .sx-who .tianz .pile .sx-card.mini + .sx-card.mini { margin-left: -44px; box-shadow: -2px 0 4px rgba(0, 0, 0, .25); }
 .sx-who .tianz b { font: 900 1.1rem var(--sx-serif); color: #2c5a28; }
 .sx-orow .st.tian { background: #2c5a28; color: #fff; font-style: normal; border-radius: 4px; padding: 0 4px; }
