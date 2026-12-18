@@ -738,3 +738,6 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-who .tianz .pile { display: flex; } .sx-who .tianz .pile .sx-card.mini + .sx-card.mini { margin-left: -44px; box-shadow: -2px 0 4px rgba(0, 0, 0, .25); }
 .sx-who .tianz b { font: 900 1.1rem var(--sx-serif); color: #2c5a28; }
 .sx-orow .st.tian { background: #2c5a28; color: #fff; font-style: normal; border-radius: 4px; padding: 0 4px; }
+/* 覺醒後獲得的技能（12-18） */
+.sx-pop .gain, .sx-show .gain { margin: 4px 0 0 10px; padding: 4px 8px; border-left: 3px solid #c9a24a; background: rgba(201, 162, 74, .12); border-radius: 0 6px 6px 0; font-size: .92em; }
+.sx-pop .gain b, .sx-show .gain b { color: #8a5a10; }

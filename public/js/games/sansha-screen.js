@@ -22,13 +22,21 @@
     return `<span class="sx-kd ${k}">${KD[k] || ""}</span>`;
   };
   const skillName = (g, s) => (g.defs.skills[s] ? g.defs.skills[s].name : s);
+  // 覺醒技：說明後面接「覺醒後獲得」的技能全文（12-18 使用者：鄧艾不知道急襲是什麼）
+  const gainsHtml = (g, x) =>
+    (x && x.gains ? x.gains : [])
+      .map((k) => {
+        const y = g.defs.skills[k];
+        return y ? `<div class="gain">└ 覺醒後獲得 <b>${esc(y.name)}</b>：${esc(y.desc)}</div>` : "";
+      })
+      .join("");
   const cardDef = (g, key) => (g.defs && g.defs.cards[key]) || { name: key, type: "basic" };
   function popHero(g, key) {
     const d = heroDef(g, key);
     const sk = d.skills
       .map((s) => {
         const x = g.defs.skills[s] || { name: s, desc: "", tags: [] };
-        return `<div class="skl"><b>${esc(x.name)}</b>${(x.tags || []).map((t) => `<span class="tg">${esc(t)}</span>`).join("")}<div>${esc(x.desc)}</div></div>`;
+        return `<div class="skl"><b>${esc(x.name)}</b>${(x.tags || []).map((t) => `<span class="tg">${esc(t)}</span>`).join("")}<div>${esc(x.desc)}</div>${gainsHtml(g, x)}</div>`;
       })
       .join("");
     openPop(`<h3>${kd(g, key)}${esc(d.name)}<span class="sx-muted" style="font-size:.8rem">體力 ${d.hp}・${d.gender === "f" ? "女" : "男"}</span></h3>${sk}`);
@@ -389,7 +397,7 @@
         const sk = h.skills
           .map((x) => {
             const t = g.defs.skills[x] || { name: x, desc: "" };
-            return `<div><b>${esc(t.name)}</b>${esc(t.desc)}</div>`;
+            return `<div><b>${esc(t.name)}</b>${esc(t.desc)}${gainsHtml(g, t)}</div>`;
           })
           .join("");
         return `<div class="col ${s}"><div class="pic">${pic(g, h.key)}</div><h2>${kd(g, h.key)}${esc(d.name)}</h2>
