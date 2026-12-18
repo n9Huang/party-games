@@ -1681,6 +1681,7 @@
     t = t.replace(/[【】]/g, "").replace(/\s+/g, " ").trim();
     const who = (n) => (n && n === turnName ? "" : n + " "); // 當回合的人不用唸名字
     if (l.type === "turn") return t.replace(/^.*?[：:]\s*/, "").replace(/\s+/g, "");
+    if (l.type === "info" && l.judgeSkill) return l.ok ? `發動${l.judgeSkill}` : `${l.judgeSkill} 失敗`; // 判定類技能（12-18）
     if (l.type === "info") {
       // 只唸判定結果、被擋掉
       if (/沒有生效/.test(t)) return "失敗";

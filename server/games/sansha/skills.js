@@ -254,6 +254,7 @@ const SKILLS = {
         const x = this.heroes[a.targets[0]];
         this.log(`雷擊：${this.heroName(h)} 令 ${this.heroName(x)} 判定`, { type: "skill", hero: h.id, skill: "leiji" });
         const j = yield* this.judge(x, "雷擊");
+        if (j) this.judgeSkill(x, "雷擊", j.suit === "spade", `${this.heroName(x)} 受到 2 點雷電傷害`);
         if (j && j.suit === "spade") yield* this.damage({ source: h, target: x, n: 2, element: "thunder", card: null });
         return true;
       },

@@ -764,7 +764,7 @@
         const ok = sel.zhangba ? sel.cards.length === 2 : !!sel.cards[0];
         btns = b("pass", "不出", "") + b("confirm", "打出", "main", !ok);
       } else if (t === "wuxie" || t === "rescue") btns = b("pass", "不出", "") + b("confirm", "打出", "main", !sel.cards[0]);
-      else if (t === "pickCards") btns = (d.min === 0 ? b("none", "不用", "") : "") + b("confirm", "確認", "main", sel.cards.length < d.min || sel.cards.length > d.max);
+      else if (t === "pickCards") btns = (d.min === 0 ? b("none", d.ff ? "取消，不殺了" : "不用", "") : "") + b("confirm", "確認", "main", sel.cards.length < d.min || sel.cards.length > d.max);
       else if (t === "pickTargets") btns = (d.min === 0 ? b("none", "不發動", "") : "") + b("confirm", "確認", "main", sel.targets.length < d.min || sel.targets.length > d.max);
       else if (t === "cardAndTarget") btns = b("pass", "不發動", "") + b("confirm", "確認", "main", !(sel.cards[0] && sel.targets[0]));
       else if (t === "guanxing") btns = sel.top.length ? b("gxreset", "重排", "") + b("confirm", "放好了", "main") : b("gxbottom", "全部放牌堆底", "") + b("confirm", "照原樣放回", "main");

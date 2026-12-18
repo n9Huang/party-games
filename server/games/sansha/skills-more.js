@@ -45,6 +45,7 @@ const SKILLS = {
         const a = yield this.ask(h.owner, "skill", A.yesNo(`剛烈：要對 ${this.heroName(s)} 判定嗎？（不是紅桃：他棄兩張手牌或受到 1 點傷害）`, { def: true, data: sk(h, "ganglie") }));
         if (!a.yes) return false;
         const j = yield* this.judge(h, "剛烈");
+        if (j) this.judgeSkill(h, "剛烈", j.suit !== "heart", `${this.heroName(s)} 棄兩張手牌或受到 1 點傷害`);
         if (!j || j.suit === "heart" || !s.alive) return true;
         let ok = false;
         if (s.hand.length >= 2) {
@@ -533,6 +534,7 @@ const SKILLS = {
         ctx.skip = true;
         const j = yield* this.judge(h, "雙雄");
         if (!j) return true;
+        this.judgeSkill(h, "雙雄", true, `拿到判定牌，這回合${{ heart: "紅桃", diamond: "方塊", spade: "黑桃", club: "梅花" }[j.suit] || ""}的手牌可以當殺`);
         this.turn.shuangxiong = j.suit;
         yield* this.gainLoose(h, [j.card], "雙雄");
         return true;
@@ -786,6 +788,7 @@ const SKILLS = {
         const a = yield this.ask(h.owner, "skill", A.yesNo("暴虐：要判定嗎？（黑桃：回復 1 點體力）", { def: true, data: sk(h, "baonue") }));
         if (!a.yes) return false;
         const j = yield* this.judge(h, "暴虐");
+        if (j) this.judgeSkill(h, "暴虐", j.suit === "spade", `${this.heroName(h)} 回復 1 點體力`);
         if (j && j.suit === "spade") yield* this.recover(h, 1, h);
         return true;
       },
@@ -826,6 +829,7 @@ const SKILLS = {
         if (ctx.hero !== h || !h.alive || (this.turn && this.turn.hero === h)) return false;
         if (!ctx.lost.some((x) => x.from.zone === "hand" || x.from.zone === "equip")) return false;
         const j = yield* this.judge(h, "屯田");
+        if (j) this.judgeSkill(h, "屯田", j.suit !== "heart", "判定牌成為「田」");
         if (j && j.suit !== "heart" && (j.card.zone === "discard" || j.card.zone === "process")) {
           this._take(j.card);
           this._put(j.card, "tian", h);
@@ -1017,6 +1021,9 @@ const SKILLS = {
         const s = ctx.source;
         const j = yield* this.judge(x, "悲歌");
         if (!j) return true;
+        const S = s ? this.heroName(s) : "", X = this.heroName(x);
+        const bg = { heart: `${X} 回復 1 點體力`, diamond: `${X} 摸 2 張牌`, club: s && s.alive ? `${S} 棄 2 張牌` : null, spade: s && s.alive ? `${S} 翻面` : null }[j.suit];
+        this.judgeSkill(x, "悲歌", !!bg, bg || "");
         if (j.suit === "heart") yield* this.recover(x, 1, h);
         else if (j.suit === "diamond") yield* this.drawCards(x, 2, "悲歌");
         else if (j.suit === "club" && s && s.alive) {

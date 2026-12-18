@@ -304,7 +304,12 @@ module.exports = {
             return;
           }
         } else {
-          const a = yield this.ask(h.owner, "ffBasic", A.pickCards(`殺自己人（${mates.map((x) => this.heroName(x)).join("、")}）：再棄一張基本牌，這張殺才成立`, basics, { data: { hero: h.id, ff: mates.map((x) => x.id) } }));
+          // 12-18 使用者：可以取消（防按錯）；取消或逾時＝這張殺不出，牌留在手上
+          const a = yield this.ask(h.owner, "ffBasic", A.pickCards(`殺自己人（${mates.map((x) => this.heroName(x)).join("、")}）：再棄一張基本牌，這張殺才成立`, basics, { min: 0, max: 1, def: [], data: { hero: h.id, ff: mates.map((x) => x.id) } }));
+          if (!a.cards.length) {
+            this.log(`${this.heroName(h)} 取消殺自己人`, { type: "info", hero: h.id });
+            return;
+          }
           yield* this.discardFrom(h, a.cards.map((id) => this.cards[id]), "殺自己人");
         }
       }

@@ -590,6 +590,12 @@ module.exports = {
     return res;
   },
 
+  // 判定類技能的結果（12-18 使用者）：畫面寫「成功・發動剛烈：效果」，語音只唸「發動剛烈」／「剛烈 失敗」
+  // type info＋hero＝判定的人：iPad 判定大牌會蓋成功／失敗章
+  judgeSkill(x, name, ok, effect) {
+    this.log(ok ? `成功・發動${name}：${effect}` : `${name} 判定失敗`, { type: "info", hero: x.id, judgeSkill: name, ok: !!ok });
+  },
+
   // ---------- 延時錦囊 ----------
   hasDelayed(h, key) {
     return h.judge.some((c) => (c.as || c.key) === key);

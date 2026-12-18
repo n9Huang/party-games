@@ -602,6 +602,20 @@ test("家規：殺自己人要再棄一張基本牌才成立；沒有基本牌�
   assert.equal(K.hp(e2, "liubei"), 3);
 });
 
+test("家規：殺自己人棄基本牌那步可以取消，殺留在手上、不算出過殺", () => {
+  const e = K.battle(B1);
+  const s = K.give(e, "lvmeng", "sha");
+  const t = K.give(e, "lvmeng", "tao");
+  K.play(e, "lvmeng");
+  K.act(e, { type: "card", cardId: s.id, targets: ["liubei"] });
+  e.answer("R", { cards: [] });
+  assert.equal(e.pending.kind, "play");
+  assert.equal(s.zone, "hand");
+  assert.equal(t.zone, "hand");
+  assert.equal(e.turn.shaCount, 0);
+  assert.equal(K.hp(e, "liubei"), 4);
+});
+
 test("家規：打死自己的副將，兇手棄掉所有手牌和裝備（判定區不算）", () => {
   const e = K.battle(B1);
   e.heroes.lvmeng.hp = 1;

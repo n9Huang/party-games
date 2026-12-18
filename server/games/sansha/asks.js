@@ -2,13 +2,14 @@
 // data 是給畫面看的公開內容（選項清單），畫面不用自己算哪些能選
 const { bad } = require("./engine-errors");
 
-const RESPOND_MS = 6000; // 回應窗口（閃、桃）
-const WUXIE_MS = 5000; // 無懈可擊窗口（12-15 使用者：先縮短到 5 秒試試）
-const CHOOSE_MS = 15000; // 一般選擇（要不要發動技能、選目標、選牌）
+// 12-18 使用者：先全部改 30 秒，跟朋友玩一陣子再縮短。原本：回應 6 秒、無懈 5 秒、選擇 15 秒、棄牌 15 秒、南蠻萬箭 20 秒
+const RESPOND_MS = 30000; // 回應窗口（閃、桃）
+const WUXIE_MS = 30000; // 無懈可擊窗口
+const CHOOSE_MS = 30000; // 一般選擇（要不要發動技能、選目標、選牌）
 const PLAY_MS = 30000; // 出牌階段：每出一張重新算（12-16 使用者）
 const PLAY_TOTAL_MS = 180000; // 出牌階段整段上限 3 分鐘
-const DISCARD_MS = 15000; // 棄牌階段
-const AOE_MS = 20000; // 南蠻、萬箭大彈窗：雙方同時選（12-16）
+const DISCARD_MS = 30000; // 棄牌階段
+const AOE_MS = 30000; // 南蠻、萬箭大彈窗：雙方同時選（12-16）
 const GUANXING_MS = 30000; // 觀星排五張牌（12-16 使用者：太快）
 
 function pickN(arr, n, rng) {
