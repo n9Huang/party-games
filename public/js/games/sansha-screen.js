@@ -460,7 +460,9 @@
     const extra = [];
     if (h.flipped) extra.push(`<span class="st">蓋牌</span>`);
     if (h.onCard.length) extra.push(`<span class="st">不屈 ${h.onCard.length}</span>`);
-    if (h.tian && h.tian.length) extra.push(`<span class="st">田 ${h.tian.length}</span>`);
+    // 屯田的田（12-18 使用者：要明顯）：卡片右邊一疊小牌＋大數字
+    const SU = { spade: "♠", heart: "♥", club: "♣", diamond: "♦" };
+    const tian = h.tian && h.tian.length ? `<div class="tianz"><span class="pile">${h.tian.slice(-3).map((c) => `<i class="${c.suit === "heart" || c.suit === "diamond" ? "r" : ""}">${SU[c.suit] || ""}</i>`).join("")}</span><b>田 ${h.tian.length}</b></div>` : "";
     const sk = h.skills
       .filter((s) => s !== "buji" && s !== "gujun")
       .map((s) => `<span>${esc(skillName(g, s))}</span>`)
@@ -468,7 +470,7 @@
     const jd = h.judge.map((c) => `<i title="${esc(cardDef(g, c.key).name)}">${esc(cardDef(g, c.key).name.slice(0, 1))}</i>`).join("");
     const cls = ["sx-hc", h.side, h.role === "main" ? "main" : "sub", h.id === actor ? "act" : "", h.alive ? "" : "dead", h.chained ? "chained" : ""].join(" ");
     return `<div class="${cls}" data-lp="${esc(h.key)}" data-hero="${esc(h.id)}"><div class="art">${pic(g, h.key)}</div>
-      ${jd ? `<div class="jdz">${jd}</div>` : ""}
+      ${jd ? `<div class="jdz">${jd}</div>` : ""}${tian}
       <div class="bd"><div class="hd">${kd(g, h.key)}<b>${esc(heroName(g, h.key))}</b><small>${h.role === "main" ? "主將" : "副將"}</small></div>${hearts(h)}
       <div class="ln"><span class="hand">手牌 ${h.handCount}</span>${sk}${extra.join("")}</div>
       <div class="eq">${eq || `<span class="e none">空手</span>`}</div></div>${h.chained ? `<div class="chain" aria-label="橫置"></div>` : ""}</div>`;

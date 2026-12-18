@@ -212,6 +212,26 @@ test("五穀豐登：亮出人數張牌，從使用者開始每人拿一張", ()
   for (const id of seen) assert.equal(e.heroes[id].hand.length, 1);
 });
 
+test("五穀豐登的無懈：只問拿牌那位的對手；按「這次都不無懈」後面不再問那一方", () => {
+  const e = K.battle(B1);
+  useCard(e, "lvmeng", "wugu");
+  // 呂蒙（紅）拿牌：只問藍方
+  let q = K.skipUntil(e, "wuxie");
+  assert.deepStrictEqual(e.pending.to, ["B"]);
+  assert.match(q.prompt, /輪到 呂蒙 拿牌/);
+  e.answer("B", { pass: true, skipAll: true });
+  assert.equal(e.pending.kind, "chooseCard");
+  e.timeout();
+  // 貂蟬（藍）拿牌：只問紅方
+  q = K.skipUntil(e, "wuxie");
+  assert.deepStrictEqual(e.pending.to, ["R"]);
+  e.answer("R", { pass: true });
+  e.timeout();
+  // 劉備（紅）拿牌：藍方已經按過「都不無懈」→ 直接選牌
+  assert.equal(e.pending.kind, "chooseCard");
+  assert.equal(K.ask(e).data.hero, "liubei");
+});
+
 test("借刀殺人：有武器的人要對指定的人出殺，不出就把武器交給使用者", () => {
   const e = K.battle(B1);
   const w = K.equip(e, "diaochan", "qinggang"); // 攻擊距離 2

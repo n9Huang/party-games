@@ -240,7 +240,7 @@
     const due = `<span class="due">⏱ <b class="num" id="sxDue2"></b>秒</span>`;
     if (myWx) {
       const n = d.options.length;
-      ft = `<span class="msg">${d.cancelled ? `要反無懈，讓 ${nm(cur)} 照樣拿牌嗎？` : `要無懈，讓 ${nm(cur)} 拿不到牌嗎？`}<small>（你有 ${n} 張）</small></span>${due}<button class="sx-btn" data-sx="pass" type="button">No</button><button class="sx-btn main" data-sx="wxquick" type="button" ${n ? "" : "disabled"}>Yes</button>`;
+      ft = `<span class="msg">${d.cancelled ? `要反無懈，讓 ${nm(cur)} 照樣拿牌嗎？` : `要無懈，讓 ${nm(cur)} 拿不到牌嗎？`}<small>（你有 ${n} 張）</small></span>${due}<button class="sx-btn" data-sx="wxskipall" type="button">這次五穀都不無懈</button><button class="sx-btn" data-sx="pass" type="button">No</button><button class="sx-btn main" data-sx="wxquick" type="button" ${n ? "" : "disabled"}>Yes</button>`;
     } else if (myPick) ft = `<span class="msg">輪到 ${nm(cur)}：點一張牌拿走</span>${due}`;
     else {
       const w = g.waiting;
@@ -459,7 +459,6 @@
     if (h.chained) st.push("⛓橫置");
     if (h.flipped) st.push("蓋牌");
     if (h.onCard.length) st.push(`武將牌上 ${h.onCard.length}`);
-    if (h.tian && h.tian.length) st.push(`田 ${h.tian.length}`);
     // 12-15 使用者：裝備、判定區改成半張大的小卡（判定牌橫放）
     const jd = h.judge.map((c) => `<span class="jdw">${miniCard(g, c)}</span>`).join("");
     const top = `<div class="sx-top v2">
@@ -472,7 +471,7 @@
         <div class="sx-who">
           <div class="l1"><span class="sx-rp ${g.me}">${h.role === "main" ? "主將" : "副將"}</span><b>${esc(heroName(g, h.key))}</b>${hpHtml(h)}${st.map((t) => `<span class="stt">${esc(t)}</span>`).join("")}</div>
           <div class="l2"><span class="lb">武將技</span>${skillChips}${extra}<span class="rg">攻擊距離 ${h.range}</span></div>
-          <div class="l4">${EQ_SLOTS.filter((k) => h.equip[k]).map((k) => miniCard(g, h.equip[k])).join("") || `<span class="none">空手</span>`}${jd ? `<span class="jdz">${jd}</span>` : ""}</div>
+          <div class="l4">${EQ_SLOTS.filter((k) => h.equip[k]).map((k) => miniCard(g, h.equip[k])).join("") || `<span class="none">空手</span>`}${jd ? `<span class="jdz">${jd}</span>` : ""}${h.tian && h.tian.length ? `<span class="tianz"><span class="lb">田</span><span class="pile">${h.tian.slice(-3).map((c) => miniCard(g, c)).join("")}</span><b>${h.tian.length}</b></span>` : ""}</div>
         </div>
       </div>
       ${infoHtml(g, opp)}</div>`;
@@ -533,7 +532,7 @@
     const rows = [...opp]
       .sort((a, b) => (a.role === "main" ? 1 : 0) - (b.role === "main" ? 1 : 0))
       .map((o) => {
-        const st = [o.chained ? `<i class="st">⛓</i>` : "", ...o.judge.map((c) => `<i class="st">${esc(cardDef(g, c.key).name.slice(0, 1))}</i>`)].join("");
+        const st = [o.chained ? `<i class="st">⛓</i>` : "", o.tian && o.tian.length ? `<i class="st tian">田${o.tian.length}</i>` : "", ...o.judge.map((c) => `<i class="st">${esc(cardDef(g, c.key).name.slice(0, 1))}</i>`)].join("");
         return `<button class="sx-orow ${o.side} ${o.alive ? "" : "dead"}" data-lp="hero:${esc(o.key)}" type="button">
           <b>${esc(heroName(g, o.key))}</b><span class="hp">♥${o.alive ? o.hp : 0}</span><span class="hcb" title="手牌 ${o.handCount} 張">${o.handCount}</span>${st}${equipSlots(g, o)}</button>`;
       })
@@ -1173,6 +1172,7 @@
     else if (k === "no") send({ yes: false });
     else if (k === "gxreset") sel.top = [];
     else if (k === "wxquick" && d.options && d.options[0]) send({ cardId: d.options[0].cardId });
+    else if (k === "wxskipall") send({ pass: true, skipAll: true });
     else if (k === "gxbottom") send({ top: [], bottom: [...d.cards] });
     else if (k === "none") send(t === "pickTargets" ? { targets: [] } : { cards: [] });
     else if (k === "confirm") {

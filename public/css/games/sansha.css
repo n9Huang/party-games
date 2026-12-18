@@ -726,3 +726,15 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-hsbox .hsc.new { animation: sxHsIn .7s cubic-bezier(.2, .8, .3, 1.2) both; }
 @keyframes sxHsIn { from { opacity: 0; transform: translate(40vw, -30vh) rotate(25deg) scale(.4); } to { opacity: 1; transform: none; } }
 .sx-hsbox .ft { display: flex; align-items: center; gap: 8px; } .sx-hsbox .ft .msg { flex: 1; font-size: .72rem; font-weight: 700; color: var(--sx-muted); text-align: left; }
+
+/* 屯田的田（12-18 使用者：要明顯）：iPad 武將卡右邊一疊小牌＋大數字；手機我方一疊半張卡；對手列綠色「田N」 */
+.sx-hc .tianz { position: absolute; right: 6px; bottom: 44px; z-index: 2; display: flex; align-items: center; gap: 4px; background: rgba(44, 90, 40, .88); border: 2px solid #9fd38a; border-radius: 8px; padding: 3px 7px 3px 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.sx-hc .tianz .pile { display: flex; }
+.sx-hc .tianz .pile i { width: 18px; height: 25px; margin-right: -8px; display: grid; place-items: center; font: 900 .72rem sans-serif; font-style: normal; background: #fffdf6; color: #141012; border: 1px solid #5b7a3a; border-radius: 3px; }
+.sx-hc .tianz .pile i.r { color: #b8282a; } .sx-hc .tianz .pile i:last-child { margin-right: 2px; }
+.sx-hc .tianz b { color: #fff; font: 900 1rem var(--sx-serif); white-space: nowrap; }
+.sx-who .tianz { display: inline-flex; gap: 4px; align-items: center; margin-left: 8px; padding: 2px 6px; border-radius: 6px; background: rgba(44, 90, 40, .15); border: 2px solid #6aa356; }
+.sx-who .tianz .lb { font: 900 .9rem var(--sx-serif); color: #2c5a28; }
+.sx-who .tianz .pile { display: flex; } .sx-who .tianz .pile .sx-card.mini + .sx-card.mini { margin-left: -22px; }
+.sx-who .tianz b { font: 900 1.1rem var(--sx-serif); color: #2c5a28; }
+.sx-orow .st.tian { background: #2c5a28; color: #fff; font-style: normal; border-radius: 4px; padding: 0 4px; }

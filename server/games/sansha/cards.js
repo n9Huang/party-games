@@ -407,13 +407,13 @@ module.exports = {
     this.log(`五穀豐登亮出：${shown.map((x) => this.cardText(x)).join("、")}`, { type: "wugu", cards: shown.map((x) => x.id) });
     // 12-16 使用者：五穀豐登彈窗（手機＋iPad 同一個版面）要知道亮了哪些、誰拿走哪張、拿牌順序、現在輪到誰
     const order = this.fromSelf(h).filter((x) => x.alive);
-    const W = (this.wuguView = { user: h.id, cards: shown.map((x) => x.id), order: order.map((x) => x.id), taken: {}, blocked: [], cur: null });
+    const W = (this.wuguView = { user: h.id, cards: shown.map((x) => x.id), order: order.map((x) => x.id), taken: {}, blocked: [], cur: null, noWx: [] });
     for (const x of order) {
       const left = shown.filter((s) => s.zone === "process");
       if (!left.length) break;
       if (!x.alive) continue;
       W.cur = x.id;
-      if (yield* this.wuxie("wugu", x, h)) {
+      if (yield* this.wuguWuxie(x, W)) {
         W.blocked.push(x.id);
         continue;
       }
@@ -429,6 +429,43 @@ module.exports = {
     if (this.beatMs) yield this.beat(1500); // 彈窗留一下讓大家看到最後一張被誰拿
     this.wuguView = null;
     shown.filter((s) => s.zone === "process").forEach((s) => this.toDiscard(s));
+  },
+
+  // 五穀豐登的無懈（12-18 使用者）：只問拿牌那位的對手；被擋下才問拿牌那方要不要反無懈，一來一往
+  // 按「這次五穀都不無懈」的一方，這張五穀後面都不再問（W.noWx）
+  *wuguWuxie(x, W) {
+    const X = this.heroName(x);
+    const enemy = this.pids.find((p) => p !== x.owner);
+    let cancelled = false;
+    let last = null;
+    for (let round = 0; round < 50; round++) {
+      const ask = cancelled ? x.owner : enemy;
+      if (!ask || W.noWx.includes(ask)) break;
+      const prompt = !cancelled
+        ? round === 0
+          ? `五穀豐登輪到 ${X} 拿牌，要出【無懈可擊】讓他拿不到嗎？`
+          : `${this.heroName(last)}的無懈可擊被抵銷了，你要再出無懈可擊嗎？`
+        : `${this.heroName(last)} 用無懈可擊擋下 ${X} 拿牌，要出無懈可擊抵銷嗎？`;
+      const answers = yield this.askAll([ask], "wuxie", (pid) => {
+        const spec = this.wuxieSpec(pid, "wugu", x, null, cancelled, prompt, false);
+        const v = spec.validate;
+        spec.data.wugu = true;
+        spec.validate = (a) => (a && a.skipAll ? { pass: true, skipAll: true } : v(a));
+        return spec;
+      });
+      const a = answers[ask];
+      if (a.skipAll && !W.noWx.includes(ask)) W.noWx.push(ask);
+      const c = a && a.cardId ? this.cards[a.cardId] : null;
+      if (!c || (c.zone !== "hand" && c.zone !== "equip")) {
+        this.log(`${this.sideName(ask)}不出無懈可擊`, { type: "pass", pid: ask, need: "wuxie" });
+        break;
+      }
+      const by = this.heroes[c.owner];
+      cancelled = yield* this.playWuxie(c, "wugu", x, cancelled);
+      if (cancelled) last = by; // last＝目前擋下拿牌的那張無懈是誰出的
+    }
+    if (cancelled) this.wuxieBlocked("wugu", x);
+    return cancelled;
   },
 
   *doJiedao(h, a, b) {
