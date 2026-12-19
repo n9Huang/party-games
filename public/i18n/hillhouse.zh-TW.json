@@ -372,5 +372,6 @@
   "hh.sc.hidden": "這是隱藏奸徒劇本，請照手冊進行。",
   "hh.sc.youAre": "你的身分：{role}",
   "hh.sc.hiddenNote": "隱藏奸徒劇本：請照手冊決定誰是奸徒，奸徒自己知道就好。",
-  "hh.sayHaunt": "真相 {no}，{name}。{intro}"
+  "hh.sayHaunt": "真相 {no}，{name}。{intro}",
+  "hh.exitCost": "（{n} 步）"
 }

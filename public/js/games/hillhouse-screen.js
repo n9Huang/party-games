@@ -741,16 +741,16 @@
     const out = [];
     for (const l of g.links || []) {
       const to = l.a === key ? l.b : !l.oneway && l.b === key ? l.a : null;
-      if (to && g.tiles[to] && !out.includes(to)) out.push(to);
+      if (to && g.tiles[to] && !out.some((x) => x.k === to)) out.push({ k: to, cost: l.cost || 1 });
     }
     return out;
   }
   function exitBtns(g, tokenId, key) {
     const here = parseKey(key).floor;
-    return exitsOf(g, key).map((k) => {
+    return exitsOf(g, key).map(({ k, cost }) => {
       const f = parseKey(k).floor;
       const ic = f === here ? "swap_horiz" : FLOOR_ORDER.indexOf(f) > FLOOR_ORDER.indexOf(here) ? "arrow_upward" : "arrow_downward";
-      return `<button class="hh-exit" data-hh="stepTo" data-tok="${tokenId}" data-key="${k}">${MS(ic)} ${esc(g.defs.rooms[g.tiles[k].roomId].name)}${f === here ? "" : " · " + floorName(f)}</button>`;
+      return `<button class="hh-exit" data-hh="stepTo" data-tok="${tokenId}" data-key="${k}">${MS(ic)} ${esc(g.defs.rooms[g.tiles[k].roomId].name)}${f === here ? "" : " · " + floorName(f)}${cost > 1 ? ` <small>${t("hh.exitCost", { n: cost })}</small>` : ""}</button>`;
     }).join("");
   }
   function upHtml(g, p) {
@@ -2561,6 +2561,8 @@
     if (from === to) return 0;
     const a = parseKey(from);
     const b = parseKey(to);
+    const lk = (g.links || []).find((l) => (l.a === from && l.b === to) || (!l.oneway && l.b === from && l.a === to));
+    if (lk) return lk.cost || 1;
     if (a.floor !== b.floor) return 1;
     const doorsAt = (k) => {
       const tl = g.tiles[k];

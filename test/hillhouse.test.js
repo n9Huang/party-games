@@ -496,3 +496,18 @@ test("不靠門的出口：螺旋梯單向通到各層臺階、樓座跳到舞�
   put("coal-chute", "ground", 6, 6);
   assert.ok(st.neighbors("ground:6:6").includes(st.tileOf("basement-landing")));
 });
+
+test("升降機符號：可以到上一層或下一層的臺階（一樓＝門廳），算 2 步", () => {
+  const { g, st } = explored(["a", "b"]);
+  st.s.tiles["basement:2:2"] = { roomId: "laundry", rot: 0 };
+  const foyer = st.tileOf("foyer");
+  assert.ok(st.neighbors("basement:2:2").includes(foyer));
+  assert.ok(!st.neighbors(foyer).includes("basement:2:2"), "單向");
+  assert.strictEqual(st.distance("basement:2:2", foyer), 2);
+  const pid = st.currentPid();
+  const tok = st.heroToken(pid);
+  tok.key = "basement:2:2";
+  st.s.moved[tok.id] = 0;
+  g.onPlayerAction(pid, "step", { key: foyer });
+  assert.strictEqual(st.s.moved[tok.id], 2);
+});

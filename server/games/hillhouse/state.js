@@ -132,6 +132,14 @@ class HillState {
       const st = up && this.data.rooms.find((r) => r.start === up);
       const stKey = st && this.tileOf(st.id);
       if (stKey) out.push({ a: k, b: stKey, oneway: false, kind: "stairs" });
+      // 升降機符號：可以直接到上一層或下一層的臺階（一樓＝門廳），多花 1 點移動（共 2 步）
+      if (this.rooms.get(t.roomId).elevator) {
+        const fi = HillState.FLOORS_UP.indexOf(parseKey(k).floor);
+        for (const f of [HillState.FLOORS_UP[fi - 1], HillState.FLOORS_UP[fi + 1]]) {
+          const to = f && this.tileOf(HillState.LANDING[f]);
+          if (to && to !== k) out.push({ a: k, b: to, oneway: true, kind: "dumbwaiter", cost: 2 });
+        }
+      }
     }
     const byType = {};
     for (const tk of s.tokens) if (tk.kind === "marker") (byType[tk.typeId] = byType[tk.typeId] || []).push(tk);
@@ -211,7 +219,8 @@ class HillState {
     const a = parseKey(fromKey);
     const b = parseKey(toKey);
     const links = this.links();
-    if (links.some((l) => (l.a === fromKey && l.b === toKey) || (!l.oneway && l.b === fromKey && l.a === toKey))) return 1;
+    const lk = links.find((l) => (l.a === fromKey && l.b === toKey) || (!l.oneway && l.b === fromKey && l.a === toKey));
+    if (lk) return lk.cost || 1;
     if (a.floor !== b.floor) return 1;
     const seen = new Set([fromKey]);
     let frontier = [fromKey];
@@ -923,6 +932,8 @@ class HillState {
 }
 
 HillState.FLOORS = FLOORS;
+HillState.FLOORS_UP = ["basement", "ground", "upper", "roof"]; // 由下往上（升降機用）
+HillState.LANDING = { basement: "basement-landing", ground: "foyer", upper: "upper-landing", roof: "roof-landing" };
 HillState.STATS = STATS;
 HillState.DIRS = DIRS;
 HillState.rotDoors = rotDoors;

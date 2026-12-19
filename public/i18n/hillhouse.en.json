@@ -372,5 +372,6 @@
   "hh.sc.hidden": "Hidden-traitor haunt: please follow the book.",
   "hh.sc.youAre": "You are: {role}",
   "hh.sc.hiddenNote": "Hidden-traitor haunt: follow the book to find the traitor secretly.",
-  "hh.sayHaunt": "Truth {no}, {name}. {intro}"
+  "hh.sayHaunt": "Truth {no}, {name}. {intro}",
+  "hh.exitCost": "({n} steps)"
 }
