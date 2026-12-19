@@ -337,6 +337,7 @@
     const g = state.game;
     const choice = g && g.myChoice != null ? g.myChoice : pending && g && pending.q === g.qIndex ? pending.choice : null;
     const lb = state.room.lobby || { step: 1 };
+    if (PG.scoreboard) PG.scoreboard.update(state.me.board); // 總分排行開著：跟著更新，開始遊戲就關
     // 開始前的玩法說明（伺服器 HowtoGate）：手機顯示「你要做什麼」，等主持人開始
     if (g && g.phase === "howto") {
       if (lastKey !== "howto:" + g.id) {
@@ -370,7 +371,7 @@
       ? mod
         ? `${g.id}:${mod.key(g, ctx)}`
         : `quiz:${g.phase}:${g.qIndex}:${choice}:${g.paused}:${g.lateJoin}`
-      : `lobby:${lb.step}:${lb.game ? lb.game.id : ""}:${state.me.name}:${state.me.avatar}:${state.room.screenConnected}`;
+      : `lobby:${lb.step}:${lb.game ? lb.game.id : ""}:${state.me.name}:${state.me.avatar}:${state.room.screenConnected}:${!!state.me.board}`;
     const changed = key !== lastKey;
     if (changed) {
       lastKey = key;
@@ -426,6 +427,7 @@
       ${banner}
       <div class="ph-main stagger">${middle}</div>
       <div class="ph-foot"><div class="row">
+        ${state.me.board ? `<button class="btn small" data-action="score-board">🏆 ${t("score.open")}</button>` : ""}
         <button class="btn small secondary" data-action="edit">✏️ ${t("play.editProfile")}</button>
         <button class="btn small secondary" data-action="leave">${t("play.leaveRoom")}</button>
       </div></div>`;
@@ -661,7 +663,8 @@
     if (act.dataset.action === "edit") {
       showProfileStep();
     } else if (act.dataset.action === "leave") {
-      showLeaveSheet();
+      showLeaveSheet();    } else if (act.dataset.action === "score-board") {
+      PG.openScoreboard("phone", state.me.board);
     }
   });
 

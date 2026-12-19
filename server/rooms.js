@@ -52,6 +52,9 @@ class Room {
     this.reactAt = new Map(); // playerId -> { emoji: 上次時間, poke: 上次時間 }
     this.lastActive = Date.now();
     this.syncScheduled = false;
+    // 房間總分排行（12-18）：每一場（開局到結束、有人得分才算）各記每人分數，總分歸零一起清
+    this.rounds = []; // [{ gameId, icon, scores: { playerId: 分數 }, ranksBefore: { playerId: 名次 } }]
+    this.curRound = null; // 進行中這局：{ gameId, icon, players: Set, round: 已建立的那一場或 null }
   }
 
   // ---- 玩家狀態 ----
@@ -75,7 +78,58 @@ class Room {
   }
   addScore(id, delta) {
     const p = this.players.get(id);
-    if (p) p.score = Math.round((p.score + delta) * 10) / 10;
+    if (!p) return;
+    const c = this.curRound;
+    if (c) {
+      if (!c.round) {
+        // 這局第一次加分才算一場；先記下開場前的名次（算 ▲▼ 用）
+        const ranksBefore = {};
+        for (const q of this.players.values()) ranksBefore[q.id] = this.rankOf(q.id);
+        c.round = { gameId: c.gameId, icon: c.icon, scores: {}, ranksBefore };
+        for (const pid of c.players) c.round.scores[pid] = 0;
+        this.rounds.push(c.round);
+      }
+      c.round.scores[id] = Math.round(((c.round.scores[id] || 0) + delta) * 10) / 10;
+    }
+    p.score = Math.round((p.score + delta) * 10) / 10;
+  }
+  resetScores() {
+    for (const p of this.players.values()) p.score = 0;
+    this.rounds = [];
+    if (this.curRound) this.curRound.round = null; // 遊戲進行中按歸零：之後的分數重新算一場
+  }
+  // 總分排行（大螢幕彈窗用）：還沒有任何一場就回 null（大廳不顯示按鈕）
+  scoreboard() {
+    if (!this.rounds.length) return null;
+    const rounds = this.rounds.map((r) => ({ gameId: r.gameId, icon: r.icon }));
+    const last = this.rounds[this.rounds.length - 1];
+    const multi = this.rounds.length > 1;
+    const rows = [...this.players.values()]
+      .sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt)
+      .map((p) => {
+        const rank = this.rankOf(p.id);
+        const before = last.ranksBefore[p.id];
+        const has = (r) => Object.prototype.hasOwnProperty.call(r.scores, p.id);
+        return {
+          id: p.id,
+          name: p.name,
+          avatar: p.avatar,
+          status: this.statusOf(p),
+          score: p.score,
+          rank,
+          change: multi && before ? before - rank : null, // 正數＝名次往前
+          last: has(last) ? last.scores[p.id] : null,
+          cells: this.rounds.map((r) => (has(r) ? r.scores[p.id] : null)),
+        };
+      });
+    return { rounds, rows };
+  }
+  // 手機版：前三名＋自己
+  scoreboardFor(id) {
+    const b = this.scoreboard();
+    if (!b) return null;
+    const strip = (r) => ({ id: r.id, name: r.name, avatar: r.avatar, score: r.score, rank: r.rank });
+    return { rounds: b.rounds, top: b.rows.slice(0, 3).map(strip), me: b.rows.find((r) => r.id === id) || null };
   }
   counts() {
     const c = { online: 0, away: 0, offline: 0, total: this.players.size };
@@ -161,6 +215,7 @@ class Room {
           players: players.map((p) => this.publicPlayer(p)),
           counts,
           langs: this.langs(),
+          scoreboard: this.game ? null : this.scoreboard(), // 只在大廳送（遊戲中同步很頻繁，不帶）
         },
         game: this.game ? this.game.screenView() : null,
       });
@@ -191,7 +246,7 @@ class Room {
         serverNow,
         theme: this.themeFor("player"),
         room: { code: this.code, counts, screenConnected: !!this.screenSocketId, lobby: this.lobbyForPlayer() },
-        me: { id: p.id, name: p.name, avatar: p.avatar, score: p.score, rank: this.rankOf(p.id), account: p.account ? p.account.name : null },
+        me: { id: p.id, name: p.name, avatar: p.avatar, score: p.score, rank: this.rankOf(p.id), account: p.account ? p.account.name : null, board: this.game ? null : this.scoreboardFor(p.id) },
         game: this.game ? this.game.playerView(p.id) : null,
       });
     }
@@ -214,6 +269,7 @@ class Room {
     const { maxPlayers: max, strictMax } = gameMeta(gameId);
     if (strictMax && max && active > max) throw new GameError("err.maxPlayers", `這款遊戲最多 ${max} 人，請先移出多的玩家`, { max });
     this.lobby.gameId = gameId;
+    this.curRound = { gameId, icon: gameMeta(gameId).icon || "", players: new Set(this.activePlayerIds()), round: null };
     this.game = createGame(gameId, this, options || {});
     this.game.start();
     this.requestSync();
@@ -222,6 +278,7 @@ class Room {
     if (!this.game) return;
     this.game.dispose();
     this.game = null;
+    this.curRound = null;
     this.lobby.step = 2; // 一局結束回到「選擇遊戲」
     this.requestSync();
   }
@@ -378,7 +435,7 @@ class RoomManager {
           const gid = payload && payload.gameId;
           if (gid && listGames().some((g) => g.id === gid)) room.lobby.gameId = gid;
         } else if (cmd === "resetScores") {
-          for (const p of room.players.values()) p.score = 0;
+          room.resetScores();
         } else throw new GameError("err.unknownCmd", "未知的指令");
         room.requestSync();
         reply(ack, { ok: true });
@@ -549,4 +606,4 @@ class RoomManager {
   }
 }
 
-module.exports = { RoomManager };
+module.exports = { RoomManager, Room };

@@ -357,5 +357,20 @@
   "auth.taken": "這個名字已經被別的帳號用了",
   "auth.fail": "登入失敗，請再試一次",
   "auth.off": "登入功能暫時不能用",
-  "auth.inApp": "LINE、Facebook 裡面開的網頁不能用 Google 登入，請用 Safari 或 Chrome 打開"
+  "auth.inApp": "LINE、Facebook 裡面開的網頁不能用 Google 登入，請用 Safari 或 Chrome 打開",
+  "score.open": "總分排行",
+  "score.title": "總分排行",
+  "score.sub": "今晚所有遊戲的累計分數",
+  "score.room": "房間 {code}",
+  "score.players": "{n} 人",
+  "score.rounds": "已玩 {n} 場",
+  "score.colRank": "名次",
+  "score.colPlayer": "玩家",
+  "score.colTotal": "總分",
+  "score.roundN": "第 {n} 場",
+  "score.offline": "離線",
+  "score.legend": "黃色欄＝最新一場　・　▲▼ 跟這一場開始前比　・　遊戲多時往右捲",
+  "score.top3": "前三名",
+  "score.mine": "我的成績",
+  "score.you": "你"
 }

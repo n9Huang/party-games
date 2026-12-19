@@ -375,6 +375,7 @@
       if (lb.gameId) selectedGame = lb.gameId;
     }
     renderTopbar();
+    if (PG.scoreboard) PG.scoreboard.update(state.room.scoreboard, { code: state.room.code }); // 總分排行開著：跟著更新，開始遊戲／歸零就關
     if (boardKey) return renderBoard(g);
     if (watch && state.room.watchBlocked) {
       hostBar.classList.add("hidden");
@@ -594,7 +595,8 @@
     return `
       <section class="lobby-wrap">
         <div class="s2-title"><span class="sticker">STAGE 2</span><h1>${t("screen.pickTitle")}${t2("screen.pickTitle")}</h1>
-          <button class="btn small secondary reset-btn" data-action="reset-scores">${t("screen.resetScores")}</button></div>
+          <span class="s2-acts"><button class="btn small" data-action="score-board" id="scoreBtn" hidden>🏆 ${t("score.open")}</button>
+          <button class="btn small secondary reset-btn" data-action="reset-scores">${t("screen.resetScores")}</button></span></div>
         <div class="g-area"><div class="g-grid" id="gameCards"></div></div>
         <div class="card host-strip">
           <div class="opts" id="gameOptions"></div>
@@ -651,6 +653,8 @@
     const hwBtn = document.getElementById("howtoBtn");
     hwBtn.hidden = !(gm && gm.available && PG.howtoKeys(gm.id, "screen").length);
     document.getElementById("rankBtn").hidden = selectedGame !== "sansha";
+    // 房間總分排行（12-18）：有人拿過分才顯示按鈕
+    document.getElementById("scoreBtn").hidden = !state.room.scoreboard;
     const opts = (gameOptions[selectedGame] = gameOptions[selectedGame] || {});
     document.getElementById("gameOptions").innerHTML =
       gm && gm.options
@@ -1092,6 +1096,8 @@
       render();
     } else if (a === "reset-scores") {
       if (confirm(t("screen.confirmReset"))) cmd("resetScores");
+    } else if (a === "score-board") {
+      PG.openScoreboard("screen", state.room.scoreboard, { code: state.room.code });
     } else if (a === "sansha-rank") {
       PG.openSanshaRank();
     } else if (a === "show-howto") {

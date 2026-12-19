@@ -359,5 +359,22 @@
   "auth.taken": "That name is already used by another account",
   "auth.fail": "Sign-in failed, please try again",
   "auth.off": "Sign-in is not available right now",
-  "auth.inApp": "Google sign-in doesn't work inside LINE or Facebook. Please open this page in Safari or Chrome"
+  "auth.inApp": "Google sign-in doesn't work inside LINE or Facebook. Please open this page in Safari or Chrome",
+  "score.open": "Scoreboard",
+  "score.title": "Scoreboard",
+  "score.sub": "Total points from every game tonight",
+  "score.room": "Room {code}",
+  "score.players": "{n} players",
+  "score.players.one": "{n} player",
+  "score.rounds": "{n} games played",
+  "score.rounds.one": "{n} game played",
+  "score.colRank": "Rank",
+  "score.colPlayer": "Player",
+  "score.colTotal": "Total",
+  "score.roundN": "Game {n}",
+  "score.offline": "Offline",
+  "score.legend": "Yellow = latest game · ▲▼ vs. before that game · scroll right for more games",
+  "score.top3": "Top 3",
+  "score.mine": "My scores",
+  "score.you": "You"
 }

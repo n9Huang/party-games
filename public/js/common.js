@@ -285,5 +285,21 @@
     document.body.appendChild(s);
   }
 
-  Object.assign(PG, { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame, setExtraLangs, howtoKeys, howtoCard, openSanshaRank });
+  // 房間總分排行（12-18）：用到才載入 js/scoreboard.js＋css；role "screen"｜"phone"，board 是伺服器給的排行
+  function openScoreboard(role, board, room) {
+    if (!document.querySelector("link[data-sb-css]")) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "css/scoreboard.css";
+      link.dataset.sbCss = "1";
+      document.head.appendChild(link);
+    }
+    if (PG.scoreboard) return PG.scoreboard.open(role, board, room);
+    const s = document.createElement("script");
+    s.src = "js/scoreboard.js";
+    s.onload = () => PG.scoreboard && PG.scoreboard.open(role, board, room);
+    document.body.appendChild(s);
+  }
+
+  Object.assign(PG, { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame, setExtraLangs, howtoKeys, howtoCard, openSanshaRank, openScoreboard });
 })();

@@ -92,7 +92,7 @@
     .s2-title { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; flex-shrink: 0; }
     .s2-title h1 { margin: 0; font-size: clamp(1.6rem, 4vh, 2.4rem); font-weight: 900; }
     .s2-title .sticker { transform: rotate(-4deg); }
-    .s2-title .reset-btn { position: absolute; right: 0; }
+    .s2-title .s2-acts { position: absolute; right: 0; display: flex; gap: 8px; } /* 🏆 總分排行（12-18）＋總分歸零 */
     /* 遊戲卡：放得下就上下置中；放不下就從最上面排、上下捲（用 margin auto，不用 justify-content:center，
        不然超出的部分會被推到上方捲不到——加到 5 款遊戲時踩過） */
     .g-area { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; padding: 4px 4px 12px; }
