@@ -465,3 +465,17 @@ test("手機小地圖：只能走一步到相鄰、已翻開的房間", () => {
   }
   assert.deepStrictEqual(g.playerView("a").steps.a, st.neighbors(next[0]));
 });
+
+test("上樓：站在梯間，手機可以一步走到上臺階，也能走回來", () => {
+  const { g, st } = explored(["a", "b"]);
+  const stair = st.tileOf("grand-staircase");
+  const upper = st.tileOf("upper-landing");
+  assert.ok(stair && upper);
+  assert.ok(st.neighbors(stair).includes(upper));
+  assert.ok(st.neighbors(upper).includes(stair));
+  const pid = st.currentPid();
+  st.heroToken(pid).key = stair;
+  g.onPlayerAction(pid, "step", { key: upper });
+  assert.strictEqual(st.heroToken(pid).key, upper);
+  assert.ok(g.screenView().steps[pid].includes(stair));
+});

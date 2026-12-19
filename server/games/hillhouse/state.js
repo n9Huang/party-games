@@ -118,7 +118,7 @@ class HillState {
   tileOf(roomId) {
     return Object.keys(this.s.tiles).find((k) => this.s.tiles[k].roomId === roomId) || null;
   }
-  // 房間相連（不靠門）：板塊規則（地下樓梯↔門廳、煤滑槽→下臺階、屋頂臺階↔上臺階）、成對標記（隱藏梯間、隱藏通道）、植物↔樹屋
+  // 房間相連（不靠門）：梯間↔上臺階、板塊規則（地下樓梯↔門廳、煤滑槽→下臺階、屋頂臺階↔上臺階）、成對標記（隱藏梯間、隱藏通道）、植物↔樹屋
   links() {
     const s = this.s;
     const out = [];
@@ -126,6 +126,11 @@ class HillState {
       const l = this.rooms.get(t.roomId).link;
       const to = l && this.tileOf(l.to);
       if (to) out.push({ a: k, b: to, oneway: !!l.oneway, kind: "room" });
+      // 樓梯：梯間 ↔ 上臺階（rooms.json 的 stairsTo＝通到哪一層的起始房間）
+      const up = this.rooms.get(t.roomId).stairsTo;
+      const st = up && this.data.rooms.find((r) => r.start === up);
+      const stKey = st && this.tileOf(st.id);
+      if (stKey) out.push({ a: k, b: stKey, oneway: false, kind: "stairs" });
     }
     const byType = {};
     for (const tk of s.tokens) if (tk.kind === "marker") (byType[tk.typeId] = byType[tk.typeId] || []).push(tk);
