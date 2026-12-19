@@ -479,3 +479,20 @@ test("上樓：站在梯間，手機可以一步走到上臺階，也能走回�
   assert.strictEqual(st.heroToken(pid).key, upper);
   assert.ok(g.screenView().steps[pid].includes(stair));
 });
+
+test("不靠門的出口：螺旋梯單向通到各層臺階、樓座跳到舞廳（舞廳翻出來才有）、煤滑槽單向", () => {
+  const { st } = explored(["a", "b"]);
+  const put = (roomId, floor, x, y) => (st.s.tiles[`${floor}:${x}:${y}`] = { roomId, rot: 0 });
+  put("spiral-staircase", "ground", 3, 3);
+  const sp = "ground:3:3";
+  const ex = st.neighbors(sp);
+  for (const id of ["upper-landing", "basement-landing", "roof-landing"]) assert.ok(ex.includes(st.tileOf(id)), id);
+  assert.ok(!st.neighbors(st.tileOf("upper-landing")).includes(sp), "螺旋梯是單向");
+  put("gallery", "upper", 4, 4);
+  assert.ok(!st.links().some((l) => l.a === "upper:4:4"), "舞廳還沒翻出來");
+  put("ballroom", "ground", 5, 5);
+  assert.ok(st.neighbors("upper:4:4").includes("ground:5:5"));
+  assert.ok(!st.neighbors("ground:5:5").includes("upper:4:4"));
+  put("coal-chute", "ground", 6, 6);
+  assert.ok(st.neighbors("ground:6:6").includes(st.tileOf("basement-landing")));
+});

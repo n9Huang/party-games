@@ -123,9 +123,10 @@ class HillState {
     const s = this.s;
     const out = [];
     for (const [k, t] of Object.entries(s.tiles)) {
-      const l = this.rooms.get(t.roomId).link;
-      const to = l && this.tileOf(l.to);
-      if (to) out.push({ a: k, b: to, oneway: !!l.oneway, kind: "room" });
+      for (const l of [].concat(this.rooms.get(t.roomId).link || [])) {
+        const to = this.tileOf(l.to);
+        if (to && to !== k) out.push({ a: k, b: to, oneway: !!l.oneway, kind: "room" });
+      }
       // 樓梯：梯間 ↔ 上臺階（rooms.json 的 stairsTo＝通到哪一層的起始房間）
       const up = this.rooms.get(t.roomId).stairsTo;
       const st = up && this.data.rooms.find((r) => r.start === up);

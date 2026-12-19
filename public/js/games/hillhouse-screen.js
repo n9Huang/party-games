@@ -635,6 +635,7 @@
     const stats = tk.stats ? Object.entries(tk.stats).map(([k, v]) => `${STAT_ICON[k] || k} ${v}`).join(" ") : "";
     el.innerHTML = `<div class="hh-bar-main"><b>${esc(lb.icon)} ${esc(lb.name)}</b> ${lb.sub ? `<span class="muted">${esc(lb.sub)}</span>` : ""}
         <div class="muted">${room ? esc(room.name) : ""} · ${floorName(parseKey(tk.key).floor)}${sp != null ? " · " + t("hh.movedOf", { n: tk.moved, s: sp }) : ""}${stats ? " · " + stats : ""}</div></div>
+      ${exitBtns(g, tk.id, tk.key)}
       ${tk.kind !== "hero" ? `<button class="btn secondary" data-hh="cnt" data-d="-1">−</button><b class="num">${tk.count}</b><button class="btn secondary" data-hh="cnt" data-d="1">+</button>
         <button class="btn danger" data-hh="removeTok">🗑</button>` : ""}
       <button class="btn ghost" data-hh="unsel">✕</button>`;
@@ -735,13 +736,27 @@
       ${upHtml(g, p)}` : ""}
     </div>`;
   }
-  // 輪到的人站在樓梯（或相連的房間）：另一層的出口直接一顆按鈕走過去
+  // 不靠門的出口（樓梯、滑道、密道、螺旋梯…）：一顆按鈕直接走過去
+  function exitsOf(g, key) {
+    const out = [];
+    for (const l of g.links || []) {
+      const to = l.a === key ? l.b : !l.oneway && l.b === key ? l.a : null;
+      if (to && g.tiles[to] && !out.includes(to)) out.push(to);
+    }
+    return out;
+  }
+  function exitBtns(g, tokenId, key) {
+    const here = parseKey(key).floor;
+    return exitsOf(g, key).map((k) => {
+      const f = parseKey(k).floor;
+      const ic = f === here ? "swap_horiz" : FLOOR_ORDER.indexOf(f) > FLOOR_ORDER.indexOf(here) ? "arrow_upward" : "arrow_downward";
+      return `<button class="hh-exit" data-hh="stepTo" data-tok="${tokenId}" data-key="${k}">${MS(ic)} ${esc(g.defs.rooms[g.tiles[k].roomId].name)}${f === here ? "" : " · " + floorName(f)}</button>`;
+    }).join("");
+  }
   function upHtml(g, p) {
     if (!p.key || !p.tokenId || p.dead) return "";
-    const here = parseKey(p.key).floor;
-    const ks = ((g.steps || {})[p.id] || []).filter((k) => parseKey(k).floor !== here && g.tiles[k]);
-    if (!ks.length) return "";
-    return `<div class="ups">${ks.map((k) => `<button data-hh="stepTo" data-tok="${p.tokenId}" data-key="${k}">${MS("stairs")} ${esc(g.defs.rooms[g.tiles[k].roomId].name)} · ${floorName(parseKey(k).floor)}</button>`).join("")}</div>`;
+    const b = exitBtns(g, p.tokenId, p.key);
+    return b ? `<div class="ups">${b}</div>` : "";
   }
   let drawerOpen = false;
   let lastPromptK = "";

@@ -1,5 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,500;0,700;1,500&family=Geist+Mono:wght@500;700&family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,arrow_back,auto_stories,casino,chair,check,check_box,check_box_outline_blank,close,description,edit,emoji_events,expand_less,expand_more,flag,fullscreen,groups,history,hourglass_top,ink_eraser,language,local_fire_department,location_on,menu_book,more_horiz,person,play_arrow,qr_code_2,rotate_right,send,skip_next,skip_previous,stairs,style,swap_horiz,swipe,sync,tablet,tune,undo,volume_up&display=block");
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,arrow_back,arrow_downward,arrow_upward,auto_stories,casino,chair,check,check_box,check_box_outline_blank,close,description,edit,emoji_events,expand_less,expand_more,flag,fullscreen,groups,history,hourglass_top,ink_eraser,language,local_fire_department,location_on,menu_book,more_horiz,person,play_arrow,qr_code_2,rotate_right,send,skip_next,skip_previous,stairs,style,swap_horiz,swipe,sync,tablet,tune,undo,volume_up&display=block");
 /* 山中小屋桌遊輔助：大螢幕＋手機共用。整局黑暗風格（燭光、霧、血紅）：
    顏色只在這個檔案用 --hh-* 定義（同殺三國的做法），其他沿用平台 token */
 .hh-stage, .hh-ph, .hh-card {
@@ -1190,5 +1190,7 @@ body:has(.hh-ph2) .me-bar { display: none; }
 .hh-sc-stub .role { font-size: 1.2rem; }
 .hh-sc-hidden { font-weight: 700; font-size: .88rem; padding: 8px 10px; border-radius: 8px; background: rgba(142, 27, 28, .12); border: 1px dashed #8E1B1C; }
 .hh-qr3 .ups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.hh-qr3 .ups button { flex: 1; font: inherit; font-weight: 900; font-size: .9rem; padding: 7px 12px; border-radius: 999px; border: 1.5px solid #E5D589; background: #3a2f12; color: #FDF6E3; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+.hh-qr3 .ups button, .hh-bar .hh-exit { flex: 1; font: inherit; font-weight: 900; font-size: .9rem; padding: 7px 12px; border-radius: 999px; border: 1.5px solid #E5D589; background: #3a2f12; color: #FDF6E3; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
 .hh-ph-scrim button.hh-tap-hint { display: block; width: 100%; margin-top: 10px; padding: 10px; background: none; border: 1px dashed rgba(71, 62, 34, .5); border-radius: 8px; font: inherit; font-style: italic; color: #473E22; }
+.hh-bar .hh-exit { flex: 0 0 auto; }
+.hh-qr3 .ups button, .hh-bar .hh-exit { white-space: nowrap; font-size: .85rem; }
