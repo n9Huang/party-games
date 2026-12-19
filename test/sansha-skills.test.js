@@ -221,6 +221,19 @@ test("小喬・天香：棄紅桃手牌把傷害轉給別人，對方摸已損�
   assert.equal(e.heroes.zhoutai.hand.length, 2);
 });
 
+test("小喬・天香：轉出去的火焰傷害，新目標是橫置的照樣鐵索傳導（12-19 試玩）", () => {
+  const e = K.battle({ red: ["liubei", "xiaoqiao"], blue: ["zhoutai", "lvmeng"] });
+  e.heroes.zhoutai.chained = true;
+  e.heroes.lvmeng.chained = true;
+  const c = K.give(e, "xiaoqiao", "tao", { suit: "heart" });
+  K.run(e, e.damage({ source: e.heroes.liubei, target: e.heroes.xiaoqiao, n: 1, element: "fire" }));
+  e.answer("R", { card: c.id, target: "zhoutai" });
+  assert.equal(K.hp(e, "xiaoqiao"), 3);
+  assert.equal(K.hp(e, "zhoutai"), 3);
+  assert.equal(K.hp(e, "lvmeng"), 3);
+  assert.ok(!e.heroes.zhoutai.chained && !e.heroes.lvmeng.chained);
+});
+
 test("小喬・紅顏：黑桃視為紅桃（天香可用、判定也算紅桃）", () => {
   const e = K.battle({ red: ["liubei", "xiaoqiao"], blue: ["zhoutai", "lvmeng"] });
   const c = K.give(e, "xiaoqiao", "sha", { suit: "spade" });

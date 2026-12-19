@@ -220,7 +220,7 @@ const SKILLS = {
         ctx.prevented = true;
         const x = this.heroes[a.target];
         this.log(`天香：傷害轉給 ${this.heroName(x)}`, { type: "skill", hero: h.id, skill: "tianxiang" });
-        yield* this.damage({ source: ctx.source, target: x, n: ctx.n, element: ctx.element, card: ctx.card, viaSha: false, conducted: true });
+        yield* this.damage({ source: ctx.source, target: x, n: ctx.n, element: ctx.element, card: ctx.card, viaSha: false, conducted: !!ctx.conducted }); // 12-19：轉出去的屬性傷害照樣鐵索傳導（原本是傳導來的就不再傳）
         if (x.alive && x.maxHp - x.hp > 0) yield* this.drawCards(x, x.maxHp - x.hp, "天香");
         return true;
       },

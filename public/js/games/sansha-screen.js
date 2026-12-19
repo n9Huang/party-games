@@ -41,6 +41,38 @@
       .join("");
     openPop(`<h3>${kd(g, key)}${esc(d.name)}<span class="sx-muted" style="font-size:.8rem">體力 ${d.hp}・${d.gender === "f" ? "女" : "男"}</span></h3>${sk}`);
   }
+  // 點武將看全部（12-19 使用者：對手的裝備、判定區要看得到功能）：技能＋場上的牌，每張附效果全文
+  function popHeroInfo(g, id) {
+    const h = heroById(g, id);
+    if (!h) return;
+    const d = heroDef(g, h.key);
+    const SU = { spade: "♠", heart: "♥", club: "♣", diamond: "♦" };
+    const RK = { 1: "A", 11: "J", 12: "Q", 13: "K" };
+    const TN = { basic: "基本牌", trick: "錦囊牌", delay: "延時錦囊", weapon: "武器", armor: "防具", offHorse: "進攻馬（-1）", defHorse: "防禦馬（+1）", treasure: "寶物" };
+    const one = (c) => {
+      const x = cardDef(g, c.key);
+      const red = c.suit === "heart" || c.suit === "diamond";
+      return `<div class="skl cd"><b>${esc(x.name)}</b><span class="tg">${TN[x.type] || ""}${x.range ? `・攻擊距離 ${x.range}` : ""}</span><span class="tg st ${red ? "r" : ""}">${SU[c.suit] || ""}${RK[c.rank] || c.rank || ""}</span><div>${esc(x.desc || "")}</div></div>`;
+    };
+    const skills = (h.skills && h.skills.length ? h.skills : d.skills).filter((s) => s !== "buji" && s !== "gujun");
+    const sk = skills
+      .map((s) => {
+        const x = g.defs.skills[s] || { name: s, desc: "", tags: [] };
+        return `<div class="skl"><b>${esc(x.name)}</b>${(x.tags || []).map((t) => `<span class="tg">${esc(t)}</span>`).join("")}<div>${esc(x.desc)}</div>${gainsHtml(g, x)}</div>`;
+      })
+      .join("");
+    const eq = ["weapon", "armor", "offHorse", "defHorse", "treasure"].map((k) => h.equip && h.equip[k]).filter(Boolean);
+    const jd = h.judge || [];
+    const tian = h.tian || [];
+    const sec = (t, body) => `<h4 class="sx-poph">${t}</h4>${body}`;
+    openPop(
+      `<h3>${kd(g, h.key)}${esc(heroName(g, h.key))}<span class="sx-muted" style="font-size:.8rem">${h.role === "main" ? "主將" : "副將"}・體力 ${h.alive ? h.hp : 0}/${h.maxHp}・手牌 ${h.handCount} 張</span></h3>` +
+        sec("武將技", sk) +
+        sec("裝備", eq.length ? eq.map(one).join("") : `<div class="skl none">沒有裝備</div>`) +
+        (jd.length ? sec("判定區", jd.map(one).join("")) : "") +
+        (tian.length ? sec(`田（${tian.length} 張）`, `<div class="skl">${tian.map((c) => `${esc(cardDef(g, c.key).name)} ${SU[c.suit] || ""}${RK[c.rank] || c.rank || ""}`).join("、")}</div>`) : "")
+    );
+  }
   function openPop(inner) {
     closePop();
     const el = document.createElement("div");
@@ -2348,7 +2380,8 @@
     clearTimeout(lpTimer);
     lpTimer = setTimeout(() => {
       lpFired = Date.now();
-      popHero(gRef, x.dataset.lp);
+      if (x.dataset.hero) popHeroInfo(gRef, x.dataset.hero);
+      else popHero(gRef, x.dataset.lp);
     }, 480);
   });
   ["pointerup", "pointercancel"].forEach((ev) => document.addEventListener(ev, () => clearTimeout(lpTimer)));
@@ -2379,7 +2412,11 @@
       return;
     }
     const gc = e.target.closest(".sx-gc[data-lp], .sx-hc[data-lp]");
-    if (gc) popHero(g, gc.dataset.lp);
+    if (gc) {
+      const hid = gc.dataset.hero || ((g.heroes || []).find((h) => h.key === gc.dataset.lp) || {}).id;
+      if (hid && g.phase === "battle") popHeroInfo(g, hid);
+      else popHero(g, gc.dataset.lp);
+    }
   });
 
   PG.games["sansha:screen"] = { key, html, enter, update, nextLabel };

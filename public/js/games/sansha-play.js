@@ -62,6 +62,38 @@
       .join("");
     openPop(`<h3>${kd(g, key)}${esc(d.name)}<span class="sx-muted" style="font-size:.8rem">體力 ${d.hp}・${d.gender === "f" ? "女" : "男"}</span></h3>${sk}`);
   }
+  // 點武將看全部（12-19 使用者：對手的裝備、判定區要看得到功能）：技能＋場上的牌，每張附效果全文
+  function popHeroInfo(g, id) {
+    const h = heroById(g, id);
+    if (!h) return;
+    const d = heroDef(g, h.key);
+    const SU = { spade: "♠", heart: "♥", club: "♣", diamond: "♦" };
+    const RK = { 1: "A", 11: "J", 12: "Q", 13: "K" };
+    const TN = { basic: "基本牌", trick: "錦囊牌", delay: "延時錦囊", weapon: "武器", armor: "防具", offHorse: "進攻馬（-1）", defHorse: "防禦馬（+1）", treasure: "寶物" };
+    const one = (c) => {
+      const x = cardDef(g, c.key);
+      const red = c.suit === "heart" || c.suit === "diamond";
+      return `<div class="skl cd"><b>${esc(x.name)}</b><span class="tg">${TN[x.type] || ""}${x.range ? `・攻擊距離 ${x.range}` : ""}</span><span class="tg st ${red ? "r" : ""}">${SU[c.suit] || ""}${RK[c.rank] || c.rank || ""}</span><div>${esc(x.desc || "")}</div></div>`;
+    };
+    const skills = (h.skills && h.skills.length ? h.skills : d.skills).filter((s) => s !== "buji" && s !== "gujun");
+    const sk = skills
+      .map((s) => {
+        const x = g.defs.skills[s] || { name: s, desc: "", tags: [] };
+        return `<div class="skl"><b>${esc(x.name)}</b>${(x.tags || []).map((t) => `<span class="tg">${esc(t)}</span>`).join("")}<div>${esc(x.desc)}</div>${gainsHtml(g, x)}</div>`;
+      })
+      .join("");
+    const eq = ["weapon", "armor", "offHorse", "defHorse", "treasure"].map((k) => h.equip && h.equip[k]).filter(Boolean);
+    const jd = h.judge || [];
+    const tian = h.tian || [];
+    const sec = (t, body) => `<h4 class="sx-poph">${t}</h4>${body}`;
+    openPop(
+      `<h3>${kd(g, h.key)}${esc(heroName(g, h.key))}<span class="sx-muted" style="font-size:.8rem">${h.role === "main" ? "主將" : "副將"}・體力 ${h.alive ? h.hp : 0}/${h.maxHp}・手牌 ${h.handCount} 張</span></h3>` +
+        sec("武將技", sk) +
+        sec("裝備", eq.length ? eq.map(one).join("") : `<div class="skl none">沒有裝備</div>`) +
+        (jd.length ? sec("判定區", jd.map(one).join("")) : "") +
+        (tian.length ? sec(`田（${tian.length} 張）`, `<div class="skl">${tian.map((c) => `${esc(cardDef(g, c.key).name)} ${SU[c.suit] || ""}${RK[c.rank] || c.rank || ""}`).join("、")}</div>`) : "")
+    );
+  }
   function popCard(g, key) {
     const d = cardDef(g, key);
     openPop(`<h3>${esc(d.name)}<span class="sx-muted" style="font-size:.8rem">${TYPE_NAME[d.type] || ""}${d.range ? `・攻擊距離 ${d.range}` : ""}</span></h3><div class="skl">${esc(d.desc || "")}</div>`);
@@ -541,7 +573,7 @@
       .sort((a, b) => (a.role === "main" ? 1 : 0) - (b.role === "main" ? 1 : 0))
       .map((o) => {
         const st = [o.chained ? `<i class="st">⛓</i>` : "", o.tian && o.tian.length ? `<i class="st tian">田${o.tian.length}</i>` : "", ...o.judge.map((c) => `<i class="st">${esc(cardDef(g, c.key).name.slice(0, 1))}</i>`)].join("");
-        return `<button class="sx-orow ${o.side} ${o.alive ? "" : "dead"}" data-lp="hero:${esc(o.key)}" type="button">
+        return `<button class="sx-orow ${o.side} ${o.alive ? "" : "dead"}" data-lp="hinfo:${esc(o.id)}" type="button">
           <b>${esc(heroName(g, o.key))}</b><span class="hp">♥${o.alive ? o.hp : 0}</span><span class="hcb" title="手牌 ${o.handCount} 張">${o.handCount}</span>${st}${equipSlots(g, o)}</button>`;
       })
       .join("");
@@ -634,13 +666,25 @@
     const eqIds = usableIds(g);
     const eqs = Object.values(h.equip || {}).filter((c) => c && eqIds.includes(c.id));
     const tians = (h.tian || []).filter((c) => eqIds.includes(c.id));
-    const cards = [...handOf(g, h.id), ...eqs, ...tians];
+    // 無懈、救人（12-19 使用者：主副將都能出）：另一位武將能出的牌也排進來，標「副將・X」，不用切換武將
+    const ad = g.ask && g.ask.data;
+    const mates = [];
+    if (ad && (ad.type === "wuxie" || ad.type === "rescue") && !ad.aoe)
+      for (const o of ad.options || []) {
+        if (o.hero === h.id) continue;
+        const x = heroById(g, o.hero);
+        const c = x && [...handOf(g, x.id), ...Object.values(x.equip || {}).filter(Boolean)].find((y) => y.id === o.cardId);
+        if (c && !mates.some((m) => m.c.id === c.id)) mates.push({ c, x });
+      }
+    const mateOf = (c) => mates.find((m) => m.c === c);
+    const cards = [...handOf(g, h.id), ...eqs, ...tians, ...mates.map((m) => m.c)];
     if (!cards.length) return `<div class="sx-hand"><div class="empty">${h.alive ? "沒有手牌" : "已陣亡"}</div></div>`;
     return `<div class="sx-hand" id="sxHand">${cards
       .map((c) => {
         const st = cardState(g, c);
         const cls = [st.on ? "sel" : "", g.ask && !st.ok ? "off" : ""].join(" ");
-        return cardHtml(g, c, { cls, chip: st.on ? "已選取" : eqs.includes(c) ? "裝備中" : tians.includes(c) ? "田" : c.muniu ? "木牛" : "" });
+        const mt = mateOf(c);
+        return cardHtml(g, c, { cls: cls + (mt ? " mate" : ""), chip: st.on ? "已選取" : mt ? `${mt.x.role === "main" ? "主將" : "副將"}・${heroName(g, mt.x.key)}` : eqs.includes(c) ? "裝備中" : tians.includes(c) ? "田" : c.muniu ? "木牛" : "" });
       })
       .join("")}</div>`;
   }
@@ -1243,16 +1287,18 @@
       if (kind === "hero") popHero(gRef, k);
       else if (kind === "card") popCard(gRef, k);
       else if (kind === "skill") showSkill(gRef, k);
+      else if (kind === "hinfo") popHeroInfo(gRef, k);
     }, 480);
   });
   ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => document.addEventListener(ev, () => clearTimeout(lpTimer)));
   document.addEventListener("scroll", () => clearTimeout(lpTimer), true);
   // 大頭像點一下也看技能
   document.addEventListener("click", (e) => {
-    const x = e.target.closest && e.target.closest(".sx-ph .sx-av.big, .sx-ph .sx-oa");
+    const x = e.target.closest && e.target.closest(".sx-ph .sx-av.big, .sx-ph .sx-oa, .sx-ph .sx-orow");
     if (!x || !gRef || Date.now() - lpFired < 500) return;
-    const k = x.dataset.lp && x.dataset.lp.split(":")[1];
-    if (k) popHero(gRef, k);
+    const [kind, k] = (x.dataset.lp || "").split(":");
+    if (kind === "hinfo") popHeroInfo(gRef, k);
+    else if (k) popHero(gRef, k);
   });
 
   PG.games["sansha:play"] = { key, view: viewFn, update, onClick };

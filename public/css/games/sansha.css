@@ -94,6 +94,11 @@
 .sx-pop .skl b { font-family: var(--sx-serif); color: var(--sx-red); margin-right: 6px; }
 .sx-pop .tg { font-size: .72rem; border: 1px solid var(--sx-gold); color: #7a5a1d; padding: 0 4px; border-radius: 3px; margin-left: 4px; }
 .sx-pop .close { margin-top: 10px; width: 100%; }
+/* 點武將看全部（12-19）：分段標題、牌的花色點數 */
+.sx-pop .sx-poph { margin: 12px 0 2px; padding-bottom: 2px; border-bottom: 1px solid rgba(160, 120, 40, .35); font-family: var(--sx-serif); font-size: .95rem; color: #7a5a1d; }
+.sx-pop .skl.cd .tg.st { color: #222; } .sx-pop .skl.cd .tg.st.r { color: #c0392b; }
+.sx-pop .skl.none { color: #8a7a60; }
+.sx-card.mate { outline: 2px dashed var(--sx-gold); outline-offset: -3px; }
 
 /* ========================= 大螢幕 ========================= */
 .sx-screen { height: 100%; min-height: calc(100vh - 80px); min-height: calc(100dvh - 80px); padding: 10px 14px 70px; display: grid; background: var(--sx-wood); }
