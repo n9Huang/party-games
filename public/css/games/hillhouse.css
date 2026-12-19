@@ -1189,3 +1189,6 @@ body:has(.hh-ph2) .me-bar { display: none; }
 .hh-sc-stub p { margin: 0; font-weight: 700; }
 .hh-sc-stub .role { font-size: 1.2rem; }
 .hh-sc-hidden { font-weight: 700; font-size: .88rem; padding: 8px 10px; border-radius: 8px; background: rgba(142, 27, 28, .12); border: 1px dashed #8E1B1C; }
+.hh-qr3 .ups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.hh-qr3 .ups button { flex: 1; font: inherit; font-weight: 900; font-size: .9rem; padding: 7px 12px; border-radius: 999px; border: 1.5px solid #E5D589; background: #3a2f12; color: #FDF6E3; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+.hh-ph-scrim button.hh-tap-hint { display: block; width: 100%; margin-top: 10px; padding: 10px; background: none; border: 1px dashed rgba(71, 62, 34, .5); border-radius: 8px; font: inherit; font-style: italic; color: #473E22; }

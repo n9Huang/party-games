@@ -731,8 +731,17 @@
       ${cards.length ? `<div class="cds">${cards.map((cd) => `<span class="cd ${cd.type}">${GI(cd.type)}${esc(cd.name)}</span>`).join("")}</div>` : ""}
       ${now ? `<div class="act"><span class="steps ${hero && hero.moved > hero.speed ? "over" : ""}">${t("hh.stepsOf", { n: hero ? hero.moved : 0, s: hero && hero.speed != null ? hero.speed : "-" })}</span>
         <button class="nx" data-hh="nextTurn">${t("hh.nextTurn")} ${MS("skip_next")}</button>
-        <button class="un" data-hh="undo" ${g.canUndo ? "" : "disabled"}>${MS("undo")} ${t("hh.undo")}</button></div>` : ""}
+        <button class="un" data-hh="undo" ${g.canUndo ? "" : "disabled"}>${MS("undo")} ${t("hh.undo")}</button></div>
+      ${upHtml(g, p)}` : ""}
     </div>`;
+  }
+  // 輪到的人站在樓梯（或相連的房間）：另一層的出口直接一顆按鈕走過去
+  function upHtml(g, p) {
+    if (!p.key || !p.tokenId || p.dead) return "";
+    const here = parseKey(p.key).floor;
+    const ks = ((g.steps || {})[p.id] || []).filter((k) => parseKey(k).floor !== here && g.tiles[k]);
+    if (!ks.length) return "";
+    return `<div class="ups">${ks.map((k) => `<button data-hh="stepTo" data-tok="${p.tokenId}" data-key="${k}">${MS("stairs")} ${esc(g.defs.rooms[g.tiles[k].roomId].name)} · ${floorName(parseKey(k).floor)}</button>`).join("")}</div>`;
   }
   let drawerOpen = false;
   let lastPromptK = "";
@@ -2701,6 +2710,8 @@
       case "menuClose":
         menu = null;
         return renderMenu(g);
+      case "stepTo":
+        return cmd("move", { tokenId: el.dataset.tok, key: el.dataset.key });
       case "moveTo": {
         const id = menu && menu.tok;
         menu = null;

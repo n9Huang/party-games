@@ -402,16 +402,22 @@
   }
   // 🚩 回報（只放在劇本段落）：直接開意見表單，遊戲名稱後面帶上劇本／陣營／段落
   const flag = (g, detail) => `<a class="hh-flag" href="${esc(PG.feedbackUrl(g, detail))}" target="_blank" rel="noopener" title="${t("hh.report")}">🚩</a>`;
+  // 抽到的牌：跟 iPad 一樣先看故事，點一下才翻出判定（規則）
+  let ruleSeen = -1;
   function myCardView(g) {
     const c = g.defs.cards[g.myCard.id];
     if (!c) return "";
-    return `<div class="scrim hh-ph-scrim"><div class="hh-card hh-cab-front ${c.type} pop">
+    const hasRule = c.story != null && !!c.rule;
+    const open = !hasRule || ruleSeen === g.myCard.n;
+    const body = !hasRule ? cardBody(c, "hh-card-story")
+      : `<div class="hh-card-story">${paras(c.story)}</div>${open ? `<div class="hh-rule pop"><div class="hh-rule-l">${t("hh.ruleLabel")}</div>${paras(c.rule)}</div>` : `<button class="hh-tap-hint" data-hp="showRule">${t("hh.showRule")}</button>`}`;
+    return `<div class="scrim hh-ph-scrim"><div class="hh-card hh-cab-front ${c.type} ${open && hasRule ? "" : "pop"}" ${open ? "" : `data-hp="showRule"`}>
       <div class="hh-card-type">${SYMBOL_ICON[c.type]} ${tp("hh.cardType.", c.type)}</div>
       <div class="hh-card-name">${esc(c.name)}</div>
       <div class="hh-cab-div"></div>
-      ${cardBody(c, "hh-card-story")}
-      <div class="muted">${t(c.type === "event" ? "hh.ph.cardEvent" : "hh.ph.cardKeep")}</div>
-      <button class="hh-cab-btn big" data-hp="cardDone">${t("hh.done")}</button></div></div>`;
+      ${body}
+      ${open ? `<div class="muted">${t(c.type === "event" ? "hh.ph.cardEvent" : "hh.ph.cardKeep")}</div>
+      <button class="hh-cab-btn big" data-hp="cardDone">${t("hh.done")}</button>` : ""}</div></div>`;
   }
 
   function finalView(g) {
@@ -451,6 +457,9 @@
       case "tab":
         tab = el.dataset.tab;
         giveFor = swapFor = dropFor = null;
+        break;
+      case "showRule":
+        if (g.myCard) ruleSeen = g.myCard.n;
         break;
       case "scTab":
         scTab = el.dataset.k;
