@@ -15,7 +15,9 @@
     upper: { a: "#2c1d36", b: "#130c19", ink: "#dcc4f0", glow: 0xc58aff },
     roof: { a: "#1c2433", b: "#0b0f17", ink: "#bcd0f0", glow: 0x8fb4ff },
   };
-  const SYMBOL_ICON = { event: "🌀", omen: "💀", item: "🗝️" };
+  const SYMBOL_ICON = { event: "🌀", omen: "💀", item: "🗝️", any: "❔" };
+  const promptHas = (pr, ty) => !!pr && (pr.type === ty || pr.type === "any");
+  const fitsFloor = (room, f) => room.floors.includes(f) || (f === "roof" && room.floors.includes("upper")); // 屋頂也能放樓上的房間
   const STAT_ICON = { spd: "🏃", mgt: "💪", san: "🧠", kno: "📖" };
   const STATS = ["spd", "mgt", "san", "kno"];
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -26,8 +28,7 @@
   let sel = null; // 選取的棋子 id
   let placing = null; // { kind: "monster", typeId, count } 或 { kind: "marker", typeId }：下一次點房間就放
   let menu = null; // 長按選單 { key }
-  let pickHaunt = null; // 鬼魂建議畫面：使用者改選的劇本、叛徒
-  let pickTraitor = null;
+  let pickTrs = null; // 揭露真相畫面：使用者改選的奸徒（陣列；null＝照建議）
   let winnerPick = null;
   let finishOpen = false;
   let qrOpen = false; // 地圖那台：資訊板 QR Code
@@ -93,7 +94,7 @@
     if (v.purpose) v.purpose = tp("hh.dice.", v.purpose);
     for (const k of ["room", "card", "char", "token", "from", "marker", "title", "name"]) if (k in e.vars && k !== "name") v[k] = esc(String(e.vars[k]));
     if (e.key === "hh.log.undo") v.what = e.vars.what ? logText(g, { key: e.vars.what, vars: e.vars.vars || {} }) : "";
-    const who = e.who ? pl(g, e.who) : null;
+    const who = e.who && e.vars.pid !== e.who ? pl(g, e.who) : null; // 「大雄：大雄 的力量…」只寫一次名字
     const line = t(e.key, v);
     return who ? t("hh.logWho", { who: esc(pName(who)), line }) : line;
   };
@@ -133,10 +134,51 @@
         [880, 831, 784].forEach((f, i) => tone(f, 0.6 + i * 0.35, 1.2, "sine", 0.06));
       } else if (name === "dice") {
         [0, 0.07, 0.15, 0.21].forEach((at) => tone(900 + Math.random() * 400, at, 0.05, "square", 0.04));
+      } else if (name === "tick") {
+        tone(1400, 0, 0.04, "square", 0.03);
       } else if (name === "turn") {
         tone(98, 0, 0.6, "sine", 0.3, 60);
+      } else if (name.startsWith("room:")) {
+        roomSound(name.slice(5), tone, now);
       }
     } catch (e) {}
+  }
+
+  // 房間環境音（合成，2～3 秒）：放下有 sound 的房間時播一次
+  function noise(at, d, vol, freq, q) {
+    const now = ac.currentTime;
+    const len = Math.floor(ac.sampleRate * d);
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const f = ac.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = freq;
+    f.Q.value = q || 1;
+    const gn = ac.createGain();
+    gn.gain.setValueAtTime(0.0001, now + at);
+    gn.gain.exponentialRampToValueAtTime(vol, now + at + d * 0.3);
+    gn.gain.exponentialRampToValueAtTime(0.0001, now + at + d);
+    src.connect(f).connect(gn).connect(ac.destination);
+    src.start(now + at);
+    src.stop(now + at + d + 0.05);
+  }
+  function roomSound(kind, tone) {
+    const rnd = Math.random;
+    if (kind === "drip") [0, 0.7, 1.5, 1.9].forEach((at) => tone(1400 + rnd() * 600, at, 0.18, "sine", 0.12, 500));
+    else if (kind === "organ") [131, 156, 196, 262].forEach((f) => (tone(f, 0, 2.6, "sawtooth", 0.035), tone(f * 2, 0, 2.6, "sine", 0.03)));
+    else if (kind === "fire") for (let i = 0; i < 14; i++) noise(i * 0.16 + rnd() * 0.1, 0.12, 0.08, 1500 + rnd() * 2500, 2);
+    else if (kind === "wind") (noise(0, 3, 0.12, 400, 0.8), noise(0.6, 2.4, 0.08, 900, 3));
+    else if (kind === "crow") [0, 0.45].forEach((at) => (tone(620, at, 0.3, "sawtooth", 0.08, 380), noise(at, 0.3, 0.05, 1200, 4)));
+    else if (kind === "creak") (tone(210, 0, 1.2, "sawtooth", 0.05, 140), tone(260, 0.8, 0.9, "sawtooth", 0.04, 190));
+    else if (kind === "chain") for (let i = 0; i < 8; i++) tone(2200 + rnd() * 1800, i * 0.09 + rnd() * 0.05, 0.12, "square", 0.025);
+    else if (kind === "bell") [0, 1.4].forEach((at) => (tone(392, at, 2.2, "sine", 0.12), tone(784 * 1.01, at, 1.6, "sine", 0.04)));
+    else if (kind === "musicbox") [1047, 988, 880, 784, 880, 659].forEach((f, i) => tone(f, i * 0.32, 0.5, "triangle", 0.06));
+    else if (kind === "elevator") (tone(60, 0, 2.2, "sawtooth", 0.06, 50), tone(1200, 2.1, 0.4, "sine", 0.08));
+    else if (kind === "waltz") [[196, 0], [294, 0.4], [294, 0.8], [220, 1.2], [330, 1.6], [330, 2.0]].forEach(([f, at]) => tone(f, at, 0.35, "triangle", 0.06));
+    else if (kind === "heart") [0, 0.25, 1, 1.25, 2, 2.25].forEach((at) => tone(55, at, 0.2, "sine", 0.35, 40));
   }
 
   // ---------- 朗讀：卡牌、房間（曉睿）、鬼魂開場（曉睿 害怕）；資料有音檔就播音檔 ----------
@@ -164,20 +206,15 @@
   }
 
   function html(g, ctx) {
-    if (g.phase === "pick") {
-      return `<section class="stage hh-stage hh-pick">
-        <h1 class="title hh-title">🏚️ ${t("hh.pickTitle")}${ctx.t2("hh.pickTitle")}</h1>
-        <div class="muted">${t("hh.pickTip")}</div>
-        <div class="hh-chars" id="hhChars"></div>
-        <div class="hh-pick-foot"><span class="muted" id="hhPickCount"></span>
-          <button class="btn big go" data-hh="begin">${t("hh.begin")}</button></div>
-      </section>`;
-    }
+    if (g.phase === "pick") return pickHtml(g, ctx);
     if (g.phase === "final") return finalHtml(g, ctx);
-    return `<section class="stage hh-stage ${boardOpen ? "" : "board-closed"}" id="hhStage">
+    return `<section class="stage hh-stage hh-map3 ${boardOpen ? "" : "board-closed"}" id="hhStage">
       <div class="hh-map" id="hhMap">
         <div class="hh-load" id="hhLoad">⏳ ${t("hh.loading3d")}</div>
         <div class="hh-floors" id="hhFloors"></div>
+        <div class="hh-round" id="hhRound"></div>
+        <div class="hh-tools hh-tools-map" id="hhTools"></div>
+        <div class="hh-hmenu hidden" id="hhHMenu"></div>
         <div class="hh-strip" id="hhStrip"></div>
         <div class="hh-hint" id="hhHint"></div>
         <div class="hh-bar hidden" id="hhTileBar"></div>
@@ -188,13 +225,14 @@
         <div class="hh-flash" id="hhFlash"></div>
         <button class="hh-toggle" data-hh="board">${boardOpen ? "▶" : "◀"}</button>
       </div>
-      <aside class="hh-board" id="hhBoard">
-        <div class="hh-turn" id="hhTurn"></div>
-        <div class="hh-players" id="hhPlayers"></div>
-        <div class="hh-decks" id="hhDecks"></div>
+      <aside class="hh-board hh-side3" id="hhBoard">
+        <div class="hh-q" id="hhPlayers"></div>
         <div class="hh-haunt" id="hhHaunt"></div>
-        <div class="hh-log" id="hhLog"></div>
+        <div class="hh-log3" id="hhLog"></div>
+        <div class="hh-drawer" id="hhDecks"></div>
       </aside>
+      <div class="hh-seat-wrap hidden" id="hhSeat"></div>
+      <div class="hh-dicem-wrap hidden" id="hhDiceM" data-hh="diceClose"></div>
       <div class="hh-overlay hidden" id="hhOverlay"></div>
     </section>`;
   }
@@ -244,33 +282,271 @@
     renderTokBar(g);
     renderMenu(g);
     renderBoard(g, ctx);
+    renderRound(g);
+    renderTools(g);
+    renderHostMenu(g, ctx);
+    renderSeat(g);
+    renderDiceM(g);
+    renderModal3(g, ctx);
     renderOverlay(g, ctx);
     effects(g, ctx);
   }
 
-  // ---------- 選角色 ----------
+  // ---------- 選角色（設計稿 01）----------
+  // 一張角色卡（正反兩面）一格；手機按「確認」才算，先確認的人拿到整張卡
+  const faceLetter = (i) => String.fromCharCode(65 + i); // A、B
+  function cardSlots(g) {
+    const cards = [];
+    const at = {};
+    for (const [id, c] of Object.entries(g.defs.chars)) {
+      const k = c.card || id;
+      if (!at[k]) cards.push((at[k] = { card: k, ids: [] }));
+      at[k].ids.push(id);
+    }
+    return cards;
+  }
+  function pickHtml(g, ctx) {
+    return `<section class="stage hh-stage hh-pick2" id="hhStage">
+      <header class="hh-pk2-h"><h1>${t("hh.pickTitle")}</h1><span class="hh-pk2-room" id="hhRoomTag"></span>
+        <span class="hh-pk2-tip">${t("hh.pick2Tip")}</span><div class="hh-tools" id="hhTools"></div></header>
+      <div class="hh-pk2-grid" id="hhChars"></div>
+      <footer class="hh-pk2-f"><span class="hh-pk2-n" id="hhPickCount"></span>
+        <button class="hh-btn3 dark" data-hh="seatOpen">${MS("chair")}<span>${t("hh.seats")}</span></button>
+        <button class="hh-btn3 gold" data-hh="begin" id="hhBegin">${t("hh.beginGo")} ${MS("play_arrow")}</button></footer>
+      <div class="hh-hmenu hidden" id="hhHMenu"></div>
+      <div class="hh-seat-wrap hidden" id="hhSeat"></div>
+      <div class="hh-overlay hidden" id="hhOverlay"></div>
+    </section>`;
+  }
+  function roomTag(g, ctx) {
+    const el = document.getElementById("hhRoomTag");
+    if (!el) return;
+    const room = ctx.state && ctx.state.room;
+    const online = g.players.filter((p) => !p.left && p.status !== "offline").length;
+    el.textContent = t("hh.roomTag", { code: room ? room.code : "----", n: online });
+  }
   function updatePick(g, ctx) {
     const box = document.getElementById("hhChars");
     if (!box) return;
+    roomTag(g, ctx);
+    renderTools(g);
     const owner = {};
-    for (const p of g.players) if (p.charId) owner[p.charId] = p;
-    box.innerHTML = Object.entries(g.defs.chars)
-      .map(([id, c]) => {
-        const p = owner[id];
-        return `<div class="hh-char card ${p ? "taken pop" : ""}" style="--c:${c.color}">
-          <div class="hh-char-ic">${esc(c.icon)}</div>
-          <div class="hh-char-nm">${esc(c.name)}</div>
-          <div class="muted hh-char-desc">${esc(c.desc)}${c.age ? " · " + t("hh.age", { n: c.age }) : ""}</div>
-          <div class="hh-char-st">${STATS.map((s) => `<span>${STAT_ICON[s]} ${c.stats[s][c.start[s]]}</span>`).join("")}</div>
-          <div class="hh-char-who">${p ? `${esc(p.avatar)} ${esc(pName(p))}` : `<span class="muted">${t("hh.free")}</span>`}</div>
-        </div>`;
+    for (const p of g.players) if (p.charId) owner[g.defs.chars[p.charId].card || p.charId] = p;
+    const html = cardSlots(g)
+      .map(({ card, ids }) => {
+        const p = owner[card];
+        const id = p ? p.charId : pickFlip[card] && ids.includes(pickFlip[card]) ? pickFlip[card] : ids[0];
+        const c = g.defs.chars[id];
+        const pc = p ? charOf(g, p) : null;
+        return `<article class="hh-pk2 ${p ? "taken" : "free"}" style="--c:${c.color}">
+          ${c.img ? `<img class="pt" src="${esc(c.img)}" alt="">` : `<span class="ic">${esc(c.icon)}</span>`}<span class="shade"></span>
+          <div class="tagl">${p ? `<span class="who" style="--pc:${pc ? pc.color : c.color}"><i></i>${esc(pName(p))}</span>` : `<span class="nobody">${t("hh.nobody")}</span>`}</div>
+          <div class="tagr"><span class="face">${t("hh.faceN", { f: faceLetter(ids.indexOf(id)) })}</span>
+            ${!p && ids.length > 1 ? `<button class="flip" data-hh="pickFlip" data-card="${esc(card)}" data-id="${esc(ids[(ids.indexOf(id) + 1) % ids.length])}">${MS("sync")} ${t("hh.ph.flip")}</button>` : ""}</div>
+          <div class="info"><b class="nm">${esc(c.name)}</b><i class="ds">${esc(c.desc)}${c.age ? " · " + t("hh.age", { n: c.age }) : ""}</i>
+            <div class="st">${STATS.map((s) => `<span><i>${tp("hh.stat.", s)}</i><b>${c.stats[s][c.start[s]]}</b></span>`).join("")}</div></div>
+        </article>`;
       })
       .join("");
+    if (box.dataset.h !== html) {
+      box.dataset.h = html;
+      box.innerHTML = html;
+    }
     const n = g.players.filter((p) => p.charId).length;
+    const total = g.players.filter((p) => !p.left).length;
     const c = document.getElementById("hhPickCount");
-    if (c) c.textContent = t("hh.pickCount", { n, total: g.players.length });
+    if (c) c.textContent = t("hh.pickCount", { n, total });
+    const b = document.getElementById("hhBegin");
+    if (b) b.disabled = !n || n < total;
     if (ctx.firstTime("hh:pick:" + n) && n) sfx("card");
+    renderSeat(g);
+    renderHostMenu(g, ctx);
+    renderModal3(g, ctx);
   }
+
+  // ---------- 排座位（彈窗）：圓圈上拖頭像交換位置；順時針＝往左；選角色時可以隨機先手 ----------
+  let seatOpen = false;
+  let seatDraft = null; // 還沒按「完成」的座位順序（pid 陣列）
+  let seatSpin = null; // 隨機先手轉圈 { n, at, idx, done }
+  let seatDrag = null;
+  const pickFlip = {};
+  const seatIds = (g) => (seatDraft || g.players.map((p) => p.id)).filter((id) => pl(g, id));
+  function seatAvatar(g, p) {
+    const c = charOf(g, p);
+    return c && c.img ? `<img src="${esc(c.img)}" alt="">` : `<span class="emo">${esc(p.avatar)}</span>`;
+  }
+  function renderSeat(g) {
+    const el = document.getElementById("hhSeat");
+    if (!el) return;
+    el.classList.toggle("hidden", !seatOpen);
+    if (!seatOpen) {
+      el.innerHTML = "";
+      return;
+    }
+    if (seatDraft) seatDraft = seatDraft.filter((id) => pl(g, id)).concat(g.players.map((p) => p.id).filter((id) => !seatDraft.includes(id)));
+    const ids = seatIds(g);
+    const n = ids.length;
+    const pick = g.phase === "pick";
+    // 隨機先手：伺服器抽好了，畫面先轉幾圈再停在那個人（重整後不重播）
+    if (firstNSeen === null) firstNSeen = g.firstN;
+    if (pick && g.firstN !== firstNSeen) {
+      firstNSeen = g.firstN;
+      startSpin(g, ids);
+    }
+    const spinning = !!seatSpin && !seatSpin.done;
+    const first = spinning ? null : g.first;
+    const R = 150;
+    const nodes = ids
+      .map((id, i) => {
+        const p = pl(g, id);
+        const c = charOf(g, p);
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        const x = Math.round(Math.cos(a) * R);
+        const y = Math.round(Math.sin(a) * R);
+        const lit = spinning && seatSpin.idx === i;
+        return `<div class="hh-seat ${id === first ? "first" : ""} ${lit ? "lit" : ""}" data-seat="${i}" style="--x:${x}px;--y:${y}px;--c:${c ? c.color : "#7D7570"}">
+          <span class="no">${i + 1}</span><span class="pic">${seatAvatar(g, p)}</span><b>${esc(pName(p))}</b>${id === first ? `<em>★ ${t("hh.firstTag")}</em>` : ""}</div>`;
+      })
+      .join("");
+    const line = ids.map((id, i) => `${i + 1} ${esc(pName(pl(g, id)))}${id === first ? " ★" : ""}`).join(" → ");
+    el.innerHTML = `<div class="hh-seat-m event-card pop">
+      <header><span class="ic">${MS("chair")}</span><div><h2>${t("hh.seats")}</h2><p>${t("hh.seatTip")}</p></div><button class="x" data-hh="seatClose">${MS("close")}</button></header>
+      <div class="ring" id="hhRing"><div class="mid">${MS("rotate_right")}<b>${t("hh.clockwise")}</b><small>${t("hh.turnDir")}</small></div>${nodes}</div>
+      <div class="ord"><span>${t("hh.turnOrder")}</span><b>${line}</b></div>
+      <footer><button class="hh-btn3 line" data-hh="seatReset">${t("hh.seatReset")}</button>
+        ${pick ? `<button class="hh-btn3 line" data-hh="randomFirst" ${spinning ? "disabled" : ""}>🎲 ${t("hh.randomFirst")}</button>` : ""}
+        <button class="hh-btn3 crimson" data-hh="seatDone">${t("hh.done")}</button></footer></div>`;
+  }
+  let firstNSeen = null;
+  function startSpin(g, ids) {
+    const target = ids.indexOf(g.first);
+    if (target < 0) return;
+    const n = ids.length;
+    const steps = n * 2 + target + 1;
+    const me = (seatSpin = { idx: 0, done: false });
+    let k = 0;
+    const tick = () => {
+      if (seatSpin !== me) return;
+      seatSpin.idx = k % n;
+      sfx("tick");
+      if (gRef) renderSeat(gRef);
+      k++;
+      if (k < steps) setTimeout(tick, 60 + Math.pow(k / steps, 3) * 380);
+      else {
+        seatSpin.done = true;
+        sfx("card");
+        if (gRef) renderSeat(gRef);
+      }
+    };
+    tick();
+  }
+  // 拖頭像交換座位
+  document.addEventListener("pointerdown", (e) => {
+    const s = e.target.closest(".hh-seat");
+    if (!s || !gRef) return;
+    seatDrag = { from: Number(s.dataset.seat), el: s, x: e.clientX, y: e.clientY, id: e.pointerId };
+    s.classList.add("drag");
+    try {
+      s.setPointerCapture(e.pointerId);
+    } catch (x) {}
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!seatDrag || e.pointerId !== seatDrag.id) return;
+    seatDrag.el.style.translate = `${e.clientX - seatDrag.x}px ${e.clientY - seatDrag.y}px`;
+  });
+  const seatDrop = (e) => {
+    if (!seatDrag || e.pointerId !== seatDrag.id) return;
+    const d = seatDrag;
+    seatDrag = null;
+    d.el.style.translate = "";
+    d.el.classList.remove("drag");
+    const hit = [...document.querySelectorAll(".hh-seat")].find((x) => {
+      if (x === d.el) return false;
+      const r = x.getBoundingClientRect();
+      return e.clientX >= r.left - 10 && e.clientX <= r.right + 10 && e.clientY >= r.top - 10 && e.clientY <= r.bottom + 10;
+    });
+    if (!hit || !gRef) return;
+    const ids = seatIds(gRef).slice();
+    const to = Number(hit.dataset.seat);
+    [ids[d.from], ids[to]] = [ids[to], ids[d.from]];
+    seatDraft = ids;
+    sfx("tick");
+    renderSeat(gRef);
+  };
+  document.addEventListener("pointerup", seatDrop);
+  document.addEventListener("pointercancel", seatDrop);
+
+  // ---------- 右上角工具：🔊 🎵 ⋯（平台頂端列收起來，按鈕都搬進 ⋯）----------
+  let hmenuOpen = false;
+  let modal3 = null; // "rules" | "log" | "room"
+  const platBtn = (id) => document.getElementById(id);
+  function renderTools(g) {
+    const el = document.getElementById("hhTools");
+    if (!el) return;
+    const v = platBtn("voiceBtn");
+    const m = platBtn("sfxBtn");
+    el.innerHTML = `${ctxRef && ctxRef.isBoard ? "" : `<button class="${v && v.classList.contains("off") ? "off" : ""}" data-hh="plat" data-id="voiceBtn" title="${t("hh.menu.voice")}">${v ? esc(v.textContent) : "🔊"}</button>`}
+      <button class="${m && m.classList.contains("off") ? "off" : ""}" data-hh="plat" data-id="sfxBtn" title="${t("hh.menu.sfx")}">${m ? esc(m.textContent) : "🎵"}</button>
+      <button class="${hmenuOpen ? "on" : ""}" data-hh="hmenu">⋯</button>`;
+  }
+  function renderHostMenu(g, ctx) {
+    const el = document.getElementById("hhHMenu");
+    if (!el) return;
+    el.classList.toggle("hidden", !hmenuOpen);
+    if (!hmenuOpen) return;
+    const room = ctx.state && ctx.state.room;
+    const it = (a, ic, label, extra) => `<button class="it" data-hh="${a}" ${extra || ""}><span class="ic">${ic}</span>${label}</button>`;
+    const map = g.phase !== "pick" && !ctx.isBoard;
+    if (ctx.isBoard) {
+      el.innerHTML = `${it("m3", MS("menu_book"), t("hh.menu.rules"), 'data-m="rules"')}${it("logOpen", MS("history"), t("hh.log"))}
+        ${it("plat", MS("fullscreen"), t("hh.menu.full"), 'data-id="fsBtn"')}${it("plat", MS("language"), esc((platBtn("langBtn") || {}).textContent || "English"), 'data-id="langBtn"')}`;
+      return;
+    }
+    el.innerHTML = `<div class="code"><span>${t("hh.menu.room")} <b>${esc(room ? room.code : "----")}</b></span><button data-hh="m3" data-m="room">${MS("qr_code_2")} QR Code</button></div>
+      ${it("seatOpen", MS("chair"), t("hh.seats"))}
+      ${map ? it("boardQr", MS("tablet"), t("hh.menu.second") + (g.boardOn ? ` <i class="ok">✓</i>` : "")) : ""}
+      ${it("m3", MS("menu_book"), t("hh.menu.rules"), 'data-m="rules"')}
+      ${map ? it("m3", MS("history"), t("hh.log"), 'data-m="log"') : ""}
+      ${it("plat", MS("fullscreen"), t("hh.menu.full"), 'data-id="fsBtn"')}
+      ${it("plat", MS("language"), esc((platBtn("langBtn") || {}).textContent || "English"), 'data-id="langBtn"')}
+      <div class="row2"><button data-action="${g.paused ? "resume" : "pause"}" data-hh="hmenu">${g.paused ? t("hh.menu.resume") : t("hh.menu.pause")}</button>
+        <button class="end" data-action="end" data-hh="hmenu">${t("hh.menu.end")}</button></div>`;
+  }
+  // 總規則／操作紀錄／加入 QR：同一個彈窗
+  function renderModal3(g, ctx) {
+    let el = document.getElementById("hhModal3");
+    const stage = document.getElementById("hhStage");
+    if (!stage) return;
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "hhModal3";
+      el.className = "hh-m3-wrap hidden";
+      el.dataset.hh = "m3close";
+      stage.appendChild(el);
+    }
+    el.classList.toggle("hidden", !modal3);
+    if (!modal3) return (el.innerHTML = "");
+    let body = "";
+    let title = "";
+    if (modal3 === "room") {
+      const qr = platBtn("tbQr");
+      const room = ctx.state && ctx.state.room;
+      title = t("hh.menu.joinTitle");
+      body = `<div class="qrbox">${qr && qr.src ? `<img src="${esc(qr.src)}" alt="QR Code">` : ""}<b>${t("hh.menu.room")} ${esc(room ? room.code : "")}</b><p>${t("hh.menu.joinTip")}</p></div>`;
+    } else if (modal3 === "log") {
+      title = t("hh.log");
+      body = `<ul class="logall">${(g.log || []).slice().reverse().map((e) => `<li>${logText(g, e)}</li>`).join("")}</ul>`;
+    } else {
+      title = t("hh.menu.rules");
+      const tabs = ["basic", "check", "haunt", "other"];
+      if (!tabs.includes(rulesTab)) rulesTab = "basic";
+      body = `<nav class="tabs">${tabs.map((k) => `<button class="${k === rulesTab ? "on" : ""}" data-hh="rulesTab" data-k="${k}">${tp("hh.rules.tab.", k)}</button>`).join("")}</nav>
+        <div class="rules">${rulesBody(rulesTab)}</div>`;
+    }
+    el.innerHTML = `<div class="hh-m3 event-card pop"><header><h2>${title}</h2><button class="x" data-hh="m3close">${MS("close")}</button></header>${body}</div>`;
+  }
+  let rulesTab = "basic";
+  const rulesBody = (k) => `<p class="muted">${t("hh.rules.todo")}</p>`;
 
   // ---------- 樓層選單、提示 ----------
   function renderFloors(g) {
@@ -283,8 +559,18 @@
       counts[fl] = (counts[fl] || 0) + 1;
     }
     const chip = (id, label) => `<button class="hh-chip ${f === id ? "on" : ""}" data-hh="floor" data-floor="${id || ""}">${label}</button>`;
+    renderRound(g);
     el.innerHTML = chip(null, "🏚️ " + t("hh.floor.all")) + [...FLOOR_ORDER].reverse().map((fl) => chip(fl, `${floorName(fl)} <i>${counts[fl] || 0}</i>`)).join("") +
-      `<button class="hh-chip hh-qr-chip ${g.boardOn ? "linked" : ""}" data-hh="boardQr">📋 ${g.boardOn ? t("hh.boardLinked") : t("hh.boardOpen")}</button>`;
+      (g.boardOn ? "" : counterHtml(g));
+  }
+  // 0～12 計數（原版的回合／傷害指示器）：平常只是一顆按鈕，叫出來才顯示刻度
+  function counterHtml(g) {
+    if (!g.counter) return `<button class="hh-chip hh-ctr-call" data-hh="counter" data-op="show">⏳ ${t("hh.counter")}</button>`;
+    const n = g.counter.n;
+    const ticks = Array.from({ length: 13 }, (_, i) => `<i class="${i <= n ? "on" : ""} ${i === n ? "cur" : ""}" data-hh="counter" data-op="set" data-n="${i}"></i>`).join("");
+    return `<div class="hh-ctr"><span class="lb">⏳ ${t("hh.counter")}</span>
+      <button data-hh="counter" data-op="dec">−</button><b>${n}</b><button data-hh="counter" data-op="inc">+</button>
+      <span class="tk">${ticks}</span><button class="x" data-hh="counter" data-op="hide" title="${t("hh.counterHide")}">✕</button></div>`;
   }
   // 雙 iPad：地圖上方一排小頭像（輪到誰、死亡），資訊板連著時才顯示
   function renderStrip(g) {
@@ -330,6 +616,7 @@
     if (!p) return;
     const r = g.defs.rooms[p.roomId];
     el.innerHTML = `<div class="hh-bar-main"><b>${esc(r.name)}</b>${r.symbol ? ` <span class="hh-sym">${SYMBOL_ICON[r.symbol]} ${tp("hh.cardType.", r.symbol)}</span>` : ""}
+        ${r.elevator ? ` <span class="hh-sym">⇅ ${t("hh.elevator")}</span>` : ""}${r.windows ? ` <span class="hh-sym">🪟 ${t("hh.window")}</span>` : ""}
         <div class="muted">${esc(r.desc)}</div></div>
       <button class="btn secondary" data-hh="rotate" ${p.rots.length < 2 ? "disabled" : ""}>⟳ ${t("hh.rotate")}</button>
       <button class="btn go" data-hh="placeTile">✓ ${t("hh.place")}</button>
@@ -355,8 +642,39 @@
   function renderMenu(g) {
     const el = document.getElementById("hhMenu");
     if (!el) return;
-    if (!menu || !g.tiles[menu.key]) {
+    const ok = menu && (menu.kind === "tok" ? g.tokens.some((x) => x.id === menu.tok) : menu.kind === "ghost" ? !g.pending : g.tiles[menu.key]);
+    if (!ok) {
       el.classList.add("hidden");
+      return;
+    }
+    el.classList.remove("hidden");
+    el.style.left = menu.x + "px";
+    el.style.top = menu.y + "px";
+    if (menu.kind === "tok") {
+      // 「移到…」：已翻開的房間，依樓層分組
+      const tk = g.tokens.find((x) => x.id === menu.tok);
+      const lb = tokenLabel(g, tk);
+      el.innerHTML = `<div class="hh-menu-h"><b>${esc(lb.icon)} ${esc(lb.name)}</b><button class="hh-x" data-hh="menuClose">✕</button></div>
+        <div class="hh-menu-lbl">${t("hh.moveTo")}</div>
+        <div class="hh-menu-list">${FLOOR_ORDER.slice()
+          .reverse()
+          .map((f) => {
+            const ks = Object.keys(g.tiles).filter((k) => g.tiles[k].floor === f && k !== tk.key);
+            return ks.length ? `<div class="hh-menu-fl">${floorName(f)}</div>${ks.map((k) => `<button class="hh-menu-it" data-hh="moveTo" data-key="${k}">${esc(roomOf(g, k).name)}</button>`).join("")}` : "";
+          })
+          .join("")}</div>`;
+      return;
+    }
+    if (menu.kind === "ghost") {
+      // 指定房間：從還沒翻的房間挑一間放到這個門外
+      const q = menu.ghost;
+      const ids = g.roomsLeft || [];
+      const fit = ids.filter((id) => fitsFloor(g.defs.rooms[id], q.floor));
+      const other = ids.filter((id) => !fit.includes(id));
+      const btn = (id, dim) => `<button class="hh-menu-it ${dim ? "dim" : ""}" data-hh="pickRoom" data-id="${esc(id)}">${esc(g.defs.rooms[id].name)}</button>`;
+      el.innerHTML = `<div class="hh-menu-h"><b>${t("hh.pickRoomTitle")}</b><button class="hh-x" data-hh="menuClose">✕</button></div>
+        <div class="muted hh-menu-desc">${t("hh.pickRoomTip", { floor: floorName(q.floor) })}</div>
+        <div class="hh-menu-list">${fit.map((id) => btn(id)).join("")}${other.length ? `<div class="hh-menu-fl">${t("hh.otherFloors")}</div>${other.map((id) => btn(id, true)).join("")}` : ""}</div>`;
       return;
     }
     const r = roomOf(g, menu.key);
@@ -368,7 +686,11 @@
       <div class="muted hh-menu-desc">${esc(r.desc)}</div>
       <div class="hh-menu-lbl">${t("hh.addMarker")}</div>
       <div class="hh-menu-grid">${Object.entries(g.defs.markers)
-        .map(([id, m]) => `<button class="hh-mk" data-hh="addMarker" data-type="${esc(id)}" title="${esc(m.desc)}">${esc(m.icon)}<span>${esc(m.name)}</span></button>`)
+        .map(([id, m]) => {
+          const used = g.tokens.filter((x) => x.kind === "marker" && x.typeId === id).length;
+          const full = m.max && used >= m.max;
+          return `<button class="hh-mk" data-hh="addMarker" data-type="${esc(id)}" title="${esc(m.desc)}" ${full ? "disabled" : ""}>${esc(m.icon)}<span>${esc(m.name)}${m.max ? ` ${used}/${m.max}` : ""}</span></button>`;
+        })
         .join("")}</div>
       ${here.length ? `<div class="hh-menu-lbl">${t("hh.inRoom")}</div>${here
         .map((tk) => {
@@ -378,68 +700,97 @@
         .join("")}` : ""}`;
   }
 
-  // ---------- 資訊板 ----------
-  function renderBoard(g, ctx) {
-    const turn = document.getElementById("hhTurn");
-    if (!turn) return;
-    const cur = pl(g, g.turnPid);
-    const ch = charOf(g, cur);
-    const hero = cur && g.tokens.find((x) => x.id === cur.tokenId);
-    turn.innerHTML = `<div class="hh-turn-who">${cur ? `<span class="avatar">${esc(cur.avatar)}</span><div><div class="muted">${t("hh.turnOf")}</div><b>${esc(pName(cur))}</b> ${ch ? `<span class="hh-ch" style="--c:${ch.color}">${esc(ch.icon)} ${esc(ch.name)}</span>` : ""}
-        ${hero && hero.speed != null ? `<div class="hh-moved ${hero.moved > hero.speed ? "over" : ""}">${t("hh.movedOf", { n: hero.moved, s: hero.speed })}</div>` : ""}</div>` : ""}</div>
-      <div class="hh-turn-btns"><button class="btn go" data-hh="nextTurn">${t("hh.nextTurn")} ▶</button>
-        <button class="btn secondary" data-hh="undo" ${g.canUndo ? "" : "disabled"}>↶ ${t("hh.undo")}</button></div>`;
-
-    const plist = document.getElementById("hhPlayers");
+  // ---------- 側欄（設計稿 03）：目前的人在最上面、下一位清單輪轉、陣亡沉底；操作紀錄；底部抽牌抽屜 ----------
+  const critOf = (p) => !p.dead && !!p.stats && STATS.some((s) => p.stats[s] != null && p.stats[s] <= 1);
+  function queue(g) {
+    const ps = g.players;
+    const i = ps.findIndex((p) => p.id === g.turnPid);
+    const rot = ps.slice(Math.max(0, i)).concat(ps.slice(0, Math.max(0, i)));
+    // 目前輪到的人一定在最上面（就算剛陣亡，也要按得到「下一位」）
+    const head = i >= 0 ? [rot.shift()] : [];
+    return head.concat(rot.filter((p) => !p.dead), rot.filter((p) => p.dead));
+  }
+  function sideRole(g, p) {
     const h = g.haunt;
-    plist.innerHTML = g.players
-      .map((p) => {
-        const c = charOf(g, p);
-        const room = p.key ? roomOf(g, p.key) : null;
-        const side = h && h.assign && hauntDef(g) ? hauntDef(g).sides.find((s) => s.id === h.assign[p.id]) : null;
-        const isTraitor = h && h.traitor === p.id;
-        const cards = (p.cards || []).map((id) => g.defs.cards[id]).filter(Boolean);
-        return `<div class="hh-p ${p.id === g.turnPid ? "now" : ""} ${p.dead ? "dead" : ""}" data-pid="${p.id}" style="--c:${c ? c.color : "#555"};${side ? `--side:${side.color}` : ""}">
-          <div class="hh-p-top"><span class="avatar">${p.dead ? "💀" : esc(p.avatar)}</span>
-            <div class="hh-p-nm"><b>${esc(pName(p))}</b> ${c ? `<span class="hh-ch">${esc(c.icon)} ${esc(c.name)}</span>` : ""}
-              ${isTraitor ? `<span class="hh-traitor">${t("hh.traitor")}</span>` : side && h.assign ? `<span class="hh-side">${esc(side.name)}</span>` : ""}
-              <div class="muted hh-p-room">${room ? `📍 ${esc(room.name)} · ${floorName(parseKey(p.key).floor)}` : ""}</div></div></div>
-          <div class="hh-p-st">${STATS.map((s) => `<span class="st ${lowCls(p, s)}" data-st="${s}">${STAT_ICON[s]}<b class="num">${statVal(g, p, s) ?? "-"}</b>${hpBar(p, s)}</span>`).join("")}</div>
-          ${cards.length ? `<div class="hh-p-cards">${cards.map((cd) => `<span class="hh-cd ${cd.type}">${SYMBOL_ICON[cd.type]} ${esc(cd.name)}</span>`).join("")}</div>` : ""}
-        </div>`;
-      })
-      .join("");
-    // 數值變了：那一格閃一下
-    for (const p of g.players) {
-      const prev = statMemo[p.id];
-      const now = STATS.map((s) => statVal(g, p, s));
-      if (prev) {
-        STATS.forEach((s, i) => {
-          if (prev[i] !== now[i]) {
-            const el = plist.querySelector(`.hh-p[data-pid="${p.id}"] .st[data-st="${s}"]`);
-            if (el) PG.fx.restart(el, now[i] < prev[i] ? "hh-hurt" : "hh-heal");
-          }
-        });
-      }
-      statMemo[p.id] = now;
-    }
-
-    const decks = document.getElementById("hhDecks");
-    const pr = g.prompt;
-    decks.innerHTML = `<div class="hh-h">${t("hh.drawCard")}${pr ? ` <span class="hh-need">${t("hh.promptDraw", { type: tp("hh.cardType.", pr.type) })}</span>` : ""}</div>
-      <div class="hh-deck-row">${["event", "omen", "item"]
-        .map((ty) => `<button class="hh-deck ${ty} ${pr && pr.type === ty ? "glow" : ""}" data-hh="draw" data-type="${ty}" ${g.deckLeft[ty] ? "" : "disabled"}>
-          <span class="ic">${SYMBOL_ICON[ty]}</span><b>${tp("hh.cardType.", ty)}</b><span class="muted">${t("hh.left", { n: g.deckLeft[ty] })}</span></button>`)
-        .join("")}</div>
-      <div class="hh-deck-foot muted">${t("hh.omenCount", { n: g.omens })} · ${t("hh.roomLeft", { n: g.deckLeft.room })}
-        ${g.phase === "explore" ? `<button class="btn small ghost" data-hh="suggest">👻 ${t("hh.manualHaunt")}</button>` : ""}</div>`;
+    const hd = hauntDef(g);
+    const side = h && h.assign && hd ? hd.sides.find((s) => s.id === h.assign[p.id]) : null;
+    if (h && h.traitor === p.id && !h.hidden) return `<span class="tr">${t("hh.traitor")}</span>`;
+    return side ? esc(side.name) : t("hh.explorer");
+  }
+  function qRow(g, p, now) {
+    const c = charOf(g, p);
+    const room = p.key ? roomOf(g, p.key) : null;
+    const cards = (p.cards || []).map((id) => g.defs.cards[id]).filter(Boolean);
+    const hero = now ? g.tokens.find((x) => x.id === p.tokenId) : null;
+    const tags = `${now ? `<span class="tg now">${t("hh.tagNow")}</span>` : ""}${critOf(p) ? `<span class="tg crit">${t("hh.tagCrit")}</span>` : ""}${p.dead ? `<span class="tg dead">${t("hh.tagDead")}</span>` : ""}`;
+    const st = `<div class="st4">${STATS.map((s) => `<span class="st ${p.stats && p.stats[s] != null && p.stats[s] <= 1 && !p.dead ? "low" : ""}" data-st="${s}"><i>${tp("hh.statShort.", s)}</i><b>${statVal(g, p, s) ?? "-"}</b></span>`).join("")}</div>`;
+    return `<div class="hh-qr3 ${now ? "now" : ""} ${p.dead ? "dead" : ""}" data-pid="${p.id}" style="--c:${c ? c.color : "#7D7570"}">
+      <div class="top"><span class="av">${p.dead ? "💀" : c && c.img ? `<img src="${esc(c.img)}" alt="">` : esc(p.avatar)}</span>
+        <div class="nm"><div><b>${esc(pName(p))}</b>${c ? ` · <small>${esc(c.name)}</small>` : ""}${tags}</div>
+          <p>${p.dead ? t("hh.bp.dead") : sideRole(g, p)}${room ? ` · ${esc(room.name)}` : ""}</p></div>${st}</div>
+      ${cards.length ? `<div class="cds">${cards.map((cd) => `<span class="cd ${cd.type}">${GI(cd.type)}${esc(cd.name)}</span>`).join("")}</div>` : ""}
+      ${now ? `<div class="act"><span class="steps ${hero && hero.moved > hero.speed ? "over" : ""}">${t("hh.stepsOf", { n: hero ? hero.moved : 0, s: hero && hero.speed != null ? hero.speed : "-" })}</span>
+        <button class="nx" data-hh="nextTurn">${t("hh.nextTurn")} ${MS("skip_next")}</button>
+        <button class="un" data-hh="undo" ${g.canUndo ? "" : "disabled"}>${MS("undo")} ${t("hh.undo")}</button></div>` : ""}
+    </div>`;
+  }
+  let drawerOpen = false;
+  let lastPromptK = "";
+  function renderBoard(g, ctx) {
+    const plist = document.getElementById("hhPlayers");
+    if (!plist) return;
+    const q = queue(g);
+    plist.innerHTML = q.map((p, i) => qRow(g, p, i === 0 && p.id === g.turnPid)).join("");
+    flashStats(g, plist, ".hh-qr3");
 
     renderHauntPanel(g);
 
     const log = document.getElementById("hhLog");
-    const entries = (g.log || []).slice(-10).reverse();
-    log.innerHTML = `<div class="hh-h">${t("hh.log")}</div>${entries.map((e) => `<div class="hh-log-row">${logText(g, e)}</div>`).join("")}`;
+    const entries = (g.log || []).slice(-30).reverse();
+    log.innerHTML = `<div class="hd">${GI("log")}<b>${t("hh.log")}</b><span>${t("hh.roundN", { n: g.round || 1 })}</span></div>
+      <ul>${entries.map((e, i) => `<li class="${IMPORTANT_LOG.includes(e.key) ? "imp" : i === 0 ? "new" : ""}">${logText(g, e)}</li>`).join("")}</ul>`;
+
+    // 抽牌抽屜：翻到有符號的房間會自己打開
+    const pr = g.prompt;
+    const pk = pr ? pr.key || pr.type + ":" + (g.log.length ? g.log[g.log.length - 1].n : 0) : "";
+    if (pk && pk !== lastPromptK) drawerOpen = true;
+    lastPromptK = pk;
+    const decks = document.getElementById("hhDecks");
+    const left = (ty) => g.deckLeft[ty];
+    decks.classList.toggle("open", drawerOpen);
+    decks.classList.toggle("need", !!pr);
+    decks.innerHTML = drawerOpen
+      ? `<div class="dh"><div><b>${pr ? t("hh.promptDraw", { type: tp("hh.cardType.", pr.type) }) : t("hh.drawCard")}</b>
+          <small>${t("hh.omenCount", { n: g.omens })} · ${t("hh.roomLeft", { n: g.deckLeft.room })}${discardTxt(g)}</small></div>
+          <button class="x" data-hh="drawer">${MS("expand_more")}</button></div>
+        <div class="dk">${["event", "omen", "item"].map((ty) => `<button class="dc ${ty} ${promptHas(pr, ty) ? "glow" : ""}" data-hh="draw" data-type="${ty}" ${left(ty) ? "" : "disabled"}>
+          ${GI(ty, "big")}<b>${t("hh.bp.deckName", { type: tp("hh.cardType.", ty) })}</b><small>${t("hh.left", { n: left(ty) })}</small></button>`).join("")}</div>
+        <div class="dx"><button class="dice" data-hh="diceOpen">🎲 <b>${t("hh.tableDice")}</b><small>${t("hh.tableDiceTip")}</small></button>
+          ${g.phase === "explore" ? `<button class="mh" data-hh="suggest">${GI("omen")} ${t("hh.manualHaunt")}</button>` : ""}</div>`
+      : `<button class="bar" data-hh="drawer"><b>${GI("event")} ${pr ? t("hh.promptDraw", { type: tp("hh.cardType.", pr.type) }) : t("hh.drawCard")}</b>
+          <span>${["event", "omen", "item"].map((ty) => `${GI(ty)}${left(ty)}`).join(" ")}</span>${MS("expand_less")}</button>`;
   }
+  function renderRound(g) {
+    const el = document.getElementById("hhRound");
+    if (!el) return;
+    const f = W ? W.focus : null;
+    el.innerHTML = `<span class="fl">${f ? floorName(f) : t("hh.floor.all")}</span><b>${t(g.phase === "haunt" ? "hh.phaseHaunt" : "hh.phaseExplore")} · ${t("hh.roundN", { n: g.round || 1 })}</b>`;
+  }
+  // iPad 桌面骰子：選幾顆、擲，結果進紀錄（算在目前輪到的人）
+  let diceMOpen = false;
+  let diceMN = 4;
+  function renderDiceM(g) {
+    const el = document.getElementById("hhDiceM");
+    if (!el) return;
+    el.classList.toggle("hidden", !diceMOpen);
+    if (!diceMOpen) return (el.innerHTML = "");
+    const cur = pl(g, g.turnPid);
+    el.innerHTML = `<div class="hh-dicem event-card pop"><header><h2>🎲 ${t("hh.tableDice")}</h2><button class="x" data-hh="diceClose">${MS("close")}</button></header>
+      <p>${cur ? t("hh.diceFor", { name: esc(pName(cur)) }) : ""}</p>
+      <div class="ns">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<button class="${n === diceMN ? "on" : ""}" data-hh="diceN" data-n="${n}">${n}</button>`).join("")}</div>
+      <button class="hh-btn3 crimson go" data-hh="diceRoll">${t("hh.rollN", { n: diceMN })}</button></div>`;
+  }
+
   const statMemo = {};
   // ================= 資訊板 iPad：照 Stitch 草稿（山中小屋/設計/iPad_02_資訊板）=================
   // 上：羊皮紙狀態列（鬼魂／探索、結束回合）；中：六張玩家卡 3×2；右緣：操作紀錄抽屜；下：牌堆往上拉抽牌
@@ -460,15 +811,51 @@
   function bpHtml() {
     for (const k in bpMemo) delete bpMemo[k];
     return `<section class="stage hh-stage hh-bp2" id="hhStage">
-      <div class="hh-hbar event-card" id="hhHbar"></div>
+      <div class="hh-topline"><div class="hh-hbar event-card" id="hhHbar"></div><div class="hh-tools" id="hhTools"></div></div>
+      <div class="hh-hmenu hidden" id="hhHMenu"></div>
       <div class="hh-grid" id="hhPlayers"></div>
       <div class="hh-tray" id="hhTray"></div>
       <button class="hh-loghandle event-card" data-hh="logOpen">${GI("log", "c-crimson")}<b>${t("hh.log")}</b></button>
       <div class="hh-logd hidden" id="hhLogD" data-hh="logClose"></div>
       <div class="hh-dice hidden" id="hhDice"></div>
       <div class="hh-flash" id="hhFlash"></div>
+      <div class="hh-setm-wrap hidden" id="hhSetM" data-hh="setClose"></div>
+      <div class="hh-dicem-wrap hidden" id="hhDiceM" data-hh="diceClose"></div>
       <div class="hh-overlay hidden" id="hhOverlay"></div>
     </section>`;
+  }
+  // 資訊板：設置與規則彈窗（作祟開始自動跳一次）
+  let setOpen = false;
+  let setSeenSeq = null;
+  function renderSetM(g) {
+    const el = document.getElementById("hhSetM");
+    if (!el) return;
+    const h = hauntDef(g);
+    if (h && setSeenSeq !== g.haunt.seq) {
+      if (setSeenSeq !== null || ctxRef.firstTime("hh:setm:" + g.haunt.seq)) setOpen = true;
+      setSeenSeq = g.haunt.seq;
+    }
+    if (!h) setOpen = false;
+    el.classList.toggle("hidden", !setOpen);
+    if (!setOpen) return setHtml(el, "setm", "");
+    const tr = g.haunt.traitor ? pl(g, g.haunt.traitor) : null;
+    const sideTxt = g.haunt.hidden ? t("hh.hiddenTraitor") : tr ? t("hh.traitorIs", { name: esc(pName(tr)) }) : h.traitor.rule === "solo" ? t("hh.rule.solo") : t("hh.rule.none");
+    const setup = h.setup
+      .map((it, i) => {
+        const done = g.haunt.setupDone[i];
+        const m = it.monster && g.defs.monsters[it.monster];
+        return `<div class="row ${done ? "done" : ""}"><button class="ck" data-hh="setup" data-i="${i}">${MS(done ? "check_box" : "check_box_outline_blank")}</button><span>${esc(it.text)}</span>${m && !done ? putBtn(g, i, it, "put") : ""}</div>`;
+      })
+      .join("");
+    const mons = (h.monsters || []).map((id) => [id, g.defs.monsters[id]]).filter((x) => x[1]);
+    const rules = h.publicRules.map((r) => `<p><b>${esc(r.title)}</b>：${esc(r.text)}</p>`).join("") +
+      g.reveals.filter((r) => !r.hidden).map((r) => `<p class="rev"><b>${esc(r.title)}</b>：${esc(r.text)} <button class="hh-hb-x" data-hh="hideReveal" data-id="${r.id}">${MS("close")}</button></p>`).join("");
+    setHtml(el, "setm", `<div class="hh-setm event-card pop"><header><span class="hh-badge crimson">${t("hh.bp.hauntBadge", { no: h.no })}</span><h2>${esc(h.name)} · ${t("hh.setRules")}</h2>
+        <button class="x" data-hh="setClose">${MS("close")}</button></header>
+      <p class="sd">${sideTxt}</p>
+      ${setup || mons.length ? `<section><h3>${t("hh.setupTitle")}</h3>${setup}${mons.length ? `<div class="mons"><span>${t("hh.monsExtra")}</span>${mons.map(([id, m]) => `<button data-hh="placeMonster" data-type="${esc(id)}" data-count="1">${MS("add")} ${esc(m.name)}</button>`).join("")}</div>` : ""}</section>` : ""}
+      ${rules ? `<section><h3>${t("hh.publicRules")}</h3>${rules}</section>` : ""}
+      <button class="hh-btn3 dark go" data-hh="setClose">${t("hh.done")}</button></div>`);
   }
   function renderBP(g, ctx) {
     const cur = pl(g, g.turnPid);
@@ -482,33 +869,18 @@
       const tr = g.haunt.traitor ? pl(g, g.haunt.traitor) : null;
       const sideTxt = g.haunt.hidden ? t("hh.hiddenTraitor") : tr ? t("hh.traitorIs", { name: esc(pName(tr)) }) : h.traitor.rule === "solo" ? t("hh.rule.solo") : t("hh.rule.none");
       left = `<span class="hh-badge crimson">${t("hh.bp.hauntBadge", { no: h.no })}</span><h2 class="hh-hb-name">${esc(h.name)}</h2><span class="hh-hb-side">${sideTxt}</span>`;
-      mid = h.setup
-        .map((s, i) => {
-          const done = g.haunt.setupDone[i];
-          const m = s.monster && g.defs.monsters[s.monster];
-          return `<div class="hh-hb-setup ${done ? "done" : ""}"><button class="hh-hb-check" data-hh="setup" data-i="${i}">${MS(done ? "check_box" : "check_box_outline_blank")}</button>
-            <span>${esc(s.text)}</span>${m && !done ? `<button class="hh-hb-put" data-hh="placeMonster" data-type="${esc(s.monster)}" data-count="${s.count || 1}">${t("hh.putOn")}</button>` : ""}</div>`;
-        })
-        .join("");
-      mid += h.publicRules.map((r) => `<p class="hh-hb-rule">${t("hh.bp.ruleLine", { title: esc(r.title), text: esc(r.text) })}</p>`).join("");
-      mid += g.reveals
-        .filter((r) => !r.hidden)
-        .map((r) => `<p class="hh-hb-rule rev">${t("hh.bp.ruleLine", { title: esc(r.title), text: esc(r.text) })} <button class="hh-hb-x" data-hh="hideReveal" data-id="${r.id}">${MS("close")}</button></p>`)
-        .join("");
-      right = (h.monsters || [])
-        .map((id) => [id, g.defs.monsters[id]])
-        .filter((x) => x[1])
-        .map(([id, m]) => `<button class="hh-hb-btn line" data-hh="placeMonster" data-type="${esc(id)}" data-count="1">${MS("add")}<span>${esc(m.name)}</span></button>`)
-        .join("");
-      right += `<button class="hh-hb-btn crimson" data-hh="finishOpen">${MS("flag")}<span>${t("hh.finish")}</span></button>`;
+      const nDone = g.haunt.setupDone.filter(Boolean).length;
+      const nAll = g.haunt.setupDone.length;
+      right = `<button class="hh-hb-btn line" data-hh="setOpen">${MS("tune")}<span>${t("hh.setRules")}</span>${nAll ? `<i class="hh-setn ${nDone < nAll ? "todo" : ""}">${t("hh.setupN", { n: nDone, all: nAll })}</i>` : ""}</button>
+        <button class="hh-hb-btn crimson" data-hh="finishOpen">${MS("flag")}<span>${t("hh.finish")}</span></button>`;
     } else {
-      const ch = charOf(g, cur);
-      left = `<span class="hh-badge ink">${t("hh.bp.explore")}</span><h2 class="hh-hb-name">${cur ? esc(pName(cur)) + (ch ? " · " + esc(ch.name) : "") : ""}</h2><span class="hh-hb-side">${t("hh.omenCount", { n: g.omens })}</span>`;
+      left = `<span class="hh-badge ink">${t("hh.phaseExplore")}</span><h2 class="hh-hb-name">${t("hh.roundN", { n: g.round || 1 })}</h2><span class="hh-hb-side">${t("hh.omenCount", { n: g.omens })}</span>`;
       if (g.phase === "explore") right = `<button class="hh-hb-btn line" data-hh="suggest">${GI("omen")}<span>${t("hh.manualHaunt")}</span></button>`;
     }
     right += `<button class="hh-hb-btn line" data-hh="undo" ${g.canUndo ? "" : "disabled"}>${MS("undo")}<span>${t("hh.undo")}</span></button>
-      <button class="hh-hb-btn ink" data-hh="nextTurn">${t("hh.bp.endTurn")}${MS("skip_next")}</button>`;
-    setHtml(document.getElementById("hhHbar"), "bar", `<div class="hh-hb-l">${left}</div><div class="hh-hb-m">${mid}</div><div class="hh-hb-r">${right}</div>`);
+      <button class="hh-hb-btn ink" data-hh="nextTurn">${t("hh.nextTurn")}${MS("skip_next")}</button>`;
+    right = counterHtml(g) + right;
+    setHtml(document.getElementById("hhHbar"), "bar", `<div class="hh-hb-l">${left}</div><div class="hh-hb-r">${right}</div>`);
 
     // ---- 玩家卡 ----
     const grid = document.getElementById("hhPlayers");
@@ -519,12 +891,12 @@
     const pr = g.prompt;
     const tab = pr
       ? `<span class="need">${t("hh.promptDraw", { type: tp("hh.cardType.", pr.type) })}</span>`
-      : `${t("hh.omenCount", { n: g.omens })} · ${t("hh.roomLeft", { n: g.deckLeft.room })}`;
+      : `${t("hh.omenCount", { n: g.omens })} · ${t("hh.roomLeft", { n: g.deckLeft.room })}${discardTxt(g)}`;
     setHtml(
       document.getElementById("hhTray"),
       "tray",
-      `<div class="hh-tray-tab ${pr ? "need" : ""}"><span>${tab}</span></div>
-      <div class="hh-tray-in">${["event", "omen", "item"].map((ty) => deckCard(g, ty, pr && pr.type === ty)).join("")}</div>`
+      `<div class="hh-tray-tabs"><div class="hh-tray-tab ${pr ? "need" : ""}"><span>${tab}</span></div><button class="hh-tray-tab dice" data-hh="diceOpen">🎲 ${t("hh.tableDice")}</button></div>
+      <div class="hh-tray-in">${["event", "omen", "item"].map((ty) => deckCard(g, ty, promptHas(pr, ty))).join("")}</div>`
     );
 
     // ---- 操作紀錄抽屜 ----
@@ -581,6 +953,11 @@
     const crit = i != null && i <= 1 && !p.dead;
     return `<div class="st hh-sb ${crit ? "crit" : ""}" data-st="${s}"><div><span>${tp("hh.stat.", s)}</span><b>${statVal(g, p, s) ?? "-"}</b></div>
       <i>${Array.from({ length: 8 }, (_, k) => `<u class="${k < n ? "on" : ""}"></u>`).join("")}</i></div>`;
+  }
+  function discardTxt(g) {
+    const d = g.discard;
+    const n = d ? d.event + d.omen + d.item.length : 0;
+    return n ? ` · ${t("hh.discardN", { n, item: d.item.length })}` : "";
   }
   function deckCard(g, ty, glow) {
     const left = g.deckLeft[ty];
@@ -644,6 +1021,12 @@
   document.addEventListener("pointercancel", (e) => endDrag(e, true));
   const hauntDef = (g) => (g.haunt ? g.defs.haunts.find((x) => x.no === g.haunt.no) : null);
 
+  // 設置清單的「放到…」：找得到房間就一鍵放（放到 育嬰房），找不到才請人點地圖
+  function putBtn(g, i, it, cls) {
+    const at = g.haunt.setupAt && g.haunt.setupAt[i];
+    if (at && g.tiles[at]) return `<button class="${cls}" data-hh="setupPlace" data-i="${i}">${t("hh.putAt", { room: esc(roomOf(g, at).name) })}</button>`;
+    return `<button class="${cls}" data-hh="placeMonster" data-type="${esc(it.monster)}" data-count="${it.count || 1}">${t("hh.putOn")}</button>`;
+  }
   function renderHauntPanel(g) {
     const el = document.getElementById("hhHaunt");
     const h = hauntDef(g);
@@ -661,7 +1044,7 @@
           const done = g.haunt.setupDone[i];
           const m = s.monster && g.defs.monsters[s.monster];
           return `<div class="hh-setup-row ${done ? "done" : ""}"><button class="hh-check" data-hh="setup" data-i="${i}">${done ? "☑" : "☐"}</button>
-            <span>${esc(s.text)}</span>${m && !done ? `<button class="btn small blue" data-hh="placeMonster" data-type="${esc(s.monster)}" data-count="${s.count || 1}">${esc(m.icon)} ${t("hh.putOn")}</button>` : ""}</div>`;
+            <span>${esc(s.text)}</span>${m && !done ? putBtn(g, i, s, "btn small blue") : ""}</div>`;
         })
         .join("")}</div>
       ${h.publicRules.length ? `<div class="hh-rules">${h.publicRules.map((r) => `<div><b>${esc(r.title)}</b>: ${esc(r.text)}</div>`).join("")}</div>` : ""}
@@ -747,7 +1130,7 @@
           <div class="hh-card-name">${esc(c.name)}</div>
           ${c.story != null ? eventBody(g, c) : `<div class="hh-rule">${paras(c.text)}</div>`}
         </div>
-        <div class="hh-dc-foot">${SPIRAL("", 2.6)}<button class="hh-cab-btn big" data-hh="closeCard">${t("hh.done")}</button></div>
+        <div class="hh-dc-foot">${SPIRAL("", 2.6)}<button class="hh-cab-btn big" data-hh="closeCard">${t("hh.cardKeep")}</button></div>
       </div>
     </div>`;
   }
@@ -804,75 +1187,149 @@
     renderOverlay(g, ctxRef);
   }
 
+  // 10 擲作祟骰：羊皮紙卡，實體骰左右拖選總和（0～骰數×2），或讓 iPad 幫忙擲
+  let hcSel = null;
+  const hcMax = (hc) => hc.dice * 2;
+  const hselHtml = (hc) => [-3, -2, -1, 0, 1, 2, 3].map((o) => {
+    const n = hcSel + o;
+    return n < 0 || n > hcMax(hc) ? `<span class="o${Math.abs(o)}"></span>` : `<span class="o${Math.abs(o)} ${n < hc.omens ? "bad" : ""}" data-hh="hsel" data-n="${n}">${n}</span>`;
+  }).join("");
+  const hselNow = (hc) => t(hcSel < hc.omens ? "hh.hc.nowBad" : "hh.hc.nowOk", { n: hcSel });
   function hauntCheckHtml(g) {
     const hc = g.hauntCheck;
     if (hc.result != null) {
-      return `<div class="hh-modal pop">
-        <div class="big-icon">${hc.triggered ? "👻" : "😮‍💨"}</div>
+      return `<div class="hh-hc10 event-card pop">
+        <div class="ic ${hc.triggered ? "bad" : ""}">${hc.triggered ? "🕯️" : "😮‍💨"}</div>
         <h2>${hc.triggered ? t("hh.hauntYes") : t("hh.hauntSafe")}</h2>
-        <div class="muted">${t("hh.hauntRolled", { total: hc.result, omens: hc.omens })}${hc.faces ? " · " + hc.faces.map((f) => `<span class="hh-die">${f}</span>`).join("") : ""}</div>
-        <button class="btn go big" data-hh="dismissHaunt">${t("hh.done")}</button></div>`;
+        <p>${t("hh.hauntRolled", { total: hc.result, omens: hc.omens })}</p>
+        ${hc.faces ? `<div class="faces">${hc.faces.map((f) => `<span class="hh-die">${f}</span>`).join("")}</div>` : ""}
+        <div class="btns"><button class="ok" data-hh="dismissHaunt">${t("hh.done")}</button></div></div>`;
     }
-    const max = hc.dice * 2;
-    return `<div class="hh-modal pop">
-      <div class="big-icon">🎲</div>
+    if (hcSel == null || hcSel > hcMax(hc)) hcSel = Math.min(hcMax(hc), Math.max(hc.omens, 4));
+    return `<div class="hh-hc10 event-card pop">
+      <div class="ic">${MS("casino")}</div>
       <h2>${t("hh.hauntCheckTitle")}</h2>
-      <div class="muted">${t("hh.hauntCheckDesc", { dice: hc.dice, omens: hc.omens })}</div>
-      <div class="hh-totals">${Array.from({ length: max + 1 }, (_, i) => `<button class="hh-tot ${i < hc.omens ? "danger" : ""}" data-hh="hauntTotal" data-n="${i}">${i}</button>`).join("")}</div>
-      <div class="hh-modal-btns"><button class="btn blue" data-hh="hauntRoll">🎲 ${t("hh.rollForMe", { n: hc.dice })}</button>
-        <button class="btn ghost" data-hh="dismissHaunt">${t("hh.later")}</button></div></div>`;
+      <p>${t("hh.hauntCheckDesc", { dice: hc.dice, omens: hc.omens })}</p>
+      <div class="hh-hsel" id="hhHsel">${hselHtml(hc)}</div>
+      <div class="dot"></div>
+      <div class="now">${MS("swipe")} ${t("hh.hc.drag")} · <span id="hhHselN">${hselNow(hc)}</span></div>
+      <div class="btns"><button class="ln" data-hh="hauntRoll">${MS("casino")} ${t("hh.rollForMe", { n: hc.dice })}</button>
+        <button class="ok" data-hh="hauntSel">${t("hh.hc.confirm")}</button></div>
+      <button class="later" data-hh="dismissHaunt">${t("hh.later")}</button></div>`;
   }
+  document.addEventListener("change", (e) => {
+    const el = e.target.closest("[data-hhsel]");
+    if (!el || !ctxRef) return;
+    pickTrs = null;
+    const k = el.dataset.hhsel;
+    const v = el.value || null;
+    if (k === "no") ctxRef.cmd("game", { type: "resuggest", data: { no: v ? Number(v) : null } });
+    else ctxRef.cmd("game", { type: "resuggest", data: { [k]: v, no: null } });
+  });
+  let hsDrag = null;
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#hhHsel") && gRef && gRef.hauntCheck) hsDrag = { x: e.clientX, v: hcSel, id: e.pointerId };
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!hsDrag || e.pointerId !== hsDrag.id || !gRef || !gRef.hauntCheck) return;
+    const hc = gRef.hauntCheck;
+    const v = Math.max(0, Math.min(hcMax(hc), hsDrag.v - Math.round((e.clientX - hsDrag.x) / 56)));
+    if (v === hcSel) return;
+    hcSel = v;
+    const el = document.getElementById("hhHsel");
+    if (el) el.innerHTML = hselHtml(hc);
+    const n = document.getElementById("hhHselN");
+    if (n) n.textContent = hselNow(hc);
+    sfx("tick");
+  });
+  const hsEnd = (e) => {
+    if (hsDrag && e.pointerId === hsDrag.id) hsDrag = null;
+  };
+  document.addEventListener("pointerup", hsEnd);
+  document.addEventListener("pointercancel", hsEnd);
 
+  // 11 揭露真相：房間 × 預兆 查表 → 真相編號；奸徒照規則算（座位列點人可換）
+  // pickTrs：使用者改選的奸徒（null＝照建議）
+  function ruleText(g, tr) {
+    if (!tr) return "";
+    const stat = tr.stat ? tp("hh.stat.", tr.stat) : "";
+    let x = tp("hh.tr.", tr.rule, { stat });
+    if (tr.ex) x = t("hh.tr.ex", { rule: x });
+    if (tr.char) {
+      const c = g.defs.chars[tr.char];
+      x = t("hh.tr.char", { char: c ? esc(c.name) : tr.char, rule: x });
+    }
+    return x;
+  }
+  const MULTI = ["leftRight", "others", "othersExceptHighest"];
+  function curTraitors(g) {
+    const s = g.suggestion;
+    return pickTrs || s.traitors || [];
+  }
   function suggestionHtml(g) {
     const s = g.suggestion;
-    const no = pickHaunt != null ? pickHaunt : s.no;
-    const h = g.defs.haunts.find((x) => x.no === no) || g.defs.haunts[0];
-    const rule = h.traitor.rule;
-    const need = rule !== "none" && rule !== "solo";
-    // 劇本換了：照新劇本的規則重算建議叛徒（前端算給人看，按確認才送出）
-    let tr = pickTraitor;
-    if (tr == null && need) tr = no === s.no ? s.traitor : localTraitor(g, h, s.trigger);
-    const ties = no === s.no ? s.ties || [] : [];
+    const h = s.no != null ? g.defs.haunts.find((x) => x.no === s.no) : null;
     const trig = pl(g, s.trigger);
-    return `<div class="hh-modal wide pop">
-      <h2>👻 ${t("hh.sugTitle")}</h2>
-      <div class="muted">${trig ? t("hh.sugTrigger", { name: esc(pName(trig)) }) : ""}</div>
-      <div class="hh-lbl">${t("hh.sugHaunt")}</div>
-      <div class="chip-row hh-hnos">${g.defs.haunts.map((x) => `<button class="chip ${x.no === h.no ? "is-selected" : ""}" data-hh="pickHaunt" data-no="${x.no}">#${x.no} ${esc(x.name)}${x.no === s.no ? " ⭐" : ""}</button>`).join("")}</div>
-      <div class="hh-lbl">${t("hh.sugTraitor")} <span class="muted">${ruleText(h)}</span></div>
-      ${need ? `<div class="hh-trs">${g.players
-        .filter((p) => !p.dead)
-        .map((p) => `<button class="hh-trp ${p.id === tr ? "is-selected" : ""} ${ties.includes(p.id) ? "tie" : ""}" data-hh="pickTraitor" data-pid="${p.id}">
-          <span class="avatar">${esc(p.avatar)}</span>${esc(pName(p))}${h.traitor.stat ? ` <span class="muted">${STAT_ICON[h.traitor.stat]} ${statVal(g, p, h.traitor.stat)}</span>` : ""}</button>`)
-        .join("")}</div>${ties.length ? `<div class="hh-need">${t("hh.sugTie")}</div>` : ""}` : `<div class="muted">${t("hh.sugNoTraitor")}</div>`}
-      ${h.traitor.hidden ? `<div class="hh-need">🤫 ${t("hh.sugHidden")}</div>` : ""}
-      <div class="hh-modal-btns"><button class="btn big" data-hh="startHaunt" data-no="${h.no}" data-traitor="${need ? tr || "" : ""}" ${need && !tr ? "disabled" : ""}>👻 ${t("hh.startHaunt")}</button>
-        <button class="btn ghost" data-hh="closeSuggest">${t("hh.cancel")}</button></div></div>`;
-  }
-  function ruleText(h) {
-    const r = h.traitor.rule;
-    if (r === "highest" || r === "lowest") return tp("hh.rule.", r, { stat: tp("hh.stat.", h.traitor.stat) });
-    return tp("hh.rule.", r);
-  }
-  function localTraitor(g, h, trigger) {
-    const r = h.traitor.rule;
-    const alive = g.players.filter((p) => !p.dead);
-    if (r === "trigger") return trigger;
-    if (r === "left") {
-      const i = g.players.findIndex((p) => p.id === trigger);
-      for (let k = 1; k <= g.players.length; k++) {
-        const p = g.players[(i + k) % g.players.length];
-        if (!p.dead) return p.id;
-      }
-      return trigger;
+    const tc = trig && g.defs.chars[trig.charId];
+    const rooms = Object.entries(g.defs.rooms).filter(([id, r]) => r.symbol === "omen" || r.symbol === "any");
+    const omens = Object.entries(g.defs.cards).filter(([id, c]) => c.type === "omen");
+    const opt = (list, cur) => `<option value="">${t("hh.rv.none")}</option>` + list.map(([id, x]) => `<option value="${id}" ${id === cur ? "selected" : ""}>${esc(x.name)}</option>`).join("");
+    const nos = g.defs.haunts.map((x) => `<option value="${x.no}" ${h && x.no === h.no ? "selected" : ""}>#${String(x.no).padStart(3, "0")}${x.name ? " " + esc(x.name) : ""}</option>`).join("");
+    const head = `<div class="hh-rv-head event-card">
+        <span class="av">${tc && tc.img ? `<img src="${esc(tc.img)}" alt="">` : esc(trig ? trig.avatar : "")}</span>
+        <div class="who"><small>${t("hh.rv.auto")}</small><b>${t("hh.rv.revealer")}${trig ? esc(pName(trig)) : ""}</b></div>
+        <label class="sel"><i>Y</i>${t("hh.rv.room")}<select data-hhsel="roomId">${opt(rooms, s.roomId)}</select></label>
+        <span class="x">×</span>
+        <label class="sel"><i>X</i>${t("hh.rv.omen")}<select data-hhsel="omenId">${opt(omens, s.omenId)}</select></label>
+      </div>`;
+    const back = `<div class="hh-rv-top"><button class="hh-rv-back" data-hh="closeSuggest">${MS("arrow_back")} ${t("hh.rv.back")}</button><span class="hh-rv-tag">${t("hh.rv.tag")}</span></div>`;
+    const roomNm = s.roomId && g.defs.rooms[s.roomId] ? g.defs.rooms[s.roomId].name : "";
+    const omenNm = s.omenId && g.defs.cards[s.omenId] ? g.defs.cards[s.omenId].name : "";
+    const pickNo = `<label class="hh-rv-no">${t("hh.rv.pickNo")}<select data-hhsel="no"><option value="">—</option>${nos}</select></label>`;
+    if (!h) {
+      return `<div class="hh-rv">${back}${head}<div class="hh-rv-body">
+        <div class="hh-rv-src">${roomNm && omenNm ? t("hh.rv.noMatch", { room: esc(roomNm), omen: esc(omenNm) }) : t("hh.rv.needPick")}</div>
+        <div class="hh-rv-empty">${t("hh.rv.pickHint")}</div>${pickNo}</div></div>`;
     }
-    if (r === "highest" || r === "lowest") {
-      const vals = alive.map((p) => [p.id, statVal(g, p, h.traitor.stat)]);
-      const best = r === "highest" ? Math.max(...vals.map((v) => v[1])) : Math.min(...vals.map((v) => v[1]));
-      const ties = vals.filter((v) => v[1] === best).map((v) => v[0]);
-      return ties.includes(trigger) ? trigger : ties[0] || null;
+    const tr = h.traitor;
+    const hidden = tr.hidden;
+    const need = !["none", "solo", "hidden"].includes(tr.rule);
+    const trs = need ? curTraitors(g) : [];
+    const multi = MULTI.includes(tr.rule);
+    const trPl = trs.map((id) => pl(g, id)).filter(Boolean);
+    const sub = (p) => {
+      const c = g.defs.chars[p.charId];
+      if (tr.stat) return `${STAT_ICON[tr.stat]} ${tp("hh.stat.", tr.stat)} ${statVal(g, p, tr.stat)}`;
+      if (/oldest|youngest|Male/.test(tr.rule) && c) return t("hh.rv.age", { n: c.age });
+      return "";
+    };
+    let trBlock;
+    if (hidden) trBlock = `<div class="hh-rv-tr"><span class="av">🤫</span><div><div class="tags"><span class="k">${t("hh.traitor")}</span><span class="r">${t("hh.tr.hidden")}</span></div><b>${t("hh.rv.hiddenTitle")}</b><small>${t("hh.rv.hiddenDesc")}</small></div></div>`;
+    else if (!need) trBlock = `<div class="hh-rv-tr"><span class="av">🕯️</span><div><div class="tags"><span class="r">${ruleText(g, tr)}</span></div><b>${t("hh.rv.noTraitor")}</b><small>${t("hh.rv.noTraitorDesc")}</small></div></div>`;
+    else {
+      const p0 = trPl[0];
+      const c0 = p0 && g.defs.chars[p0.charId];
+      trBlock = `<div class="hh-rv-tr"><span class="av">${c0 && c0.img ? `<img src="${esc(c0.img)}" alt="">` : p0 ? esc(p0.avatar) : "?"}</span>
+        <div><div class="tags"><span class="k">${t("hh.traitor")}</span><span class="r">${ruleText(g, tr)}</span></div>
+        <b>${trPl.length ? trPl.map((p) => esc(pName(p))).join(" · ") : t("hh.rv.pickTr")}</b>
+        <small>${trPl.length === 1 && sub(p0) ? sub(p0) + " · " : ""}${t("hh.rv.restHeroes", { n: g.players.filter((p) => !p.dead).length - trPl.length })}</small></div>
+        <div class="tip"><b>${t("hh.rv.tipT")}</b>${t(multi ? "hh.rv.tipMulti" : "hh.rv.tip")}${(s.ties || []).length && !pickTrs ? `<br><span class="tie">${t("hh.sugTie")}</span>` : ""}</div></div>`;
     }
-    return null;
+    const seats = g.players.map((p, i) => {
+      const on = trs.includes(p.id);
+      return `<button class="hh-rv-seat ${on ? "on" : ""} ${(s.ties || []).includes(p.id) ? "tie" : ""} ${p.dead ? "dead" : ""}" ${need && !p.dead ? `data-hh="pickTraitor" data-pid="${p.id}"` : "disabled"}>
+        <small>${t("hh.rv.seat", { n: i + 1 })}</small><b>${esc(p.name)}</b><span>${p.dead ? t("hh.dead") : hidden ? "?" : on ? t("hh.traitor") : t("hh.hero")}</span></button>`;
+    }).join("");
+    return `<div class="hh-rv">${back}${head}<div class="hh-rv-body">
+      <div class="hh-rv-src">${roomNm && omenNm && h.no === s.tableNo ? t("hh.rv.src", { room: esc(roomNm), omen: esc(omenNm) }) : t("hh.rv.srcPick")}</div>
+      <h1><span class="no">#${String(h.no).padStart(3, "0")}</span>${h.name ? ` <span class="nm">${esc(h.name)}</span>` : ""}</h1>
+      ${h.stub ? `<div class="hh-rv-intro">${t("hh.rv.stub")}</div>` : h.intro ? `<div class="hh-rv-intro">${esc(h.intro)}</div>` : ""}
+      ${pickNo}
+      <div class="hr"></div>
+      ${trBlock}
+      <button class="hh-rv-go" data-hh="startHaunt" data-no="${h.no}" ${need && !trs.length ? "disabled" : ""}>${MS("send")} ${t("hh.rv.go")}</button>
+      <div class="hh-rv-seats">${seats}</div>
+    </div></div>`;
   }
 
   function finishHtml(g) {
@@ -897,14 +1354,17 @@
       const tl = Object.values(g.tiles).find((x) => x.n === lastTile);
       const r = g.defs.rooms[tl.roomId];
       sfx("door");
-      if (!g.card) say(ctx, t("hh.sayCard", { name: r.name, text: r.desc }), "story", r.audio);
+      if (r.sound) setTimeout(() => sfx("room:" + r.sound), 700);
+      // 唸：房名＋氣氛句（＋請抽牌）；效果文字只顯示不唸
+      const drawLine = !r.symbol ? "" : r.symbol === "any" ? t("hh.sayDrawAny") : t("hh.sayDraw", { type: tp("hh.cardType.", r.symbol) });
+      if (!g.card) say(ctx, t("hh.sayRoom", { name: r.name, text: r.say || "", draw: drawLine }), "story", r.audio);
     }
     if (g.pending && ctx.firstTime("hh:pending:" + g.pending.roomId + g.pending.x + g.pending.y)) sfx("door");
     if (g.haunt && ctx.firstTime("hh:haunt:" + g.haunt.no + ":" + g.haunt.seq)) {
       const h = hauntDef(g);
       sfx("haunt");
       lightning();
-      say(ctx, h.intro, "fear", h.audio);
+      if (h.intro || h.audio) say(ctx, t("hh.sayHaunt", { no: h.no, name: h.name || "", intro: h.intro || "" }), "fear", h.audio);
     }
     if (g.turnPid && ctx.firstTime("hh:turn:" + g.turn)) sfx("turn");
     const d = g.dice;
@@ -1006,51 +1466,284 @@
     sp.scale.set(0.42, 0.28, 1);
     return sp;
   }
-  function roomTexture(room, floor) {
-    const st = FLOOR_STYLE[floor];
-    return textCanvas(256, 256, (c, w, h) => {
-      const gr = c.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, 180);
-      gr.addColorStop(0, st.a);
-      gr.addColorStop(1, st.b);
-      c.fillStyle = gr;
-      c.fillRect(0, 0, w, h);
-      // 木地板紋／石磚紋
-      c.globalAlpha = 0.16;
-      c.strokeStyle = "#000";
-      c.lineWidth = 2;
-      for (let i = 0; i < 8; i++) {
+  // 房間地板貼圖：依地面種類（ground）畫底、中間放房間小圖示、角落放抽牌符號／升降機、上方房名。
+  // 資料有 img（public/img/hillhouse/rooms/<id>.jpg 之類）就用圖片當底，載好再換上
+  const roomImgs = {};
+  function seeded(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+    return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;
+  }
+  function drawGround(c, w, h, kind, st, rnd) {
+    const fill = (col) => ((c.fillStyle = col), c.fillRect(0, 0, w, h));
+    const speck = (n, cols, size) => {
+      for (let i = 0; i < n; i++) {
+        c.fillStyle = cols[i % cols.length];
+        const r = size * (0.4 + rnd());
         c.beginPath();
-        if (floor === "basement" || floor === "roof") {
-          c.moveTo(0, i * 32);
-          c.lineTo(w, i * 32);
-          c.moveTo(((i % 2) * 64 + 32) % w, 0);
-        } else {
-          c.moveTo(i * 32, 0);
-          c.lineTo(i * 32, h);
-        }
+        c.arc(rnd() * w, rnd() * h, r, 0, 7);
+        c.fill();
+      }
+    };
+    const planks = (base, line) => {
+      fill(base);
+      c.strokeStyle = line;
+      c.lineWidth = 2;
+      for (let i = 0; i <= 8; i++) {
+        c.beginPath();
+        c.moveTo(i * 32, 0);
+        c.lineTo(i * 32, h);
+        c.stroke();
+        const y = (rnd() * h) | 0;
+        c.beginPath();
+        c.moveTo(i * 32, y);
+        c.lineTo(i * 32 + 32, y);
         c.stroke();
       }
-      c.globalAlpha = 1;
-      if (room.symbol) {
-        c.globalAlpha = 0.28;
-        c.font = "120px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
-        c.textAlign = "center";
-        c.textBaseline = "middle";
-        c.fillText(SYMBOL_ICON[room.symbol], w / 2, h / 2 + 18);
-        c.globalAlpha = 1;
+    };
+    const flags = (base, line, n) => {
+      fill(base);
+      c.strokeStyle = line;
+      c.lineWidth = 3;
+      const sz = w / n;
+      for (let r = 0; r < n; r++)
+        for (let q = 0; q < n; q++) {
+          c.fillStyle = `rgba(255,255,255,${0.02 + rnd() * 0.05})`;
+          const off = (r % 2) * sz * 0.5;
+          c.fillRect(q * sz + off, r * sz, sz - 3, sz - 3);
+          c.strokeRect(q * sz + off, r * sz, sz - 3, sz - 3);
+        }
+    };
+    switch (kind) {
+      case "carpet":
+        planks("#3b2416", "rgba(0,0,0,.35)");
+        c.fillStyle = "#4a1018";
+        c.fillRect(34, 34, w - 68, h - 68);
+        c.strokeStyle = "rgba(210,160,80,.55)";
+        c.lineWidth = 4;
+        c.strokeRect(44, 44, w - 88, h - 88);
+        c.strokeRect(54, 54, w - 108, h - 108);
+        break;
+      case "stone":
+        flags("#2b2c2a", "rgba(0,0,0,.5)", 5);
+        break;
+      case "slate":
+        fill("#1d2430");
+        c.strokeStyle = "rgba(0,0,0,.55)";
+        c.lineWidth = 2;
+        for (let y = 0; y < h; y += 22)
+          for (let x = -((y / 22) % 2) * 16; x < w; x += 32) {
+            c.beginPath();
+            c.arc(x + 16, y, 16, 0, Math.PI);
+            c.stroke();
+          }
+        break;
+      case "tile":
+        for (let r = 0; r < 8; r++)
+          for (let q = 0; q < 8; q++) {
+            c.fillStyle = (r + q) % 2 ? "#2a2826" : "#5a564e";
+            c.fillRect(q * 32, r * 32, 32, 32);
+          }
+        break;
+      case "metal":
+        fill("#33383d");
+        c.strokeStyle = "rgba(0,0,0,.5)";
+        c.lineWidth = 3;
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+          c.strokeRect(i * 64 + 2, j * 64 + 2, 60, 60);
+          c.fillStyle = "rgba(200,200,200,.35)";
+          for (const [dx, dy] of [[8, 8], [54, 8], [8, 54], [54, 54]]) c.fillRect(i * 64 + dx, j * 64 + dy, 4, 4);
+        }
+        break;
+      case "dirt":
+        fill("#2e2216");
+        speck(260, ["#3c2d1c", "#20170e", "#4a3824"], 4);
+        break;
+      case "grass":
+        fill("#16220f");
+        speck(220, ["#22351a", "#0e170a", "#2d4420"], 4);
+        c.strokeStyle = "rgba(90,130,60,.45)";
+        c.lineWidth = 2;
+        for (let i = 0; i < 120; i++) {
+          const x = rnd() * w;
+          const y = rnd() * h;
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(x + (rnd() - 0.5) * 6, y - 8 - rnd() * 6);
+          c.stroke();
+        }
+        break;
+      case "water": {
+        flags("#262a28", "rgba(0,0,0,.5)", 5);
+        const gr = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, 110);
+        gr.addColorStop(0, "#0d3a40");
+        gr.addColorStop(1, "#051416");
+        c.fillStyle = gr;
+        c.beginPath();
+        c.ellipse(w / 2, h / 2, 104, 96, 0, 0, 7);
+        c.fill();
+        c.strokeStyle = "rgba(140,220,220,.25)";
+        c.lineWidth = 2;
+        for (let i = 1; i < 5; i++) {
+          c.beginPath();
+          c.ellipse(w / 2 + 10, h / 2 + 6, i * 18, i * 12, 0.3, 0, 7);
+          c.stroke();
+        }
+        break;
       }
-      c.strokeStyle = "rgba(0,0,0,.65)";
-      c.lineWidth = 10;
-      c.strokeRect(5, 5, w - 10, h - 10);
-      c.fillStyle = st.ink;
-      c.font = "900 30px 'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif";
+      case "chasm": {
+        flags("#2b2c2a", "rgba(0,0,0,.5)", 5);
+        c.fillStyle = "#000";
+        c.beginPath();
+        c.moveTo(0, h * 0.42);
+        for (let x = 0; x <= w; x += 16) c.lineTo(x, h * 0.42 + (rnd() - 0.5) * 22);
+        for (let x = w; x >= 0; x -= 16) c.lineTo(x, h * 0.6 + (rnd() - 0.5) * 22);
+        c.closePath();
+        c.fill();
+        break;
+      }
+      case "broken":
+        planks("#33200f", "rgba(0,0,0,.4)");
+        c.fillStyle = "#050302";
+        c.beginPath();
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const r = 46 + rnd() * 30;
+          c[i ? "lineTo" : "moveTo"](w / 2 + Math.cos(a) * r, h / 2 + 10 + Math.sin(a) * r);
+        }
+        c.fill();
+        break;
+      case "blood":
+        planks("#33200f", "rgba(0,0,0,.4)");
+        speck(18, ["rgba(120,0,0,.85)", "rgba(80,0,0,.8)"], 14);
+        speck(60, ["rgba(140,10,10,.8)"], 3);
+        break;
+      case "charred":
+        fill("#121010");
+        speck(120, ["#1d1a18", "#060505"], 8);
+        speck(30, ["rgba(255,110,30,.7)", "rgba(255,60,20,.6)"], 2);
+        break;
+      case "gravel":
+        fill("#1a1915");
+        speck(300, ["#3a382f", "#24221c", "#4a463a"], 3);
+        break;
+      default:
+        planks("#3a2418", "rgba(0,0,0,.35)");
+    }
+    // 樓層色調（一眼看出哪一層）
+    const tint = c.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 190);
+    tint.addColorStop(0, "rgba(0,0,0,0)");
+    tint.addColorStop(1, st.b);
+    c.globalAlpha = 0.75;
+    c.fillStyle = tint;
+    c.fillRect(0, 0, w, h);
+    c.globalAlpha = 0.18;
+    c.fillStyle = st.a;
+    c.fillRect(0, 0, w, h);
+    c.globalAlpha = 1;
+  }
+  function paintRoom(c, w, h, room, floor, img, rot) {
+    const st = FLOOR_STYLE[floor];
+    const emo = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+    c.clearRect(0, 0, w, h);
+    if (img) {
+      // 圖上畫的門要跟著板塊轉（imgRot：圖本身跟資料差幾個 90°，例如一樓大廳的圖是橫放）
+      c.save();
+      c.translate(w / 2, h / 2);
+      c.rotate((((rot || 0) + (room.imgRot || 0)) % 4) * (Math.PI / 2));
+      c.drawImage(img, -w / 2, -h / 2, w, h);
+      c.restore();
+      const v = c.createLinearGradient(0, 0, 0, 80);
+      v.addColorStop(0, "rgba(0,0,0,.6)");
+      v.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = v;
+      c.fillRect(0, 0, w, 80);
+    }
+    else drawGround(c, w, h, room.ground || (floor === "basement" || floor === "roof" ? "stone" : "wood"), st, seeded(room.name));
+    if (!img && room.art === "stairs") {
+      for (let i = 0; i < 9; i++) {
+        const y = 70 + i * 19;
+        c.fillStyle = `rgba(${40 + i * 14},${26 + i * 9},${16 + i * 5},.9)`;
+        c.fillRect(46, y, w - 92, 15);
+        c.fillStyle = "rgba(0,0,0,.45)";
+        c.fillRect(46, y + 15, w - 92, 4);
+      }
+      c.fillStyle = "rgba(20,10,6,.9)";
+      c.fillRect(36, 66, 10, 176);
+      c.fillRect(w - 46, 66, 10, 176);
+    } else if (!img && room.art === "porch") {
+      for (let i = 0; i < 3; i++) {
+        c.fillStyle = `rgba(${70 - i * 12},${66 - i * 12},${58 - i * 10},1)`;
+        c.fillRect(30 - i * 10, 12 + i * 30, w - 60 + i * 20, 28);
+      }
+    } else if (!img && room.icon) {
+      // 房間小圖示（淡淡的，在中間偏下）
+      c.globalAlpha = 0.7;
+      c.font = `110px ${emo}`;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.shadowColor = "#000";
-      c.shadowBlur = 8;
-      c.fillText(room.name, w / 2, 44, w - 30);
-    });
+      c.shadowColor = "rgba(0,0,0,.8)";
+      c.shadowBlur = 16;
+      c.fillText(room.icon, w / 2, h / 2 + 22);
+      c.shadowBlur = 0;
+      c.globalAlpha = 1;
+    }
+    if (!img && room.art === "frontdoor") {
+      c.fillStyle = "rgba(25,12,6,.95)";
+      c.fillRect(w / 2 - 54, h - 34, 108, 24);
+      c.strokeStyle = "rgba(200,150,80,.8)";
+      c.lineWidth = 3;
+      c.strokeRect(w / 2 - 54, h - 34, 108, 24);
+    }
+    // 角落：抽牌符號（右上）、升降機（右下）
+    const badge = (x, y, txt, font, bg) => {
+      c.fillStyle = bg;
+      c.beginPath();
+      c.arc(x, y, 22, 0, 7);
+      c.fill();
+      c.font = font;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillStyle = "#f3e2b8";
+      c.fillText(txt, x, y + 2);
+    };
+    if (room.symbol) badge(w - 34, 34, SYMBOL_ICON[room.symbol], `26px ${emo}`, "rgba(0,0,0,.6)");
+    if (room.elevator) badge(w - 34, h - 34, "⇅", "900 28px Outfit, sans-serif", "rgba(120,80,10,.8)");
+    c.strokeStyle = "rgba(0,0,0,.65)";
+    c.lineWidth = 10;
+    c.strokeRect(5, 5, w - 10, h - 10);
+    c.fillStyle = st.ink;
+    c.font = "900 30px 'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.shadowColor = "#000";
+    c.shadowBlur = 8;
+    c.fillText(room.name, w / 2, 44, w - 90);
+    c.shadowBlur = 0;
   }
+  function roomTexture(room, floor, rot) {
+    const k = room.img ? 2 : 1; // 有圖片：用 512 的畫布，圖才清楚
+    const draw = (c, im) => {
+      c.setTransform(k, 0, 0, k, 0, 0);
+      paintRoom(c, 256, 256, room, floor, im, rot);
+    };
+    const tex = textCanvas(256 * k, 256 * k, (c) => draw(c, null));
+    if (room.img) {
+      let im = roomImgs[room.img];
+      if (!im) {
+        im = roomImgs[room.img] = new Image();
+        im.src = room.img;
+      }
+      const apply = () => {
+        draw(tex.image.getContext("2d"), im);
+        tex.needsUpdate = true;
+      };
+      if (im.complete && im.naturalWidth) apply();
+      else im.addEventListener("load", apply, { once: true });
+    }
+    return tex;
+  }
+
 
   function buildScene(host) {
     const T = THREE;
@@ -1209,7 +1902,7 @@
       if (alpha != null) m.userData.alpha = alpha;
       return m;
     };
-    const top = new T.MeshLambertMaterial({ map: roomTexture(room, floor), transparent: true });
+    const top = new T.MeshLambertMaterial({ map: roomTexture(room, floor, rot), transparent: true });
     const side = new T.MeshLambertMaterial({ color: 0x1a1210, transparent: true });
     const slab = fadeable(new T.Mesh(new T.BoxGeometry(S, 0.14, S), [side, side, top, side, side, side]));
     slab.receiveShadow = true;
@@ -1218,13 +1911,23 @@
     grp.userData.top = { material: top };
     top.emissive = new T.Color(0, 0, 0);
     const doors = rotDoors(room.doors, rot);
+    const shut = (opts && opts.shut) || [0, 0, 0, 0]; // 門對到牆（隔壁那面沒門）：畫關著、不透光
     const wallMat = new T.MeshLambertMaterial({ color: 0x2a1d18, transparent: true });
+    const doorMat = new T.MeshLambertMaterial({ color: 0x5a3520, transparent: true });
     const H = 0.5;
     const TH = 0.1;
     const gap = 0.62;
-    for (let d = 0; d < 4; d++) {
+    const outdoor = room.outdoor;
+    const winSide = room.windows ? [0, 3, 1, 2].find((d) => !doors[d]) : undefined; // 窗戶畫在第一面沒有門的牆
+    for (let d = 0; d < 4 && !outdoor; d++) {
       const horiz = d === 0 || d === 2;
       const off = (S / 2 - TH / 2) * (d === 0 || d === 3 ? -1 : 1);
+      if (d === winSide) {
+        const win = fadeable(new T.Mesh(new T.BoxGeometry(horiz ? 0.7 : TH * 1.3, 0.26, horiz ? TH * 1.3 : 0.7), new T.MeshBasicMaterial({ color: 0x9fc4ff, transparent: true })), 0.85);
+        win.position.set(horiz ? 0 : off, H * 0.62 + 0.07, horiz ? off : 0);
+        win.userData.noPick = true;
+        grp.add(win);
+      }
       const segs = doors[d] ? [[-(S / 2 + gap / 2) / 2 - 0.0, (S - gap) / 2], [(S / 2 + gap / 2) / 2, (S - gap) / 2]] : [[0, S]];
       for (const [c, len] of segs) {
         const w = fadeable(new T.Mesh(new T.BoxGeometry(horiz ? len : TH, H, horiz ? TH : len), wallMat));
@@ -1237,14 +1940,30 @@
         const beam = fadeable(new T.Mesh(new T.BoxGeometry(horiz ? gap + 0.1 : TH, 0.08, horiz ? TH : gap + 0.1), wallMat));
         beam.position.set(horiz ? 0 : off, H + 0.03, horiz ? off : 0);
         grp.add(beam);
+        if (shut[d]) {
+          const panel = fadeable(new T.Mesh(new T.BoxGeometry(horiz ? gap : TH * 0.6, H * 0.92, horiz ? TH * 0.6 : gap), doorMat));
+          panel.position.set(horiz ? 0 : off, (H * 0.92) / 2 + 0.07, horiz ? off : 0);
+          grp.add(panel);
+        }
       }
+    }
+    // 上鎖的門：門口一個鎖（點一下拿掉）
+    const locks = (opts && opts.locks) || null;
+    for (let d = 0; d < 4 && locks; d++) {
+      if (!locks[d]) continue;
+      const horiz = d === 0 || d === 2;
+      const off = (S / 2 - TH / 2) * (d === 0 || d === 3 ? -1 : 1);
+      const lk = fadeable(new T.Mesh(new T.BoxGeometry(0.34, 0.34, 0.34), new T.MeshBasicMaterial({ map: lockTex(), transparent: true })));
+      lk.position.set(horiz ? 0 : off, 0.42, horiz ? off : 0);
+      lk.userData.lock = { dir: d };
+      grp.add(lk);
     }
     // 門透出來的光：門外地上一片漸淡的光＋門口一道光幕（放下新房間時先亮一下）
     const glow = FLOOR_STYLE[floor].glow;
     const tex = lightTex();
     grp.userData.spills = [];
     for (let d = 0; d < 4; d++) {
-      if (!doors[d]) continue;
+      if (!doors[d] || shut[d] || outdoor || (locks && locks[d])) continue;
       const [dx, dz] = DIRS[d];
       const ang = Math.atan2(dx, dz);
       const spill = fadeable(
@@ -1263,11 +1982,46 @@
       curtain.rotation.z = Math.PI; // 亮的一邊在地上
       curtain.position.set(dx * (S / 2 - TH / 2), H / 2 + 0.07, dz * (S / 2 - TH / 2));
       curtain.userData.base = 0.35;
+      spill.userData.noPick = curtain.userData.noPick = true; // 光不擋點擊（門外的「?」在光底下）
       grp.add(spill, curtain);
       grp.userData.spills.push(spill, curtain);
     }
     if (opts && opts.pending) top.emissive = new T.Color(0.15, 0.09, 0.02);
     return grp;
+  }
+  let lockTexC = null;
+  function lockTex() {
+    if (lockTexC) return lockTexC;
+    lockTexC = textCanvas(128, 128, (c) => {
+      c.fillStyle = "#2a1a10";
+      c.fillRect(0, 0, 128, 128);
+      c.font = "92px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText("🔒", 64, 70);
+    });
+    return lockTexC;
+  }
+  // 房間相連的牌子：「↔ 門廳」「↓ 下臺階」（跨樓層加樓層名）
+  function linkSprite(text) {
+    const tex = textCanvas(512, 96, (c) => {
+      c.fillStyle = "rgba(20,12,8,.85)";
+      c.beginPath();
+      c.roundRect(6, 10, 500, 76, 38);
+      c.fill();
+      c.strokeStyle = "rgba(160,220,140,.9)";
+      c.lineWidth = 4;
+      c.stroke();
+      c.fillStyle = "#d9f2c8";
+      c.font = "900 44px 'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(text, 256, 50, 480);
+    });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sp.scale.set(1.25, 0.235, 1);
+    sp.userData.fadeable = true;
+    return sp;
   }
   let lightTexC = null;
   function lightTex() {
@@ -1296,6 +2050,17 @@
     return [x * CELL, y * CELL];
   }
 
+  // 這格每個方向的門是不是「關著」：隔壁已有房間，但那面沒有門
+  function shutDoors(g, floor, x, y, rot, roomId) {
+    const doors = rotDoors(g.defs.rooms[roomId].doors, rot);
+    return doors.map((has, d) => {
+      if (!has) return 0;
+      const nt = g.tiles[keyOf(floor, x + DIRS[d][0], y + DIRS[d][1])];
+      if (!nt) return 0;
+      return rotDoors(g.defs.rooms[nt.roomId].doors, nt.rot)[(d + 2) % 4] ? 0 : 1;
+    });
+  }
+
   function syncScene(g, first) {
     if (!W || !g || !g.tiles) return;
     const T = THREE;
@@ -1304,16 +2069,18 @@
     for (const [k, tl] of Object.entries(g.tiles)) {
       seen.add(k);
       const cur = W.tiles.get(k);
-      if (cur && cur.rot === tl.rot && cur.roomId === tl.roomId) continue;
+      const shut = shutDoors(g, tl.floor, tl.x, tl.y, tl.rot, tl.roomId);
+      const shutSig = shut.join("") + "|" + (tl.locks ? tl.locks.join("") : "");
+      if (cur && cur.rot === tl.rot && cur.roomId === tl.roomId && cur.shutSig === shutSig) continue;
       if (cur) W.floors[cur.floor].remove(cur.grp);
       const room = g.defs.rooms[tl.roomId];
-      const grp = makeTile(room, tl.floor, tl.rot);
+      const grp = makeTile(room, tl.floor, tl.rot, { shut, locks: tl.locks || null });
       const [px, pz] = cellPos(tl.x, tl.y);
       grp.position.set(px, 0, pz);
       grp.traverse((m) => (m.userData.key = k));
       W.floors[tl.floor].add(grp);
       const born = !first && W.lastTileN != null && tl.n > W.lastTileN ? performance.now() : 0;
-      W.tiles.set(k, { grp, floor: tl.floor, rot: tl.rot, roomId: tl.roomId, top: grp.userData.top, born });
+      W.tiles.set(k, { grp, floor: tl.floor, rot: tl.rot, roomId: tl.roomId, shutSig, top: grp.userData.top, born });
     }
     for (const [k, cur] of [...W.tiles]) {
       if (seen.has(k)) continue;
@@ -1322,6 +2089,32 @@
     }
     W.lastTileN = Object.values(g.tiles).reduce((m, x) => Math.max(m, x.n), 0);
 
+    // 房間相連的牌子（地下樓梯↔門廳、煤滑槽→下臺階、隱藏通道、植物↔樹屋…）
+    for (const sp of W.linkSprites || []) sp.parent && sp.parent.remove(sp);
+    W.linkSprites = [];
+    const perTile = {};
+    const addLink = (at, to, arrow) => {
+      const a = parseKey(at);
+      const b = parseKey(to);
+      const r = roomOf(g, to);
+      if (!r) return;
+      (perTile[at] = perTile[at] || []).push(`${arrow} ${r.name}${a.floor !== b.floor ? " · " + floorName(b.floor) : ""}`);
+    };
+    for (const l of g.links || []) {
+      addLink(l.a, l.b, l.oneway ? "➜" : "↔");
+      if (!l.oneway) addLink(l.b, l.a, "↔");
+    }
+    for (const [k, list] of Object.entries(perTile)) {
+      const { floor, x, y } = parseKey(k);
+      const [px, pz] = cellPos(x, y);
+      [...new Set(list)].forEach((txt, i) => {
+        const sp = linkSprite(txt);
+        sp.position.set(px, 1.0 + i * 0.27, pz);
+        W.floors[floor].add(sp);
+        W.linkSprites.push(sp);
+      });
+    }
+
     // 正在放的房間
     if (W.pendingGrp) {
       W.pendingGrp.parent.remove(W.pendingGrp);
@@ -1329,7 +2122,7 @@
     }
     const p = g.pending;
     if (p) {
-      const grp = makeTile(g.defs.rooms[p.roomId], p.floor, p.rot, { pending: true });
+      const grp = makeTile(g.defs.rooms[p.roomId], p.floor, p.rot, { pending: true, shut: shutDoors(g, p.floor, p.x, p.y, p.rot, p.roomId) });
       const [px, pz] = cellPos(p.x, p.y);
       grp.position.set(px, 0.25, pz);
       grp.traverse((m) => (m.userData.pending = true));
@@ -1406,6 +2199,16 @@
         const rows = Math.ceil(n / 3);
         const [px, pz] = cellPos(x, y);
         grp.userData.home = [px + (col - (cols - 1) / 2) * 0.52, 0.08, pz + (row - (rows - 1) / 2) * 0.52 + 0.15];
+        // 拖到「?」開房：放下前棋子先站在浮起來的新房間上
+        const pt = g.pending && g.pending.tok && g.pending.tok.id === tk.id ? g.pending : null;
+        if (pt) {
+          const [qx, qz] = cellPos(pt.x, pt.y);
+          grp.userData.home = [qx, 0.33, qz + 0.15];
+          if (grp.parent !== W.floors[pt.floor]) {
+            grp.parent.remove(grp);
+            W.floors[pt.floor].add(grp);
+          }
+        }
         if (!W.drag || W.drag.id !== tk.id) grp.position.set(...grp.userData.home);
         const ring = grp.userData.ring;
         if (ring) ring.visible = tk.id === sel;
@@ -1516,19 +2319,23 @@
     for (const f of FLOOR_ORDER) {
       const grp = W.floors[f];
       if (grp.userData.fade < 0.5) continue;
-      grp.traverse((m) => m.isMesh && objs.push(m));
+      grp.traverse((m) => m.isMesh && !m.userData.noPick && objs.push(m));
     }
     const hits = W.ray.intersectObjects(objs, false);
-    let tok = null, tile = null, ghost = null, pend = false;
+    let tok = null, tile = null, ghost = null, pend = false, lock = null;
     for (const h of hits) {
       const u = h.object.userData;
+      if (u.lock && u.key) {
+        lock = { key: u.key, dir: u.lock.dir };
+        break;
+      }
       if (!tok && u.tokenId) tok = u.tokenId;
       if (!ghost && u.ghost) ghost = u;
       if (!tile && u.key) tile = u.key;
       if (u.pending) pend = true;
       if (tok || ghost || tile) break;
     }
-    return { tok, tile, ghost, pend };
+    return { tok, tile, ghost, pend, lock };
   }
   // 拖曳時：游標投到那一層的平面上，換算成格子
   function floorPoint(ev, floor) {
@@ -1562,11 +2369,13 @@
       const hit = pick(e);
       down = { x: e.clientX, y: e.clientY, at: performance.now(), hit, moved: false, az: W.orbit.az, el: W.orbit.el };
       clearTimeout(lpTimer);
-      if (hit.tile && !hit.tok && gRef && gRef.tiles[hit.tile]) {
+      // 長按：房間＝放標記；棋子＝「移到…」；門外的「?」＝指定房間
+      const lpKind = hit.tok ? "tok" : hit.ghost ? "ghost" : hit.tile && gRef && gRef.tiles[hit.tile] ? "tile" : null;
+      if (lpKind && !(gRef && gRef.pending)) {
         lpTimer = setTimeout(() => {
           if (!down || down.moved) return;
           const r = W.host.getBoundingClientRect();
-          menu = { key: hit.tile, x: Math.min(e.clientX - r.left, r.width - 280), y: Math.min(e.clientY - r.top, r.height - 300) };
+          menu = { kind: lpKind, key: hit.tile, tok: hit.tok, ghost: hit.ghost, x: Math.min(e.clientX - r.left, r.width - 280), y: Math.min(e.clientY - r.top, r.height - 380) };
           down = null;
           renderMenu(gRef);
           if (navigator.vibrate) navigator.vibrate(30);
@@ -1590,7 +2399,7 @@
         clearTimeout(lpTimer);
         if (down.hit.tok && gRef) {
           const tk = gRef.tokens.find((x) => x.id === down.hit.tok);
-          if (tk) W.drag = { id: tk.id, floor: parseKey(tk.key).floor, from: tk.key, over: null };
+          if (tk) W.drag = { id: tk.id, floor: parseKey(tk.key).floor, from: tk.key, over: null, ghost: null, hero: tk.kind === "hero" };
         }
       }
       if (!down.moved) return;
@@ -1601,6 +2410,10 @@
           grp.position.set(fp.x, 0.5, fp.z);
           const k = keyOf(W.drag.floor, fp.gx, fp.gy);
           W.drag.over = gRef.tiles[k] ? k : null;
+          // 拖到門外的「?」上：放開就走過去開房（只限英雄棋子）
+          const gh = W.drag.hero && !W.drag.over ? W.ghosts.find((m) => m.userData.x === fp.gx && m.userData.y === fp.gy) : null;
+          W.drag.ghost = gh ? gh.userData : null;
+          for (const m of W.ghosts) m.material.opacity = m === gh ? 0.95 : 0.4;
           showDist(e, gRef, W.drag);
         }
         return;
@@ -1625,7 +2438,10 @@
         const dr = W.drag;
         W.drag = null;
         const grp = W.tokens.get(dr.id);
-        if (dr.over && dr.over !== dr.from) {
+        if (dr.ghost) {
+          const q = dr.ghost;
+          ctxRef.cmd("game", { type: "explore", data: { floor: q.floor, x: q.x, y: q.y, fromKey: q.fromKey, tokenId: dr.id } });
+        } else if (dr.over && dr.over !== dr.from) {
           ctxRef.cmd("game", { type: "move", data: { tokenId: dr.id, key: dr.over } });
         } else if (grp) grp.position.set(...grp.userData.home);
         return;
@@ -1651,6 +2467,10 @@
     }
     if (g.pending) {
       if (hit.pend) ctxRef.cmd("game", { type: "rotate" });
+      return;
+    }
+    if (hit.lock) {
+      ctxRef.cmd("game", { type: "unlock", data: hit.lock });
       return;
     }
     const pc = placingNow(g);
@@ -1694,18 +2514,19 @@
     const el = document.getElementById("hhDist");
     if (!el) return;
     const tk = g.tokens.find((x) => x.id === dr.id);
-    if (!tk || !dr.over || tk.speed == null) {
+    const to = dr.over || (dr.ghost && dr.ghost.fromKey);
+    if (!tk || !to || tk.speed == null) {
       el.classList.add("hidden");
       return;
     }
-    const add = distance(g, dr.from, dr.over);
+    const add = distance(g, dr.from, to) + (dr.over ? 0 : 1);
     const total = tk.moved + add;
     const r = W.host.getBoundingClientRect();
     el.classList.remove("hidden");
     el.classList.toggle("over", total > tk.speed);
     el.style.left = e.clientX - r.left + 18 + "px";
     el.style.top = e.clientY - r.top - 40 + "px";
-    el.innerHTML = `${esc(roomOf(g, dr.over).name)}<br><b class="num">${total} / ${tk.speed}</b>`;
+    el.innerHTML = `${dr.over ? esc(roomOf(g, dr.over).name) : t("hh.newRoom")}<br><b class="num">${total} / ${tk.speed}</b>`;
   }
   function hideDist() {
     const el = document.getElementById("hhDist");
@@ -1750,7 +2571,77 @@
     const g = gRef;
     const a = el.dataset.hh;
     const cmd = (type, data) => ctxRef.cmd("game", { type, data: data || {} });
+    const rerender = () => (g.phase === "pick" ? updatePick(g, ctxRef) : ctxRef.isBoard ? board.update(g, ctxRef) : update(g, ctxRef));
+    if (a !== "hmenu" && a !== "plat" && hmenuOpen && el.closest("#hhHMenu")) hmenuOpen = false; // 選單裡按了東西就收起來
     switch (a) {
+      case "setOpen":
+        setOpen = true;
+        return renderSetM(g);
+      case "setClose":
+        if (el.id === "hhSetM" && e.target !== el) return;
+        setOpen = false;
+        return renderSetM(g);
+      case "drawer":
+        drawerOpen = !drawerOpen;
+        return renderBoard(g, ctxRef);
+      case "diceOpen":
+        diceMOpen = true;
+        return renderDiceM(g);
+      case "diceClose":
+        if (el.id === "hhDiceM" && e.target !== el) return;
+        diceMOpen = false;
+        return renderDiceM(g);
+      case "diceN":
+        diceMN = Number(el.dataset.n);
+        return renderDiceM(g);
+      case "diceRoll":
+        diceMOpen = false;
+        renderDiceM(g);
+        return cmd("dice", { n: diceMN });
+      case "pickFlip":
+        pickFlip[el.dataset.card] = el.dataset.id;
+        return updatePick(g, ctxRef);
+      case "seatOpen":
+        seatOpen = true;
+        seatDraft = null;
+        hmenuOpen = false;
+        return rerender();
+      case "seatClose":
+        seatOpen = false;
+        seatDraft = null;
+        return rerender();
+      case "seatReset":
+        seatDraft = g.joinOrder ? g.joinOrder.filter((id) => pl(g, id)) : g.players.map((p) => p.id);
+        return renderSeat(g);
+      case "seatDone":
+        if (seatDraft) cmd("seats", { order: seatDraft });
+        seatOpen = false;
+        seatDraft = null;
+        return rerender();
+      case "randomFirst":
+        if (seatDraft) cmd("seats", { order: seatDraft });
+        seatDraft = null;
+        return cmd("randomFirst");
+      case "hmenu":
+        hmenuOpen = el.dataset.action ? false : !hmenuOpen;
+        return rerender();
+      case "plat": {
+        const b = document.getElementById(el.dataset.id);
+        if (b) b.click();
+        hmenuOpen = false;
+        return setTimeout(rerender, 50);
+      }
+      case "m3":
+        modal3 = el.dataset.m;
+        hmenuOpen = false;
+        return rerender();
+      case "m3close":
+        if (el.id === "hhModal3" && e.target !== el) return; // 點彈窗裡面不關
+        modal3 = null;
+        return rerender();
+      case "rulesTab":
+        rulesTab = el.dataset.k;
+        return renderModal3(g, ctxRef);
       case "begin":
         ctxRef.speech.unlock();
         return cmd("begin");
@@ -1768,12 +2659,15 @@
       case "closeCard":
       case "dismissHaunt":
       case "closeSuggest":
-        if (a === "closeSuggest") pickHaunt = pickTraitor = null;
+        if (a === "closeSuggest") pickTrs = null;
         return cmd(a);
       case "undo":
         return cmd("undo");
+      case "counter":
+        return cmd("counter", { op: el.dataset.op, n: el.dataset.n != null ? Number(el.dataset.n) : undefined });
       case "draw":
         ctxRef.speech.unlock();
+        drawerOpen = false;
         return cmd("draw", { type: el.dataset.type });
       case "replay": {
         const c = g.card && g.defs.cards[g.card.id];
@@ -1784,7 +2678,7 @@
         return cardTap();
       case "logOpen":
         logOpen = true;
-        return renderBP(g, ctxRef);
+        return rerender();
       case "logClose":
         if (a === "logClose" && el.id === "hhLogD" && e.target !== el) return; // 點抽屜裡面不關
         logOpen = false;
@@ -1807,6 +2701,22 @@
       case "menuClose":
         menu = null;
         return renderMenu(g);
+      case "moveTo": {
+        const id = menu && menu.tok;
+        menu = null;
+        renderMenu(g);
+        if (id) cmd("move", { tokenId: id, key: el.dataset.key });
+        return;
+      }
+      case "pickRoom": {
+        const q = menu && menu.ghost;
+        menu = null;
+        renderMenu(g);
+        if (q) cmd("explore", { floor: q.floor, x: q.x, y: q.y, fromKey: q.fromKey, roomId: el.dataset.id });
+        return;
+      }
+      case "setupPlace":
+        return cmd("setupPlace", { i: Number(el.dataset.i) });
       case "addMarker": {
         const k = menu && menu.key;
         menu = null;
@@ -1816,22 +2726,30 @@
       }
       case "hauntTotal":
         return cmd("hauntRoll", { total: Number(el.dataset.n) });
+      case "hauntSel":
+        return cmd("hauntRoll", { total: hcSel });
+      case "hsel": {
+        hcSel = Number(el.dataset.n);
+        return renderOverlay(g, ctxRef);
+      }
       case "hauntRoll":
         return cmd("hauntRoll", {});
       case "suggest":
-        pickHaunt = pickTraitor = null;
+        pickTrs = null;
         return cmd("suggest", {});
-      case "pickHaunt":
-        pickHaunt = Number(el.dataset.no);
-        pickTraitor = null;
+      case "pickTraitor": {
+        const h = g.suggestion && g.defs.haunts.find((x) => x.no === g.suggestion.no);
+        if (!h) return;
+        const cur = curTraitors(g).slice();
+        const id = el.dataset.pid;
+        if (MULTI.includes(h.traitor.rule)) pickTrs = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+        else pickTrs = [id];
         return renderOverlay(g, ctxRef);
-      case "pickTraitor":
-        pickTraitor = el.dataset.pid;
-        return renderOverlay(g, ctxRef);
+      }
       case "startHaunt":
         ctxRef.speech.unlock();
-        cmd("startHaunt", { no: Number(el.dataset.no), traitor: el.dataset.traitor || null });
-        pickHaunt = pickTraitor = null;
+        cmd("startHaunt", { no: Number(el.dataset.no), traitor: g.suggestion ? curTraitors(g) : [] });
+        pickTrs = null;
         return;
       case "setup":
         return cmd("setupCheck", { i: Number(el.dataset.i), done: !g.haunt.setupDone[Number(el.dataset.i)] });
@@ -1914,6 +2832,11 @@
       if (g.phase === "pick") return updatePick(g, ctx);
       if (g.phase === "final") return;
       renderBP(g, ctx);
+      renderTools(g);
+      renderHostMenu(g, ctx);
+      renderSetM(g);
+      renderDiceM(g);
+      renderModal3(g, ctx);
       renderOverlay(g, ctx);
       effects(g, ctx);
     },

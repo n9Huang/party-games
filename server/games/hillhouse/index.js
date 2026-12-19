@@ -11,6 +11,17 @@ const { GameError } = require("../../errors");
 
 const DATA_DIR = path.join(__dirname, "../../../data/hillhouse");
 const readJson = (f) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), "utf8"));
+// 房間地板圖：public/img/hillhouse/rooms/<id>.(webp|jpg|png) 有放就用（沒放就用程式畫的）
+const ROOM_IMG_DIR = path.join(__dirname, "../../../public/img/hillhouse/rooms");
+const CHAR_IMG_DIR = path.join(__dirname, "../../../public/img/hillhouse/chars");
+function charImg(id) {
+  for (const ext of ["webp", "jpg", "jpeg", "png"]) if (fs.existsSync(path.join(CHAR_IMG_DIR, id + "." + ext))) return "/img/hillhouse/chars/" + id + "." + ext;
+  return null;
+}
+function roomImg(id) {
+  for (const ext of ["webp", "jpg", "jpeg", "png"]) if (fs.existsSync(path.join(ROOM_IMG_DIR, id + "." + ext))) return "/img/hillhouse/rooms/" + id + "." + ext;
+  return null;
+}
 function loadData() {
   return {
     rooms: readJson("rooms.json").rooms,
@@ -19,6 +30,14 @@ function loadData() {
     markers: readJson("markers.json").markers,
     haunts: readJson("haunts.json"),
   };
+}
+
+// 手機劇本分頁：段落沒寫 tab 就照標題猜（win 勝利條件／setup 設置背景／rules 特殊規則）
+function sectionTab(title) {
+  const x = String(title || "");
+  if (/目標|勝利|獲勝|贏|結局|失敗/.test(x)) return "win";
+  if (/設置|背景|準備|引言|開場|即刻|此刻|布局|情報|壞人|說明/.test(x)) return "setup";
+  return "rules";
 }
 
 class HillHouseGame {
@@ -47,23 +66,25 @@ class HillHouseGame {
   buildDefs() {
     const d = this.data;
     const rooms = {};
-    for (const r of d.rooms) rooms[r.id] = { name: r.name, floors: r.floors, doors: r.doors, symbol: r.symbol || null, desc: r.desc || "", audio: r.audio || null, start: r.start || null };
+    for (const r of d.rooms) rooms[r.id] = { name: r.name, floors: r.floors, doors: r.doors, symbol: r.symbol || null, desc: r.desc || "", audio: r.audio || null, start: r.start || null, art: r.art || null, stairsTo: r.stairsTo || null, en: r.en || null, elevator: !!r.elevator, windows: !!r.windows, outdoor: !!r.outdoor, link: r.link || null, autoLock: !!r.autoLock, swapDiscard: r.swapDiscard || null, ground: r.ground || null, icon: r.icon || null, say: r.say || "", sound: r.sound || null, img: r.img || roomImg(r.id), imgRot: r.imgRot || 0 };
     const cards = {};
-    for (const c of d.cards) cards[c.id] = { type: c.type, name: c.name, text: c.text || "", story: c.story ?? null, rule: c.rule ?? null, audio: c.audio || null };
+    for (const c of d.cards) cards[c.id] = { type: c.type, name: c.name, sub: c.sub || null, text: c.text || "", story: c.story ?? null, rule: c.rule ?? null, audio: c.audio || null };
     const chars = {};
     for (const c of d.characters) {
       const stats = {};
       for (const k of HillState.STATS) stats[k] = c.stats[k].track;
-      chars[c.id] = { name: c.name, icon: c.icon, color: c.color, desc: c.desc || "", age: c.age || null, stats, start: Object.fromEntries(HillState.STATS.map((k) => [k, c.stats[k].start])) };
+      chars[c.id] = { name: c.name, en: c.en || null, card: c.card || c.id, birthday: c.birthday || null, img: c.img || charImg(c.id), icon: c.icon, color: c.color, desc: c.desc || "", age: c.age || null, gender: c.gender || null, stats, start: Object.fromEntries(HillState.STATS.map((k) => [k, c.stats[k].start])) };
     }
     const markers = {};
-    for (const m of d.markers) markers[m.id] = { name: m.name, icon: m.icon, desc: m.desc || "" };
-    const haunts = d.haunts.haunts.map((h) => ({
+    for (const m of d.markers) markers[m.id] = { name: m.name, icon: m.icon, desc: m.desc || "", max: m.max || null, pair: !!m.pair, link: m.link || null, lockDoors: !!m.lockDoors, tri: m.tri || null };
+    const haunts = HillState.allHaunts(d.haunts).map((h) => ({
       no: h.no,
       name: h.name,
+      en: h.en || null,
       intro: h.intro,
+      stub: !!h.stub,
       audio: h.audio || null,
-      traitor: { rule: h.traitor.rule, stat: h.traitor.stat || null, hidden: !!h.traitor.hidden },
+      traitor: { rule: h.traitor.rule, stat: h.traitor.stat || null, hidden: !!h.traitor.hidden || h.traitor.rule === "hidden", ex: !!h.traitor.ex, char: h.traitor.char || null },
       setup: h.setup,
       publicRules: h.sides.flatMap((s) => s.sections.filter((x) => x.vis === "public").map((x) => ({ title: x.title, text: x.text }))),
       sides: h.sides.map((s) => ({ id: s.id, role: s.role, name: s.name, color: s.color })),
@@ -91,16 +112,25 @@ class HillHouseGame {
     if (type === "resume") return this.run(() => (this.paused = false));
     this.run(() => {
       switch (type) {
-        case "begin": return st.beginExplore(null);
-        case "explore": return st.explore(null, d.floor, d.x, d.y, d.fromKey);
+        case "begin": {
+          // 排座位時加進來、後來離開又沒選角色的人：不自動分配
+          const act = new Set(this.room.activePlayerIds());
+          for (const pid of st.s.order.slice()) if (!st.s.players[pid].charId && !act.has(pid)) (st.s.order = st.s.order.filter((x) => x !== pid)), delete st.s.players[pid];
+          return st.beginExplore(null);
+        }
+        case "explore": return st.explore(null, d.floor, d.x, d.y, d.fromKey, d.tokenId || null, d.roomId || null);
         case "rotate": return st.rotatePending();
         case "cancelTile": return st.cancelPending();
         case "placeTile": return st.confirmPending(null);
         case "move": return st.moveToken(null, d.tokenId, d.key);
         case "marker": return st.addMarker(null, d.key, d.typeId);
         case "removeToken": return st.removeToken(null, d.tokenId);
+        case "unlock": return st.unlock(null, d.key, d.dir);
         case "tokenCount": return st.setTokenCount(null, d.tokenId, d.count);
         case "nextTurn": return st.nextTurn(null);
+        case "seats": this.addActive(); return st.setSeats(null, d.order);
+        case "randomFirst": this.addActive(); return st.randomFirst(null);
+        case "dice": return st.dice(st.currentPid(), d); // iPad 桌面骰子：算在目前輪到的人
         case "draw": return st.draw(null, d.type);
         case "closeCard": return st.closeCard();
         case "dismissPrompt": return (st.s.prompt = null);
@@ -108,8 +138,10 @@ class HillHouseGame {
         case "dismissHaunt": return st.dismissHauntCheck();
         case "suggest": return st.openSuggestion(d.no);
         case "closeSuggest": return st.closeSuggestion();
+        case "resuggest": return st.resuggest(d);
         case "startHaunt": return st.startHaunt(null, d.no, d.traitor);
         case "setupCheck": return st.setupCheck(null, d.i, d.done);
+        case "setupPlace": return st.setupPlace(null, d.i);
         case "monster":
           st.addMonster(null, d.typeId, d.key, d.count);
           this.placing = null;
@@ -119,12 +151,19 @@ class HillHouseGame {
           return null;
         case "monsterStat": return st.monsterStat(null, d.tokenId, d.stat, d.delta);
         case "hideReveal": return st.hideReveal(d.id);
+        case "counter": return st.counter(d.op, d.n);
         case "stat": return st.changeStat(null, d.pid, d.stat, d.delta);
         case "finish": return st.finish(null, d.winner);
         case "undo": return st.undo(null);
         default: return null;
       }
     });
+  }
+  // 選角色階段：還沒選角色、但在房間裡的人也排進座位
+  addActive() {
+    const st = this.st;
+    if (st.s.phase !== "pick") return;
+    for (const pid of this.room.activePlayerIds()) if (!st.s.players[pid]) st.addPlayer(pid);
   }
   onPlayerAction(pid, type, data) {
     const st = this.st;
@@ -149,7 +188,9 @@ class HillHouseGame {
           return st.pick(pid, d.charId);
         case "stat": return st.changeStat(pid, pid, d.stat, d.delta);
         case "dice": return st.dice(pid, d);
+        case "step": return st.stepHero(pid, d.key);
         case "give": return st.giveCard(pid, d.cardId, d.to || null);
+        case "swapDiscard": return st.swapDiscard(pid, d.give, d.take);
         case "cardDone":
           if (st.s.card && st.s.card.by === pid) st.closeCard();
           return null;
@@ -212,13 +253,23 @@ class HillHouseGame {
       players: this.publicPlayers(),
       turnPid: s.phase === "explore" || s.phase === "haunt" ? this.st.currentPid() : null,
       turn: s.turn,
+      round: this.st.round(),
+      first: s.phase === "pick" ? this.st.firstPid() : null,
+      firstN: s.firstN,
+      joinOrder: s.phase === "pick" ? [...this.room.players.keys()] : null,
       tiles: s.tiles,
       tokens: this.publicTokens(forPid),
       omens: s.omens,
+      counter: s.counter,
       card: s.card,
       dice: s.dice,
       log: s.log.slice(-30),
       canUndo: this.st.canUndo(),
+      links: this.st.links(),
+      // 每位玩家現在可以走一步到哪些房間（手機小地圖用）
+      steps: Object.fromEntries(s.order.map((pid) => { const h = this.st.heroToken(pid); return [pid, h ? this.st.neighbors(h.key) : []]; })),
+      discard: { event: s.discard.event.length, omen: s.discard.omen.length, item: s.discard.item.slice() },
+      roomsLeft: [...s.roomDeck].sort(), // 「指定房間」清單（排序過，看不出牌堆順序）
       deckLeft: { room: s.roomDeck.length, event: s.decks.event.length, omen: s.decks.omen.length, item: s.decks.item.length },
       haunt: h
         ? {
@@ -226,8 +277,11 @@ class HillHouseGame {
             hidden: h.hidden,
             // 隱藏叛徒：iPad 和其他手機都拿不到叛徒是誰、誰在哪一隊
             traitor: h.hidden ? null : h.traitor,
+            traitors: h.hidden ? [] : h.traitors || (h.traitor ? [h.traitor] : []),
             assign: h.hidden ? null : h.assign,
+            stub: !!h.stub,
             setupDone: h.setupDone,
+            setupAt: h.setupDone.map((_, i) => this.st.setupTarget(i)), // 「放到 ○○」一鍵放的位置（null＝請在地圖上點）
             seq: h.seq,
           }
         : null,
@@ -258,11 +312,16 @@ class HillHouseGame {
       const side = h.sides.find((x) => x.id === s.haunt.assign[pid]);
       if (side) {
         script = {
+          no: h.no,
+          title: (side.role === "traitor" && h.traitorName) || h.name,
+          intro: side.intro || h.intro || "",
+          stub: !!h.stub,
+          hidden: !!s.haunt.hidden,
           sideId: side.id,
           role: side.role,
           name: side.name,
           color: side.color,
-          sections: side.sections.map((x, i) => ({ ...x, idx: i, revealed: s.reveals.some((r) => r.pid === pid && r.idx === i && r.sideId === side.id) })),
+          sections: side.sections.map((x, i) => ({ ...x, tab: x.tab || sectionTab(x.title), idx: i, revealed: s.reveals.some((r) => r.pid === pid && r.idx === i && r.sideId === side.id) })),
           // 同陣營的隊友（各自為戰、隱藏叛徒時不給）
           mates: !s.haunt.hidden && side.role !== "solo" ? s.order.filter((x) => x !== pid && s.haunt.assign[x] === side.id) : [],
         };

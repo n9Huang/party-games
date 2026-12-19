@@ -1,13 +1,20 @@
 {
-  "_說明": "房間標記種類（長按房間放）",
+  "_說明": "標記種類（照實體標誌物）。長按房間放。max＝實體數量上限；pair＝放滿一對就兩間房相連（畫在房間上的「↔ 房名」）；link＝跟某種房間相連（植物↔樹屋）；lockDoors＝放下時這間房每扇門上鎖（點門上的鎖拿掉）；kind＝group 分組顯示",
   "markers": [
-    { "id": "blocked", "name": "障礙", "icon": "🚧", "desc": "這個房間過不去。" },
-    { "id": "trap", "name": "陷阱", "icon": "🪤", "desc": "進入時照卡牌或劇本說明處理。" },
-    { "id": "dark", "name": "黑暗", "icon": "🌑", "desc": "看不清楚，照卡牌說明處理。" },
-    { "id": "secret", "name": "祕密通道", "icon": "🚪", "desc": "跟另一個祕密通道相連。" },
-    { "id": "item", "name": "掉落物品", "icon": "🎒", "desc": "有人把東西留在這裡。" },
-    { "id": "blood", "name": "血跡", "icon": "🩸", "desc": "劇本用的特殊標記。" },
-    { "id": "locked", "name": "鎖住", "icon": "🔒", "desc": "需要鑰匙或劇本條件才能進入。" },
-    { "id": "smoke", "name": "煙霧", "icon": "🌫️", "desc": "劇本用的特殊標記。" }
+    { "id": "secret-stairs", "name": "隱藏梯間", "icon": "🪜", "max": 2, "pair": true, "desc": "兩個隱藏梯間互相連通。" },
+    { "id": "secret-passage", "name": "隱藏通道", "icon": "🚪", "max": 2, "pair": true, "desc": "兩個隱藏通道互相連通。" },
+    { "id": "plant", "name": "植物", "icon": "🌿", "max": 1, "link": "tree-house", "desc": "放在樓上或屋頂某扇門上，這間房跟樹屋相連。" },
+    { "id": "lock", "name": "上鎖", "icon": "🔒", "lockDoors": true, "desc": "這間房每扇門都上鎖。知識考驗 3 以上可以拿掉那扇門的鎖（點門上的鎖）。" },
+    { "id": "rubble", "name": "亂葬堆", "icon": "🪦", "desc": "照卡牌或劇本說明處理。" },
+    { "id": "closet", "name": "壁櫃", "icon": "🗄️", "desc": "照卡牌或劇本說明處理。" },
+    { "id": "switch", "name": "開關", "icon": "🎚️", "desc": "照卡牌或劇本說明處理。" },
+    { "id": "smoke", "name": "煙霧", "icon": "🌫️", "desc": "照卡牌或劇本說明處理。" },
+    { "id": "skeletons", "name": "骸骨", "icon": "💀", "desc": "照卡牌或劇本說明處理。" },
+    { "id": "empty", "name": "空蕩蕩", "icon": "📭", "desc": "保險庫已經打開過了。" },
+    { "id": "explorer", "name": "探索者標誌", "icon": "📍", "desc": "書房、獸欄：每人每局一次，放了就不能再拿這裡的效果。" },
+    { "id": "obstacle", "name": "障礙", "icon": "🚧", "desc": "過不去，除非劇本另外說明。" },
+    { "id": "tri-san", "name": "考驗：神志", "icon": "🔺", "tri": "san", "desc": "劇本用的考驗指示：神志。" },
+    { "id": "tri-mgt", "name": "考驗：力量", "icon": "🔺", "tri": "mgt", "desc": "劇本用的考驗指示：力量。" },
+    { "id": "tri-kno", "name": "考驗：知識", "icon": "🔺", "tri": "kno", "desc": "劇本用的考驗指示：知識。" }
   ]
 }

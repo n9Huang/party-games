@@ -1,23 +1,797 @@
 {
-  "_說明": "角色。四項數值是 8 格刻度（由低到高），start 是起始格（0 開始算）；跌到第 0 格以下＝死亡。全部是自寫的占位角色",
+  "_說明": "角色：照原版 12 位（6 張角色卡、每張正反兩面，card 一樣＝同一張卡，一張卡只能一個人拿）。四項數值是 8 格刻度（由低到高，從骷髏旁那格開始抄），start 是起始格（0 開始算，＝卡上綠色那格）；跌到第 0 格以下＝死亡。img 填立繪路徑就會顯示",
   "characters": [
-    { "id": "lin", "name": "林雨晴", "icon": "🕯️", "color": "#c0392b", "age": 21, "desc": "大學攝影社社員",
-      "stats": { "spd": { "track": [2, 3, 3, 4, 5, 6, 6, 7], "start": 3 }, "mgt": { "track": [1, 2, 2, 3, 4, 4, 5, 6], "start": 3 },
-                 "san": { "track": [2, 3, 4, 4, 5, 6, 7, 7], "start": 3 }, "kno": { "track": [2, 3, 3, 4, 5, 5, 6, 7], "start": 3 } } },
-    { "id": "chen", "name": "陳老伯", "icon": "🎩", "color": "#8e7d5b", "age": 68, "desc": "退休的鐘錶師傅",
-      "stats": { "spd": { "track": [1, 2, 2, 3, 3, 4, 5, 5], "start": 3 }, "mgt": { "track": [2, 2, 3, 3, 4, 5, 5, 6], "start": 3 },
-                 "san": { "track": [3, 4, 4, 5, 6, 6, 7, 8], "start": 3 }, "kno": { "track": [3, 4, 5, 5, 6, 7, 7, 8], "start": 4 } } },
-    { "id": "kai", "name": "阿凱", "icon": "🧢", "color": "#2e86c1", "age": 16, "desc": "愛冒險的高中生",
-      "stats": { "spd": { "track": [3, 4, 4, 5, 6, 6, 7, 8], "start": 4 }, "mgt": { "track": [2, 3, 3, 4, 4, 5, 6, 6], "start": 3 },
-                 "san": { "track": [1, 2, 3, 3, 4, 5, 5, 6], "start": 3 }, "kno": { "track": [1, 2, 3, 3, 4, 4, 5, 6], "start": 3 } } },
-    { "id": "mei", "name": "梅醫師", "icon": "🩺", "color": "#27ae60", "age": 42, "desc": "急診室醫師",
-      "stats": { "spd": { "track": [2, 3, 3, 4, 4, 5, 6, 6], "start": 3 }, "mgt": { "track": [2, 3, 3, 4, 5, 5, 6, 7], "start": 3 },
-                 "san": { "track": [2, 3, 4, 5, 5, 6, 6, 7], "start": 4 }, "kno": { "track": [2, 3, 4, 4, 5, 6, 6, 7], "start": 3 } } },
-    { "id": "hong", "name": "洪師父", "icon": "🥋", "color": "#d68910", "age": 35, "desc": "武館教練",
-      "stats": { "spd": { "track": [2, 3, 4, 4, 5, 5, 6, 7], "start": 3 }, "mgt": { "track": [3, 4, 4, 5, 6, 6, 7, 8], "start": 4 },
-                 "san": { "track": [1, 2, 3, 3, 4, 5, 5, 6], "start": 3 }, "kno": { "track": [1, 1, 2, 3, 3, 4, 5, 5], "start": 3 } } },
-    { "id": "su", "name": "蘇小姐", "icon": "🔮", "color": "#8e44ad", "age": 29, "desc": "自稱看得見的占卜師",
-      "stats": { "spd": { "track": [2, 2, 3, 4, 4, 5, 6, 6], "start": 3 }, "mgt": { "track": [1, 2, 2, 3, 3, 4, 5, 5], "start": 3 },
-                 "san": { "track": [3, 4, 5, 5, 6, 6, 7, 8], "start": 3 }, "kno": { "track": [2, 3, 4, 4, 5, 6, 7, 7], "start": 4 } } }
+    {
+      "id": "heather",
+      "name": "西澤",
+      "en": "Heather Granville",
+      "icon": "💄",
+      "card": "purple",
+      "color": "#8e44ad",
+      "age": 18,
+      "birthday": "8 月 2 日",
+      "desc": "看電視、逛街",
+      "stats": {
+        "spd": {
+          "track": [
+            3,
+            3,
+            4,
+            5,
+            6,
+            6,
+            7,
+            8
+          ],
+          "start": 2
+        },
+        "mgt": {
+          "track": [
+            3,
+            3,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "start": 2
+        },
+        "san": {
+          "track": [
+            3,
+            3,
+            3,
+            4,
+            5,
+            6,
+            6,
+            6
+          ],
+          "start": 2
+        },
+        "kno": {
+          "track": [
+            2,
+            3,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "start": 4
+        }
+      },
+      "gender": "f"
+    },
+    {
+      "id": "jenny",
+      "name": "珍妮",
+      "en": "Jenny LeClerc",
+      "icon": "📚",
+      "card": "purple",
+      "color": "#8e44ad",
+      "age": 21,
+      "birthday": "3 月 4 日",
+      "desc": "閱讀、足球",
+      "stats": {
+        "spd": {
+          "track": [
+            2,
+            3,
+            4,
+            4,
+            4,
+            5,
+            6,
+            8
+          ],
+          "start": 3
+        },
+        "mgt": {
+          "track": [
+            3,
+            4,
+            4,
+            4,
+            4,
+            5,
+            6,
+            8
+          ],
+          "start": 2
+        },
+        "san": {
+          "track": [
+            1,
+            1,
+            2,
+            4,
+            4,
+            4,
+            5,
+            6
+          ],
+          "start": 4
+        },
+        "kno": {
+          "track": [
+            2,
+            3,
+            3,
+            4,
+            4,
+            5,
+            6,
+            8
+          ],
+          "start": 2
+        }
+      },
+      "gender": "f"
+    },
+    {
+      "id": "rhinehardt",
+      "name": "神父萊恩",
+      "en": "Father Rhinehardt",
+      "icon": "✝️",
+      "card": "white",
+      "color": "#d8d2c4",
+      "age": 62,
+      "birthday": "4 月 29 日",
+      "desc": "擊劍、園藝",
+      "stats": {
+        "spd": {
+          "track": [
+            2,
+            3,
+            3,
+            4,
+            5,
+            6,
+            7,
+            7
+          ],
+          "start": 2
+        },
+        "mgt": {
+          "track": [
+            1,
+            2,
+            2,
+            4,
+            4,
+            5,
+            5,
+            7
+          ],
+          "start": 2
+        },
+        "san": {
+          "track": [
+            3,
+            4,
+            5,
+            5,
+            6,
+            7,
+            7,
+            8
+          ],
+          "start": 4
+        },
+        "kno": {
+          "track": [
+            1,
+            3,
+            3,
+            4,
+            5,
+            6,
+            6,
+            8
+          ],
+          "start": 3
+        }
+      },
+      "gender": "m"
+    },
+    {
+      "id": "longfellow",
+      "name": "朗費羅教授",
+      "en": "Professor Longfellow",
+      "icon": "🎓",
+      "card": "white",
+      "color": "#d8d2c4",
+      "age": 57,
+      "birthday": "7 月 27 日",
+      "desc": "蓋爾音樂、戲劇、品酒",
+      "stats": {
+        "spd": {
+          "track": [
+            2,
+            2,
+            4,
+            4,
+            5,
+            5,
+            6,
+            6
+          ],
+          "start": 3
+        },
+        "mgt": {
+          "track": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            5,
+            6,
+            6
+          ],
+          "start": 2
+        },
+        "san": {
+          "track": [
+            1,
+            3,
+            3,
+            4,
+            5,
+            5,
+            6,
+            7
+          ],
+          "start": 2
+        },
+        "kno": {
+          "track": [
+            4,
+            5,
+            5,
+            5,
+            5,
+            6,
+            7,
+            8
+          ],
+          "start": 4
+        }
+      },
+      "gender": "m"
+    },
+    {
+      "id": "zoe",
+      "name": "若伊",
+      "en": "Zoe Ingstrom",
+      "icon": "🎀",
+      "card": "orange",
+      "color": "#e0a03a",
+      "age": 8,
+      "birthday": "11 月 5 日",
+      "desc": "洋娃娃、音樂",
+      "stats": {
+        "spd": {
+          "track": [
+            4,
+            4,
+            4,
+            4,
+            5,
+            6,
+            8,
+            8
+          ],
+          "start": 3
+        },
+        "mgt": {
+          "track": [
+            2,
+            2,
+            3,
+            3,
+            4,
+            4,
+            6,
+            7
+          ],
+          "start": 3
+        },
+        "san": {
+          "track": [
+            3,
+            4,
+            5,
+            5,
+            6,
+            6,
+            7,
+            8
+          ],
+          "start": 2
+        },
+        "kno": {
+          "track": [
+            1,
+            2,
+            3,
+            4,
+            4,
+            5,
+            5,
+            5
+          ],
+          "start": 2
+        }
+      },
+      "gender": "f"
+    },
+    {
+      "id": "missy",
+      "name": "蜜西",
+      "en": "Missy Dubourde",
+      "icon": "🏊",
+      "card": "orange",
+      "color": "#e0a03a",
+      "age": 9,
+      "birthday": "2 月 14 日",
+      "desc": "游泳、醫學",
+      "stats": {
+        "spd": {
+          "track": [
+            3,
+            4,
+            5,
+            6,
+            6,
+            6,
+            7,
+            7
+          ],
+          "start": 2
+        },
+        "mgt": {
+          "track": [
+            2,
+            3,
+            3,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "start": 2
+        },
+        "san": {
+          "track": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            5,
+            6,
+            7
+          ],
+          "start": 2
+        },
+        "kno": {
+          "track": [
+            2,
+            3,
+            4,
+            4,
+            5,
+            6,
+            6,
+            6
+          ],
+          "start": 3
+        }
+      },
+      "gender": "f"
+    },
+    {
+      "id": "zostra",
+      "name": "左思澤",
+      "en": "Madame Zostra",
+      "icon": "🔮",
+      "card": "blue",
+      "color": "#2e86c1",
+      "age": 37,
+      "birthday": "12 月 10 日",
+      "desc": "占星、烹飪、棒球",
+      "stats": {
+        "spd": {
+          "track": [
+            2,
+            3,
+            3,
+            5,
+            5,
+            6,
+            6,
+            7
+          ],
+          "start": 2
+        },
+        "mgt": {
+          "track": [
+            2,
+            3,
+            3,
+            4,
+            5,
+            5,
+            5,
+            6
+          ],
+          "start": 3
+        },
+        "san": {
+          "track": [
+            4,
+            4,
+            4,
+            5,
+            6,
+            7,
+            8,
+            8
+          ],
+          "start": 2
+        },
+        "kno": {
+          "track": [
+            1,
+            3,
+            4,
+            4,
+            4,
+            5,
+            6,
+            6
+          ],
+          "start": 2
+        }
+      },
+      "gender": "f"
+    },
+    {
+      "id": "vivian",
+      "name": "維維安",
+      "en": "Vivian Lopez",
+      "icon": "🎬",
+      "card": "blue",
+      "color": "#2e86c1",
+      "age": 42,
+      "birthday": "1 月 11 日",
+      "desc": "老電影、騎馬",
+      "stats": {
+        "spd": {
+          "track": [
+            3,
+            4,
+            4,
+            4,
+            4,
+            6,
+            7,
+            8
+          ],
+          "start": 3
+        },
+        "mgt": {
+          "track": [
+            2,
+            2,
+            2,
+            4,
+            4,
+            5,
+            6,
+            6
+          ],
+          "start": 2
+        },
+        "san": {
+          "track": [
+            4,
+            4,
+            4,
+            5,
+            6,
+            7,
+            8,
+            8
+          ],
+          "start": 2
+        },
+        "kno": {
+          "track": [
+            4,
+            5,
+            5,
+            5,
+            5,
+            6,
+            6,
+            7
+          ],
+          "start": 3
+        }
+      },
+      "gender": "f"
+    },
+    {
+      "id": "peter",
+      "name": "波得",
+      "en": "Peter Akimoto",
+      "icon": "🐞",
+      "card": "green",
+      "color": "#27ae60",
+      "age": 13,
+      "birthday": "9 月 3 日",
+      "desc": "昆蟲、籃球",
+      "stats": {
+        "spd": {
+          "track": [
+            3,
+            3,
+            3,
+            4,
+            6,
+            6,
+            7,
+            7
+          ],
+          "start": 3
+        },
+        "mgt": {
+          "track": [
+            2,
+            3,
+            3,
+            4,
+            5,
+            5,
+            6,
+            8
+          ],
+          "start": 2
+        },
+        "san": {
+          "track": [
+            3,
+            4,
+            4,
+            4,
+            5,
+            6,
+            6,
+            7
+          ],
+          "start": 3
+        },
+        "kno": {
+          "track": [
+            3,
+            4,
+            4,
+            5,
+            6,
+            7,
+            7,
+            8
+          ],
+          "start": 2
+        }
+      },
+      "gender": "m"
+    },
+    {
+      "id": "brandon",
+      "name": "布蘭登",
+      "en": "Brandon Jaspers",
+      "icon": "🏕️",
+      "card": "green",
+      "color": "#27ae60",
+      "age": 12,
+      "birthday": "5 月 21 日",
+      "desc": "電腦、露營、曲棍球",
+      "stats": {
+        "spd": {
+          "track": [
+            3,
+            4,
+            4,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "start": 2
+        },
+        "mgt": {
+          "track": [
+            2,
+            3,
+            3,
+            4,
+            5,
+            6,
+            6,
+            7
+          ],
+          "start": 3
+        },
+        "san": {
+          "track": [
+            3,
+            3,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "start": 3
+        },
+        "kno": {
+          "track": [
+            1,
+            3,
+            3,
+            5,
+            5,
+            6,
+            6,
+            7
+          ],
+          "start": 2
+        }
+      },
+      "gender": "m"
+    },
+    {
+      "id": "darrin",
+      "name": "達瑞",
+      "en": "Darrin \"Flash\" Williams",
+      "icon": "⚡",
+      "card": "red",
+      "color": "#c0392b",
+      "age": 20,
+      "birthday": "6 月 6 日",
+      "desc": "田徑、音樂、莎士比亞",
+      "stats": {
+        "spd": {
+          "track": [
+            4,
+            4,
+            4,
+            5,
+            6,
+            7,
+            7,
+            8
+          ],
+          "start": 4
+        },
+        "mgt": {
+          "track": [
+            2,
+            3,
+            3,
+            4,
+            5,
+            6,
+            6,
+            7
+          ],
+          "start": 2
+        },
+        "san": {
+          "track": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            5,
+            5,
+            7
+          ],
+          "start": 2
+        },
+        "kno": {
+          "track": [
+            2,
+            3,
+            3,
+            4,
+            5,
+            5,
+            5,
+            7
+          ],
+          "start": 2
+        }
+      },
+      "gender": "m"
+    },
+    {
+      "id": "ox",
+      "name": "波羅斯",
+      "en": "Ox Bellows",
+      "icon": "🏈",
+      "card": "red",
+      "color": "#c0392b",
+      "age": 23,
+      "birthday": "10 月 18 日",
+      "desc": "美式足球、亮晶晶的東西",
+      "stats": {
+        "spd": {
+          "track": [
+            2,
+            2,
+            2,
+            3,
+            4,
+            5,
+            5,
+            6
+          ],
+          "start": 4
+        },
+        "mgt": {
+          "track": [
+            4,
+            5,
+            5,
+            6,
+            6,
+            7,
+            8,
+            8
+          ],
+          "start": 2
+        },
+        "san": {
+          "track": [
+            2,
+            2,
+            3,
+            4,
+            5,
+            5,
+            6,
+            7
+          ],
+          "start": 2
+        },
+        "kno": {
+          "track": [
+            2,
+            2,
+            3,
+            3,
+            5,
+            5,
+            6,
+            6
+          ],
+          "start": 2
+        }
+      },
+      "gender": "m"
+    }
   ]
 }
