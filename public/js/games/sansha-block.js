@@ -644,11 +644,21 @@ export function create(T) {
     const held = new T.Group(); // 武器掛點（hand）
     if (ANIME) held.position.set(0, -(G.elbowY - G.wristY + 1.0) * C, 0.2 * C); else held.position.set(0, -4.5 * C, 0.4 * C);
     J["elbow_" + ws].add(held);
+    // 另一隻手的掛點（雌雄雙股劍：兩手各一把）
+    const held2 = new T.Group();
+    held2.position.copy(held.position);
+    J["elbow_" + os].add(held2);
     const REST = {};
     const rest = (n, x = 0, y = 0, z = 0) => { REST[n] = [x, y, z]; J[n].rotation.set(x, y, z); };
     rest("shoulder_" + ws, -0.35); rest("elbow_" + ws, -1.05);
     rest("shoulder_" + os, -0.2, 0, os === "r" ? -0.08 : 0.08); rest("elbow_" + os, -0.75);
     for (const n of ["root", "waist", "neck", "hip_r", "hip_l", "knee_r", "knee_l"]) rest(n);
+    let dual = false;
+    function setDual(on) {
+      dual = !!on;
+      if (dual) { rest("shoulder_" + os, -0.35); rest("elbow_" + os, -1.05); }
+      else { rest("shoulder_" + os, -0.2, 0, os === "r" ? -0.08 : 0.08); rest("elbow_" + os, -0.75); }
+    }
     let sit = false;
     function setSit(on) {
       sit = on;
@@ -663,6 +673,7 @@ export function create(T) {
     // 回傳 { lunge, hop, rear, lean }：往前衝、跳、馬抬前腳、身體左右晃，由戰場程式套用
     const q = new T.Quaternion(), qz = new T.Quaternion(), Z = new T.Vector3(0, 0, 1);
     const chain = ["root", "waist", "shoulder_" + ws, "elbow_" + ws];
+    const chain2 = ["root", "waist", "shoulder_" + os, "elbow_" + os];
     const w = ws, o = os, sg = ws === "r" ? -1 : 1;
     const D = {};
     const add = (j, x = 0, y = 0, z = 0) => { const d = D[j] || (D[j] = [0, 0, 0]); d[0] += x; d[1] += y; d[2] += z; };
@@ -674,7 +685,8 @@ export function create(T) {
       const p = now * 1.6 + (S.phase || 0), br = Math.sin(p);
       add("waist", 0.04 + 0.03 * br, 0.12 * Math.sin(p * 0.5), 0.05 * Math.sin(p * 0.5 + 1));
       add("neck", -0.06 + 0.04 * Math.sin(p * 0.7), 0.25 * Math.sin(p * 0.35), 0.1 * Math.sin(p * 0.6));
-      add("shoulder_" + o, 0.1, 0, sg * -0.45); add("elbow_" + o, -0.9);
+      if (dual) add("shoulder_" + o, 0.05 * Math.sin(p + 1.3), 0, -sg * 0.15); // 雙劍：兩手都拿著劍
+      else { add("shoulder_" + o, 0.1, 0, sg * -0.45); add("elbow_" + o, -0.9); } // 另一隻手叉腰
       add("shoulder_" + w, 0.05 * br, 0, sg * 0.15);
       if (!sit) { add("hip_" + o, -0.12, 0, sg * 0.1); add("knee_" + o, 0.25); add("hip_" + w, 0.08, 0, -sg * 0.12); out.lean = 0.04 * br; }
       const a = S.a || 0, k = S.k || 0;
@@ -726,12 +738,19 @@ export function create(T) {
         else { out.hop += 0.25 * j * wn; add("knee_l", 0.6 * j * wn); add("knee_r", 0.6 * j * wn); add("hip_l", -0.3 * j * wn); add("hip_r", -0.3 * j * wn); }
       }
       if (ANIME) springs(now, out); else for (const n in J) { const r = REST[n] || [0, 0, 0], d = D[n] || [0, 0, 0]; J[n].rotation.set(r[0] + d[0], r[1] + d[1], r[2] + d[2]); }
+      if (dual) wrist -= 0.55 * (1 - Math.max(a, k)) * (1 - wn); // 雙劍待機時劍尖往前斜，不擋臉
       body.rotation.z = out.lean;
       // 武器方向：維持騎手座標的直立，再加手腕轉動（抵銷身體、手臂的轉動）
       q.copy(body.quaternion);
       for (const n of chain) q.multiply(J[n].quaternion);
       q.invert();
       held.quaternion.copy(q).multiply(qz.setFromAxisAngle(Z, wrist));
+      if (dual) {
+        q.copy(body.quaternion);
+        for (const n of chain2) q.multiply(J[n].quaternion);
+        q.invert();
+        held2.quaternion.copy(q).multiply(qz.setFromAxisAngle(Z, wrist * 0.85));
+      }
       return out;
     }
     // 新人偶：每個關節用「有彈性的彈簧」追目標角度 → 自然有先後、衝過頭再彈回（關節越末端越慢一點）
@@ -837,7 +856,103 @@ export function create(T) {
       J.waist.add(grp);
       return grp;
     };
-    return { body, J, held, faceMat, faceFor: faceCv, mats, setSit, animate, height: 32 * C, ws, os, makeArmor };
+    return { body, J, held, held2, setDual, faceMat, faceFor: faceCv, mats, setSit, animate, height: 32 * C, ws, os, makeArmor };
   }
-  return { build };
+  // ---------- 專屬武器模型（12-19：青龍偃月刀、雌雄雙股劍）----------
+  // 握把在手上（原點）、往上長
+  // 回傳 true＝畫好了（戰場就不用通用刀）；dual＝要兩手各拿一把
+  const WCOL = { metal: 0xd8dde2, edge: 0xf4f6f8, wood: 0x3b2414, green: 0x2f8a4e, dgreen: 0x1d5a33, gold: 0xe8b43c, red: 0xc8302c, blue: 0x2f6fc0, black: 0x1a1614 };
+  const WMAT = {};
+  const wm = (c) => WMAT[c] || (WMAT[c] = new T.MeshLambertMaterial({ color: c }));
+  const wcube = (g, w, h, d, c, x, y, z, rz = 0) => {
+    const o = new T.Mesh(new T.BoxGeometry(w, h, d), wm(WCOL[c] ?? c));
+    o.position.set(x, y, z);
+    o.rotation.z = rz;
+    o.castShadow = true;
+    g.add(o);
+    return o;
+  };
+  function jian(g, tassel, s = 1) { // 一把直劍：劍柄、護手、劍身、劍穗
+    wcube(g, 0.055, 0.26, 0.055, "black", 0, 0.02, 0);
+    wcube(g, 0.08, 0.06, 0.08, "gold", 0, -0.13, 0);
+    wcube(g, 0.09, 0.06, 0.26, "gold", 0, 0.17, 0);
+    wcube(g, 0.1, 0.05, 0.1, tassel, 0, 0.17, 0);
+    wcube(g, 0.035, 0.92 * s, 0.11, "metal", 0, 0.2 + 0.46 * s + 0.02, 0);
+    wcube(g, 0.04, 0.92 * s, 0.03, "edge", 0, 0.2 + 0.46 * s + 0.02, 0); // 劍脊
+    for (let k = 0; k < 3; k++) wcube(g, 0.035, 0.05, 0.11 - k * 0.035, "metal", 0, 0.66 + 0.92 * s * 0.5 + k * 0.045, 0);
+    for (let k = 0; k < 3; k++) wcube(g, 0.04, 0.12, 0.04, tassel, 0, -0.22 - k * 0.08, (k % 2 ? 1 : -1) * 0.02); // 劍穗往下垂
+  }
+  function weapon(key, p1, p2) {
+    // 模型用「z＝往前」畫，轉 90° 讓刀面朝鏡頭、刀刃朝敵人（騎手座標 +x）
+    const turn = (p) => { const g = new T.Group(); g.rotation.y = Math.PI / 2; p.add(g); return g; };
+    if (key !== "qinglong" && key !== "cixiong" && key !== "zhuge") return null;
+    const h1 = turn(p1), h2 = key === "cixiong" ? turn(p2) : null;
+    if (key === "qinglong") {
+      h1.scale.setScalar(0.82); // 整把縮一點，刀頭才不會跑出戰場畫面上緣
+      // 青龍偃月刀：長桿＋上面一大片彎月刀＋龍頭吞口＋紅纓
+      wcube(h1, 0.075, 2.5, 0.075, "dgreen", 0, 0.45, 0);
+      for (let y = -0.55; y < 1.6; y += 0.3) wcube(h1, 0.085, 0.04, 0.085, "gold", 0, y, 0); // 桿上金環
+      wcube(h1, 0.1, 0.18, 0.1, "gold", 0, -0.85, 0); // 尾鐏
+      wcube(h1, 0.06, 0.12, 0.06, "metal", 0, -1.0, 0);
+      // 龍頭吞口（刀跟桿接的地方）
+      wcube(h1, 0.16, 0.22, 0.2, "green", 0, 1.72, 0.02);
+      wcube(h1, 0.17, 0.07, 0.24, "gold", 0, 1.62, 0.02);
+      wcube(h1, 0.12, 0.1, 0.12, "green", 0, 1.78, 0.14); // 龍嘴
+      wcube(h1, 0.13, 0.04, 0.04, "gold", 0, 1.8, 0.2);
+      wcube(h1, 0.13, 0.035, 0.035, 0xff3a2a, 0, 1.79, 0.08); // 龍眼
+      // 紅纓
+      for (let k = 0; k < 5; k++) wcube(h1, 0.05, 0.18 - k * 0.02, 0.05, "red", 0, 1.52 - k * 0.04, -0.06 - k * 0.035);
+      // 刀身：往前（+z）鼓出去的半月寬刀，刀尖往後勾，一片一片疊
+      const N = 16;
+      for (let i = 0; i < N; i++) {
+        const t = i / (N - 1), y = 1.84 + t * 1.0;
+        const back = -0.05 - 0.11 * t * t * t; // 刀背往後彎
+        let front = 0.1 + 0.32 * Math.sin(Math.PI * t * 0.92) - 0.24 * t * t; // 刀刃往前鼓
+        front = Math.min(front, back + 0.05 + (1 - t) * 0.9); // 刀尖收尖
+        const w = Math.max(0.045, front - back);
+        wcube(h1, 0.04, 0.07, w, "metal", 0, y, back + w / 2);
+        wcube(h1, 0.046, 0.07, 0.03, "edge", 0, y, back + w - 0.015); // 刀刃亮邊
+      }
+      // 刀背的倒鉤
+      wcube(h1, 0.04, 0.08, 0.08, "metal", 0, 1.98, -0.1);
+      wcube(h1, 0.04, 0.06, 0.06, "metal", 0, 2.05, -0.15);
+      // 刀面上的青龍紋（靠刀根一小條）
+      [[1.92, 0.04], [1.98, 0.08], [2.04, 0.06], [2.1, 0.1]].forEach(([y, z]) => wcube(h1, 0.05, 0.045, 0.06, "green", 0, y, z));
+      return { dual: false };
+    }
+    if (key === "zhuge") {
+      // 諸葛連弩：平拿往前指；木弩身＋上面一個裝箭的箱匣＋往後翹的拉桿＋前面橫的弩臂
+      wcube(h1, 0.06, 0.2, 0.07, "wood", 0, 0.02, -0.04); // 握把
+      wcube(h1, 0.075, 0.09, 0.78, "wood", 0, 0.14, 0.14); // 弩身
+      wcube(h1, 0.085, 0.15, 0.16, "wood", 0, 0.1, -0.3); // 尾托
+      wcube(h1, 0.09, 0.03, 0.16, "gold", 0, 0.18, -0.3);
+      wcube(h1, 0.11, 0.17, 0.44, 0x7a2a1e, 0, 0.27, 0.2); // 箱匣（紅漆）
+      for (const z of [0.04, 0.36]) wcube(h1, 0.12, 0.18, 0.035, "gold", 0, 0.27, z); // 箱匣金箍
+      wcube(h1, 0.115, 0.04, 0.44, "gold", 0, 0.36, 0.2); // 箱匣上緣
+      for (const y of [0.22, 0.3]) { // 箱匣前面露出的箭頭
+        wcube(h1, 0.025, 0.025, 0.1, "wood", 0, y, 0.46);
+        wcube(h1, 0.04, 0.04, 0.06, "metal", 0, y, 0.53);
+      }
+      const lv = wcube(h1, 0.04, 0.04, 0.5, "wood", 0, 0.48, -0.02); // 拉桿：從箱匣往後上翹
+      lv.rotation.x = 0.45;
+      wcube(h1, 0.06, 0.06, 0.06, "gold", 0, 0.58, -0.23);
+      wcube(h1, 0.05, 0.05, 0.06, "gold", 0, 0.37, 0.22); // 拉桿支點
+      // 弩臂：前端橫著（往兩側），兩端往後彎；中間一條弦
+      wcube(h1, 0.66, 0.06, 0.07, "dgreen", 0, 0.15, 0.5);
+      for (const sx of [-1, 1]) {
+        wcube(h1, 0.07, 0.06, 0.1, "dgreen", sx * 0.34, 0.15, 0.45);
+        wcube(h1, 0.05, 0.07, 0.05, "gold", sx * 0.36, 0.15, 0.39);
+      }
+      wcube(h1, 0.7, 0.015, 0.015, "edge", 0, 0.15, 0.39); // 弦
+      return { dual: false };
+    }
+    if (key === "cixiong") {
+      // 雌雄雙股劍：兩手各一把（雄劍紅穗、雌劍藍穗，雌劍稍短）
+      jian(h1, "red", 1);
+      jian(h2, "blue", 0.88);
+      return { dual: true };
+    }
+    return null;
+  }
+  return { build, weapon };
 }

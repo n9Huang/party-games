@@ -1514,15 +1514,23 @@
       o.add(e);
     });
   }
-  function buildWeapon(fig, type) {
+  function buildWeapon(fig, type, key) {
     const T = THREE;
     const { box, add, M } = W3;
     const u = fig.userData;
-    if (u.wtype === type) return;
-    u.wtype = type;
+    if (u.wtype === type + ":" + key) return;
+    u.wtype = type + ":" + key;
     const h = u.held;
     while (h.children.length) h.remove(h.children[0]);
-    if (u.blk) {
+    const h2 = u.blk && u.blk.held2;
+    if (h2) while (h2.children.length) h2.remove(h2.children[0]);
+    // 方塊人的專屬武器（青龍偃月刀、雌雄雙股劍兩手各一把）
+    const sp = u.blk && BLOCK.weapon ? BLOCK.weapon(key, h, h2) : null;
+    if (u.blk && u.blk.setDual) u.blk.setDual(!!(sp && sp.dual));
+    if (sp) {
+      glowEdge(h, 0xffd84a);
+      if (sp.dual) glowEdge(h2, 0xffd84a);
+    } else if (u.blk) {
       // 方塊人：像素武器（照測試頁），握把在手上、往上長
       const { mat, cube } = W3;
       const Wm = { metal: mat("#d8dde2", 10, 8), wood: mat("#5a3a22", 16, 8), red: mat("#c8302c", 18, 8), gold: mat("#e8b43c", 14, 8), white: mat("#f6f1e6", 10, 8) };
@@ -1623,7 +1631,7 @@
       if (h.chained && h.alive && !u.chain) u.chain = makeChain(fig);
       if (u.chain) u.chain.visible = !!h.chained && h.alive;
       u.motes.visible = u.ring.visible;
-      buildWeapon(fig, weaponType(g, h));
+      buildWeapon(fig, weaponType(g, h), h.equip.weapon ? h.equip.weapon.key : "");
       if (!h.alive && u.alive) {
         u.alive = false;
         setFace(fig, "dead");
@@ -1950,7 +1958,13 @@
         });
       } else if (type === "fan") await tween(0.45, (t) => (wp.rotation.z = -0.9 * Math.sin(t * Math.PI * 2)));
       const m = new T.Group();
-      if (type === "bow") {
+      const nu = type === "bow" && ah && ah.equip.weapon && ah.equip.weapon.key === "zhuge"; // 諸葛連弩：一次連射三支短弩箭、比較平
+      if (nu) {
+        [[0, 0, 0], [-0.45, 0.07, 0.05], [-0.9, -0.05, -0.05]].forEach(([x, y, z]) => {
+          W3.add(m, W3.box(0.42, 0.03, 0.03, 0x6b4a2b), x, y, z);
+          W3.add(m, W3.box(0.1, 0.07, 0.07, 0xcfd6dc), x + 0.24, y, z);
+        });
+      } else if (type === "bow") {
         W3.add(m, W3.box(0.7, 0.035, 0.035, 0x6b4a2b), 0, 0, 0);
         W3.add(m, W3.box(0.13, 0.08, 0.08, 0xcfd6dc), 0.38, 0, 0);
       } else if (a.blk) {
@@ -1971,7 +1985,7 @@
       from.y += 1.1 + a.seat;
       tf.getWorldPosition(to);
       to.y += 1 + tf.userData.seat;
-      const peak = type === "bow" ? 0.8 + dist * 0.25 : 0.35;
+      const peak = nu ? 0.25 + dist * 0.08 : type === "bow" ? 0.8 + dist * 0.25 : 0.35;
       const at = (t, o) => {
         o.lerpVectors(from, to, t);
         o.y += Math.sin(t * Math.PI) * peak;
