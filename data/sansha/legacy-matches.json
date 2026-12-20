@@ -376,7 +376,7 @@
      "main": {
       "code": "WU009",
       "name": "孫堅",
-      "hero": null
+      "hero": "sunjian"
      },
      "sub": {
       "code": "QUN001",
@@ -521,7 +521,7 @@
      "sub": {
       "code": "WU009",
       "name": "孫堅",
-      "hero": null
+      "hero": "sunjian"
      }
     }
    ]
@@ -661,7 +661,7 @@
      "sub": {
       "code": "YJ209",
       "name": "潘璋&馬忠",
-      "hero": null
+      "hero": "panzhangmazhong"
      }
     }
    ]
@@ -696,7 +696,7 @@
      "sub": {
       "code": "YJ209",
       "name": "潘璋&馬忠",
-      "hero": null
+      "hero": "panzhangmazhong"
      }
     }
    ]
@@ -731,7 +731,7 @@
      "sub": {
       "code": "YJ104",
       "name": "關興&張苞",
-      "hero": null
+      "hero": "guanxingzhangbao"
      }
     }
    ]
@@ -752,7 +752,7 @@
     "sub": {
      "code": "WU009",
      "name": "孫堅",
-     "hero": null
+     "hero": "sunjian"
     }
    },
    "losers": [
@@ -761,12 +761,12 @@
      "main": {
       "code": "YJ007",
       "name": "吳國太",
-      "hero": null
+      "hero": "wuguotai"
      },
      "sub": {
       "code": "YJ209",
       "name": "潘璋&馬忠",
-      "hero": null
+      "hero": "panzhangmazhong"
      }
     }
    ]
@@ -836,7 +836,7 @@
      "sub": {
       "code": "YJ208",
       "name": "滿寵",
-      "hero": null
+      "hero": "manchong"
      }
     }
    ]
@@ -936,7 +936,7 @@
      "main": {
       "code": "YJ202",
       "name": "伏皇后",
-      "hero": null
+      "hero": "fuhuanghou"
      },
      "sub": {
       "code": "WU003",
@@ -1011,7 +1011,7 @@
      "sub": {
       "code": "YJ202",
       "name": "伏皇后",
-      "hero": null
+      "hero": "fuhuanghou"
      }
     }
    ]
@@ -1032,7 +1032,7 @@
     "sub": {
      "code": "YJ007",
      "name": "吳國太",
-     "hero": null
+     "hero": "wuguotai"
     }
    },
    "losers": [
@@ -1111,7 +1111,7 @@
      "main": {
       "code": "YJ007",
       "name": "吳國太",
-      "hero": null
+      "hero": "wuguotai"
      },
      "sub": {
       "code": "QUN012",
@@ -1501,7 +1501,7 @@
      "sub": {
       "code": "YJ208",
       "name": "滿寵",
-      "hero": null
+      "hero": "manchong"
      }
     }
    ]
@@ -1557,7 +1557,7 @@
     "sub": {
      "code": "WU009",
      "name": "孫堅",
-     "hero": null
+     "hero": "sunjian"
     }
    },
    "losers": [
@@ -1566,7 +1566,7 @@
      "main": {
       "code": "YJ203",
       "name": "關平",
-      "hero": null
+      "hero": "guanping"
      },
      "sub": {
       "code": "QUN002",
@@ -1762,7 +1762,7 @@
     "main": {
      "code": "YJ104",
      "name": "關興&張苞",
-     "hero": null
+     "hero": "guanxingzhangbao"
     },
     "sub": {
      "code": "WU006",
@@ -1781,7 +1781,7 @@
      "sub": {
       "code": "YJ203",
       "name": "關平",
-      "hero": null
+      "hero": "guanping"
      }
     }
    ]
@@ -1811,7 +1811,7 @@
      "main": {
       "code": "YJ007",
       "name": "吳國太",
-      "hero": null
+      "hero": "wuguotai"
      },
      "sub": {
       "code": "WU002",
@@ -1956,7 +1956,7 @@
      "sub": {
       "code": "YJ209",
       "name": "潘璋&馬忠",
-      "hero": null
+      "hero": "panzhangmazhong"
      }
     }
    ]
@@ -1986,7 +1986,7 @@
      "main": {
       "code": "YJ209",
       "name": "潘璋&馬忠",
-      "hero": null
+      "hero": "panzhangmazhong"
      },
      "sub": {
       "code": "SHU004",
@@ -2007,7 +2007,7 @@
     "main": {
      "code": "WU009",
      "name": "孫堅",
-     "hero": null
+     "hero": "sunjian"
     },
     "sub": {
      "code": "SHU004",
@@ -2112,7 +2112,7 @@
     "main": {
      "code": "WU009",
      "name": "孫堅",
-     "hero": null
+     "hero": "sunjian"
     },
     "sub": {
      "code": "YJ008",
@@ -2182,12 +2182,12 @@
     "main": {
      "code": "YJ202",
      "name": "伏皇后",
-     "hero": null
+     "hero": "fuhuanghou"
     },
     "sub": {
      "code": "YJ208",
      "name": "滿寵",
-     "hero": null
+     "hero": "manchong"
     }
    },
    "losers": [
@@ -2217,7 +2217,7 @@
     "main": {
      "code": "JSP003",
      "name": "關羽",
-     "hero": null
+     "hero": "jspguanyu"
     },
     "sub": {
      "code": "SP006",
@@ -2427,7 +2427,7 @@
     "main": {
      "code": "YJ405",
      "name": "劉諶",
-     "hero": null
+     "hero": "liuchen"
     },
     "sub": {
      "code": "OL006",
@@ -2551,7 +2551,7 @@
      "sub": {
       "code": "YJ405",
       "name": "劉諶",
-      "hero": null
+      "hero": "liuchen"
      }
     }
    ]
@@ -2602,7 +2602,7 @@
     "main": {
      "code": "WU009",
      "name": "孫堅",
-     "hero": null
+     "hero": "sunjian"
     },
     "sub": {
      "code": "SHU003",
@@ -2672,7 +2672,7 @@
     "main": {
      "code": "YJ007",
      "name": "吳國太",
-     "hero": null
+     "hero": "wuguotai"
     },
     "sub": {
      "code": "YJ311",
@@ -2721,7 +2721,7 @@
      "main": {
       "code": "YJ405",
       "name": "劉諶",
-      "hero": null
+      "hero": "liuchen"
      },
      "sub": {
       "code": "SP024",
@@ -2756,7 +2756,7 @@
      "main": {
       "code": "JSP003",
       "name": "關羽",
-      "hero": null
+      "hero": "jspguanyu"
      },
      "sub": {
       "code": "SHU001",
@@ -2882,7 +2882,7 @@
     "main": {
      "code": "SP005",
      "name": "孫尚香",
-     "hero": null
+     "hero": "spsunshangxiang"
     },
     "sub": {
      "code": "@SP006",
@@ -2957,7 +2957,7 @@
     "sub": {
      "code": "JSP003",
      "name": "關羽",
-     "hero": null
+     "hero": "jspguanyu"
     }
    },
    "losers": [
@@ -3001,7 +3001,7 @@
      "main": {
       "code": "YJ405",
       "name": "劉諶",
-      "hero": null
+      "hero": "liuchen"
      },
      "sub": {
       "code": "WU007",
@@ -3092,12 +3092,12 @@
     "main": {
      "code": "YJ203",
      "name": "關平",
-     "hero": null
+     "hero": "guanping"
     },
     "sub": {
      "code": "YJ104",
      "name": "關興&張苞",
-     "hero": null
+     "hero": "guanxingzhangbao"
     }
    },
    "losers": [
@@ -3176,7 +3176,7 @@
      "main": {
       "code": "WU009",
       "name": "孫堅",
-      "hero": null
+      "hero": "sunjian"
      },
      "sub": {
       "code": "SHU001",
@@ -3216,7 +3216,7 @@
      "sub": {
       "code": "YJ202",
       "name": "伏皇后",
-      "hero": null
+      "hero": "fuhuanghou"
      }
     }
    ]
@@ -3232,7 +3232,7 @@
     "main": {
      "code": "YJ209",
      "name": "潘璋&馬忠",
-     "hero": null
+     "hero": "panzhangmazhong"
     },
     "sub": {
      "code": "YJ109",
@@ -3351,7 +3351,7 @@
      "main": {
       "code": "YJ209",
       "name": "潘璋&馬忠",
-      "hero": null
+      "hero": "panzhangmazhong"
      },
      "sub": {
       "code": "MOL006",
@@ -3386,7 +3386,7 @@
      "main": {
       "code": "JSP003",
       "name": "關羽",
-      "hero": null
+      "hero": "jspguanyu"
      },
      "sub": {
       "code": "WU014",
@@ -3426,7 +3426,7 @@
      "sub": {
       "code": "YJ007",
       "name": "吳國太",
-      "hero": null
+      "hero": "wuguotai"
      }
     }
    ]
@@ -3447,7 +3447,7 @@
     "sub": {
      "code": "WU009",
      "name": "孫堅",
-     "hero": null
+     "hero": "sunjian"
     }
    },
    "losers": [
@@ -3512,7 +3512,7 @@
     "main": {
      "code": "JSP003",
      "name": "關羽",
-     "hero": null
+     "hero": "jspguanyu"
     },
     "sub": {
      "code": "WEI006",
@@ -3806,7 +3806,7 @@
      "main": {
       "code": "SP005",
       "name": "孫尚香",
-      "hero": null
+      "hero": "spsunshangxiang"
      },
      "sub": {
       "code": "SP011",
@@ -3862,12 +3862,12 @@
     "main": {
      "code": "YJ007",
      "name": "吳國太",
-     "hero": null
+     "hero": "wuguotai"
     },
     "sub": {
      "code": "SP005",
      "name": "孫尚香",
-     "hero": null
+     "hero": "spsunshangxiang"
     }
    },
    "losers": [
@@ -4007,7 +4007,7 @@
     "sub": {
      "code": "YJ203",
      "name": "關平",
-     "hero": null
+     "hero": "guanping"
     }
    },
    "losers": [
@@ -4597,7 +4597,7 @@
     "main": {
      "code": "YJ104",
      "name": "關興&張苞",
-     "hero": null
+     "hero": "guanxingzhangbao"
     },
     "sub": {
      "code": "SHU006.1",

@@ -333,6 +333,6 @@ test("44 位武將的技能都有程式和說明", () => {
   const { SKILLS } = require("../server/games/sansha/skills");
   const TEXT = require("../data/sansha/skill-text.json").skills;
   const HEROES = require("../data/sansha/heroes.json").heroes;
-  assert.equal(HEROES.length, 61);
+  assert.equal(HEROES.length, 71);
   for (const h of HEROES) for (const s of h.skills) assert.ok(SKILLS[s] && TEXT[s], `${h.name} ${s}`);
 });

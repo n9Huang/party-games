@@ -91,6 +91,9 @@ module.exports = {
       const helper = this.jijiangHelper(h);
       const shas = helper ? helper.hand.filter((c) => this.isSha(c)) : [];
       if (shas.length) sk("jijiang", { cards: shas.map((c) => c.id), minC: 1, maxC: 1, targets: shaTargets(), minT: 1, maxT: 1 });
+      const qh = this.qinwangHelper(h);
+      const qs = qh ? qh.hand.filter((c) => this.isSha(c)) : [];
+      if (qs.length) sk("qinwang", { cards: qs.map((c) => c.id), minC: 1, maxC: 1, targets: shaTargets(), minT: 1, maxT: 1, hint: "選隊友的一張殺；你要先棄一張牌，隊友摸一張" });
       if (h.equip.weapon && h.equip.weapon.key === "zhangba" && handIds.length >= 2) sk("zhangba", { cards: handIds, minC: 2, maxC: 2, targets: shaTargets(), minT: 1, maxT: 1 });
     }
     // ---- 其他主動技（skills-more.js 的 active）：自己的技能；lend＝別人（主將）的主公技借給這位用（頌威、制霸）----
@@ -343,9 +346,9 @@ module.exports = {
       }
       targets = ok;
     }
-    yield* this.trigger("card.use", { hero: h, card: c, key: k, targets });
+    const uc = yield* this.trigger("card.use", { hero: h, card: c, key: k, targets });
     const def = this.cardDefs[k];
-    if (this.isSha(c)) return yield* this.useSha(h, c, targets, { counted: this.qiangwuOf(h, c) !== "free", fire: !!ans.fire });
+    if (this.isSha(c)) return yield* this.useSha(h, c, targets, { counted: this.qiangwuOf(h, c) !== "free" && !uc.noCount, fire: !!ans.fire });
     if (["weapon", "armor", "offHorse", "defHorse", "treasure"].includes(def.type)) return yield* this.equipCard(h, c);
     this.log(`${this.heroName(h)} 使用 ${this.cardText(c)}${targets.length && targets[0] !== h ? ` → ${targets.map((x) => this.heroName(x)).join("、")}` : ""}`, { type: "use", hero: h.id, key: k, targets: targets.map((x) => x.id) });
     if (k === "tao") {
@@ -638,6 +641,16 @@ module.exports = {
       this.doAdvance(h);
       yield* this.useCards(helper, [c]);
       this.log(`激將：${this.heroName(helper)} 替 ${this.heroName(h)} 出殺`, { type: "skill", hero: h.id, skill });
+      yield* this.useSha(h, this.virtualCard("sha", [c]), targets, { counted: true });
+    } else if (skill === "qinwang") {
+      const c = cards[0];
+      const helper = this.heroes[c.owner];
+      yield* this.qinwangCost(h);
+      if (c.zone !== "hand" || c.owner !== helper.id) return;
+      this.doAdvance(h);
+      yield* this.useCards(helper, [c]);
+      this.log(`勤王：${this.heroName(helper)} 替 ${this.heroName(h)} 出殺`, { type: "skill", hero: h.id, skill });
+      if (helper.alive) yield* this.drawCards(helper, 1, "勤王");
       yield* this.useSha(h, this.virtualCard("sha", [c]), targets, { counted: true });
     } else if (skill === "zhangba") {
       this.doAdvance(h);

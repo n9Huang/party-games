@@ -72,7 +72,7 @@ WU006.1,大喬,界,,0,wu
 WU007,陸遜,標準,luxun,8,wu
 WU007.1,陸遜,界,,0,wu
 WU008,孫尚香,標準,sunshangxiang,13,wu
-WU009,孫堅,標準,,17,wu
+WU009,孫堅,標準,sunjian,17,wu
 WU010,孫策,標準,sunce,1,wu
 WU011,小喬,標準,xiaoqiao,16,wu
 WU012,太史慈,標準,taishici,11,wu
@@ -122,7 +122,7 @@ SP001,楊修,SP,,3,wei
 SP002,貂蟬,SP,,4,qun
 SP003,公孫瓚,SP,,1,qun
 SP004,袁術,SP,,0,qun
-SP005,孫尚香,SP,,7,shu
+SP005,孫尚香,SP,spsunshangxiang,7,shu
 SP006,龐德,SP,,3,wei
 SP007,關羽,SP,,0,wei
 SP008,呂布,SP,,0,
@@ -162,7 +162,7 @@ SP042,馬超,SP,,0,
 SP046,黃月英,SP,,0,
 JSP001,孫尚香,JSP,,2,shu
 JSP002,馬超,JSP,,6,qun
-JSP003,關羽,JSP,,8,wei
+JSP003,關羽,JSP,jspguanyu,8,wei
 JSP004,姜維,JSP,,0,wei
 JSP005,趙雲,JSP,,0,qun
 JSP006,黃月英,JSP,,1,qun
@@ -197,7 +197,7 @@ YJ003,法正,一將,fazheng,1,shu
 YJ004,高順,一將,,5,qun
 YJ005,凌統,一將,lingtong,6,wu
 YJ006,馬謖,一將,,3,shu
-YJ007,吳國太,一將,,10,wu
+YJ007,吳國太,一將,wuguotai,10,wu
 YJ008,徐盛,一將,,2,wu
 YJ009,徐庶,一將,,3,shu
 YJ010,于禁,一將,,6,wei
@@ -206,7 +206,7 @@ YJ012,鍾會,一將,,0,wei
 YJ101,步練師,一將,,3,wu
 YJ102,曹彰,一將,,2,wei
 YJ103,程普,一將,,1,wu
-YJ104,關興&張苞,一將,,10,shu
+YJ104,關興&張苞,一將,guanxingzhangbao,10,shu
 YJ105,韓當,一將,,0,wu
 YJ106,華雄,一將,,0,qun
 YJ107,廖化,一將,,1,shu
@@ -215,15 +215,15 @@ YJ109,馬岱,一將,,3,shu
 YJ110,王異,一將,,4,wei
 YJ111,荀攸,一將,,4,wei
 YJ201,曹沖,一將,,1,wei
-YJ202,伏皇后,一將,,9,qun
-YJ203,關平,一將,,8,shu
+YJ202,伏皇后,一將,fuhuanghou,9,qun
+YJ203,關平,一將,guanping,8,shu
 YJ204,郭淮,一將,,1,wei
 YJ205,簡雍,一將,,5,shu
 YJ206,李儒,一將,,4,qun
 YJ207,劉封,一將,,5,shu
-YJ208,滿寵,一將,,8,wei
+YJ208,滿寵,一將,manchong,8,wei
 YJ208.1,滿寵,界,,0,wei
-YJ209,潘璋&馬忠,一將,,10,wu
+YJ209,潘璋&馬忠,一將,panzhangmazhong,10,wu
 YJ210,虞翻,一將,,2,wu
 YJ211,朱然,一將,,0,wu
 YJ301,蔡夫人,一將,,2,qun
@@ -241,7 +241,7 @@ YJ401,曹叡,一將,,3,wei
 YJ402,曹休,一將,,2,wei
 YJ403,公孫淵,一將,,2,qun
 YJ404,郭圖&逢紀,一將,,2,qun
-YJ405,劉諶,一將,,8,shu
+YJ405,劉諶,一將,liuchen,8,shu
 YJ406,全琮,一將,,0,wu
 YJ407,孫休,一將,,0,wu
 YJ408,夏侯氏,一將,,6,shu

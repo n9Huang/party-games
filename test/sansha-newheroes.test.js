@@ -132,3 +132,165 @@ test("關銀屏・武繼：結束階段這回合造成 3 點傷害 → 上限 +1
   assert.equal(g.hp, 2);
   assert.ok(!g.skills.includes("huxiao"));
 });
+
+// ---------- 第二批（舊戰績出場 7 次以上） ----------
+test("孫堅、SP孫尚香：沿用英魂、結姻梟姬", () => {
+  const e = K.battle({ red: ["sunjian", "spsunshangxiang"], blue: ["lvmeng", "daqiao"] });
+  assert.deepEqual(e.heroes.sunjian.skills, ["yinghun"]);
+  assert.equal(e.kingdom(e.heroes.spsunshangxiang), "shu");
+});
+
+test("吳國太・甘露：兩名角色交換裝備", () => {
+  const e = K.battle({ red: ["liubei", "wuguotai"], blue: ["lvmeng", "xuchu"] });
+  e.heroes.wuguotai.hp = 2;
+  const w = K.equip(e, "xuchu", "qinggang");
+  const a = K.equip(e, "liubei", "renwang");
+  K.play(e, "wuguotai");
+  K.act(e, { type: "skill", skill: "ganlu", cards: [], targets: ["xuchu", "liubei"] });
+  assert.equal(e.heroes.liubei.equip.weapon, w);
+  assert.equal(e.heroes.xuchu.equip.armor, a);
+  assert.equal(w.owner, "liubei");
+});
+
+test("吳國太・補益：瀕死時展示非基本牌就棄掉、回復 1", () => {
+  const e = K.battle({ red: ["liubei", "wuguotai"], blue: ["lvmeng", "xuchu"] });
+  const c = K.give(e, "xuchu", "wuzhong");
+  e.heroes.xuchu.hp = 1;
+  K.run(e, e.damage({ source: e.heroes.liubei, target: e.heroes.xuchu, n: 1 }));
+  assert.match(K.ask(e).prompt, /補益/);
+  yes(e);
+  assert.equal(c.zone, "discard");
+  assert.equal(K.hp(e, "xuchu"), 1);
+});
+
+test("關興張苞・父魂：翻開兩張顏色不同，這回合獲得武聖咆哮，回合結束失去", () => {
+  const e = K.battle({ red: ["liubei", "guanxingzhangbao"], blue: ["lvmeng", "xuchu"] });
+  const h = e.heroes.guanxingzhangbao;
+  K.top(e, { suit: "spade" });
+  K.top(e, { suit: "heart" });
+  e.turn = { hero: h, n: 1, phase: "draw", shaCount: 0, used: {}, skip: {} };
+  K.run(e, e.phase_draw(h));
+  yes(e);
+  assert.equal(h.hand.length, 2);
+  assert.ok(h.skills.includes("wusheng") && h.skills.includes("paoxiao"));
+  K.run(e, e.trigger("turn.end", { hero: h }));
+  assert.deepEqual(h.skills, ["fuhun"]);
+});
+
+test("潘璋馬忠・暗箭＋奪刀", () => {
+  const e = K.battle({ red: ["liubei", "panzhangmazhong"], blue: ["lvmeng", "xuchu"] });
+  // 暗箭：許褚沒武器（範圍 1），潘璋馬忠用青釭劍從距離 2 打許褚的主將呂蒙
+  K.equip(e, "panzhangmazhong", "qinggang");
+  const s = K.give(e, "panzhangmazhong", "sha");
+  K.play(e, "panzhangmazhong");
+  K.act(e, { type: "card", cardId: s.id, targets: ["lvmeng"] });
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "lvmeng"), 2);
+  assert.ok(K.logHas(e, /暗箭/));
+  // 奪刀：被有武器的人殺，棄一張牌拿走武器
+  const e2 = K.battle({ red: ["liubei", "panzhangmazhong"], blue: ["lvmeng", "xuchu"] });
+  const wp = K.equip(e2, "xuchu", "qinggang");
+  const d = K.give(e2, "panzhangmazhong", "tao");
+  K.run(e2, e2.damage({ source: e2.heroes.xuchu, target: e2.heroes.panzhangmazhong, n: 1, viaSha: true }));
+  K.act(e2, { cards: [d.id] });
+  assert.equal(wp.owner, "panzhangmazhong");
+  assert.equal(wp.zone, "hand");
+});
+
+test("伏皇后・惴恐：拼點贏，對方跳過出牌階段", () => {
+  const e = K.battle({ red: ["liubei", "fuhuanghou"], blue: ["lvmeng", "xuchu"] });
+  const f = e.heroes.fuhuanghou;
+  f.hp = 2;
+  const big = K.give(e, "fuhuanghou", "sha", { rank: 13 });
+  const small = K.give(e, "xuchu", "shan", { rank: 2 });
+  e.turn = { hero: e.heroes.xuchu, n: 1, phase: "start", shaCount: 0, used: {}, skip: {} };
+  K.run(e, e.trigger("turn.start", { hero: e.heroes.xuchu }));
+  yes(e);
+  e.answer("R", { cards: [big.id] });
+  e.answer("B", { cards: [small.id] });
+  assert.ok(e.turn.skip.play);
+});
+
+test("伏皇后・求援：不給閃的人也成為殺的目標", () => {
+  const e = K.battle({ red: ["liubei", "fuhuanghou"], blue: ["lvmeng", "xuchu"] });
+  const s = K.give(e, "xuchu", "sha");
+  K.play(e, "xuchu");
+  K.act(e, { type: "card", cardId: s.id, targets: ["fuhuanghou"] });
+  assert.match(K.ask(e).prompt, /求援/);
+  K.act(e, { targets: ["liubei"] });
+  K.finish(e);
+  assert.equal(K.hp(e, "fuhuanghou"), 2);
+  assert.equal(K.hp(e, "liubei"), 3);
+});
+
+test("關平・龍吟：棄一張牌讓隊友的殺不算次數，紅殺再摸一張", () => {
+  const e = K.battle({ red: ["guanping", "diaochan"], blue: ["lvmeng", "xuchu"] });
+  const s = K.give(e, "diaochan", "sha", { suit: "heart" });
+  const d = K.give(e, "guanping", "shan");
+  K.play(e, "diaochan");
+  K.act(e, { type: "card", cardId: s.id, targets: ["xuchu"] });
+  assert.match(K.ask(e).prompt, /龍吟/);
+  K.act(e, { cards: [d.id] });
+  assert.equal(e.turn.shaCount, 0);
+  assert.equal(e.heroes.guanping.hand.length, 1);
+});
+
+test("滿寵・峻刑：對方沒有類型不同的手牌就翻面摸牌", () => {
+  const e = K.battle({ red: ["liubei", "manchong"], blue: ["lvmeng", "xuchu"] });
+  const a = K.give(e, "manchong", "sha");
+  K.give(e, "xuchu", "shan");
+  K.play(e, "manchong");
+  K.act(e, { type: "skill", skill: "junxing", cards: [a.id], targets: ["xuchu"] });
+  assert.ok(e.heroes.xuchu.flipped);
+  assert.equal(e.heroes.xuchu.hand.length, 2);
+});
+
+test("滿寵・御策：傷害來源不棄類型不同的手牌，就回復 1", () => {
+  const e = K.battle({ red: ["liubei", "manchong"], blue: ["lvmeng", "xuchu"] });
+  const c = K.give(e, "manchong", "sha");
+  K.give(e, "xuchu", "wuzhong");
+  K.run(e, e.damage({ source: e.heroes.xuchu, target: e.heroes.manchong, n: 1 }));
+  K.act(e, { cards: [c.id] });
+  e.answer("B", { cards: [] });
+  assert.equal(K.hp(e, "manchong"), 3);
+});
+
+test("劉諶・戰絕：全部手牌當決鬥，之後你和受傷的人各摸一張", () => {
+  const e = K.battle({ red: ["liuchen", "diaochan"], blue: ["lvmeng", "xuchu"] });
+  K.give(e, "liuchen", "tao");
+  K.give(e, "liuchen", "shan");
+  K.play(e, "liuchen");
+  K.act(e, { type: "skill", skill: "zhanjue", cards: [], targets: ["xuchu"] });
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "xuchu"), 3);
+  assert.equal(e.heroes.liuchen.hand.length, 1);
+  assert.equal(e.heroes.xuchu.hand.length, 1);
+});
+
+test("劉諶・勤王：主將棄一張牌，蜀勢力隊友替他出殺並摸一張", () => {
+  const e = K.battle({ red: ["liuchen", "guanping"], blue: ["lvmeng", "xuchu"] });
+  const s = K.give(e, "guanping", "sha");
+  const c = K.give(e, "liuchen", "tao");
+  K.equip(e, "liuchen", "qinggang"); // 攻擊範圍 2
+  K.play(e, "liuchen");
+  const o = K.opt(e, (x) => x.skill === "qinwang");
+  assert.deepEqual(o.cards, [s.id]);
+  K.act(e, { type: "skill", skill: "qinwang", cards: [s.id], targets: ["xuchu"] });
+  K.act(e, { cards: [c.id] });
+  K.skipUntil(e, "play");
+  assert.equal(c.zone, "discard");
+  assert.equal(K.hp(e, "xuchu"), 3);
+  assert.equal(e.heroes.guanping.hand.length, 1);
+});
+
+test("JSP關羽・單騎：手牌比體力多、場上有曹操 → 上限 -1、獲得馬術", () => {
+  const e = K.battle({ red: ["liubei", "jspguanyu"], blue: ["caocao", "xuchu"] });
+  const g = e.heroes.jspguanyu;
+  g.skills = ["wusheng", "danji"]; // 開局那回合可能已經覺醒，重來
+  g.used1 = {};
+  for (let i = 0; i < 5; i++) K.give(e, "jspguanyu", "shan");
+  e.turn = { hero: g, n: 1, phase: "prepare", shaCount: 0, used: {}, skip: {} };
+  K.run(e, e.trigger("phase.prepare", { hero: g }));
+  assert.equal(g.maxHp, 3);
+  assert.ok(g.skills.includes("mashu"));
+});
