@@ -9,7 +9,7 @@ WEI005,許褚,標準,xuchu,3,wei
 WEI005.1,許褚,界,,0,wei
 WEI006,郭嘉,標準,guojia,2,wei
 WEI006.1,郭嘉,界,,0,wei
-WEI007,甄姬,標準,,17,wei
+WEI007,甄姬,標準,zhenji,17,wei
 WEI008,夏侯淵,標準,xiahouyuan,2,wei
 WEI009,張郃,標準,zhanghe,10,wei
 WEI010,徐晃,標準,xuhuang,3,wei
@@ -95,7 +95,7 @@ QUN004,袁紹,標準,yuanshao,4,qun
 QUN005,顏良&文醜,標準,yanliangwenchou,8,qun
 QUN006,董卓,標準,dongzhuo,10,qun
 QUN007,賈詡,標準,jiaxu,3,qun
-QUN008,龐德,標準,,11,qun
+QUN008,龐德,標準,pangde,11,qun
 QUN009,左慈,標準,zuoci,20,qun
 QUN010,張角,標準,zhangjiao,20,qun
 QUN010.1,張角,界,,2,qun
@@ -131,7 +131,7 @@ SP009.1,蔡文姬,界,,0,wei
 SP011,馬超,SP,,3,qun
 SP012,賈詡,SP,,2,wei
 SP013,曹洪,SP,,0,wei
-SP014,關銀屏,SP,,1,shu
+SP014,關銀屏,SP,guanyinping,1,shu
 SP015,甄姬,SP,,5,wei
 SP016,劉協,SP,,0,qun
 SP017,靈雎,SP,,2,qun
@@ -145,7 +145,7 @@ SP024,樂進,SP,,5,wei
 SP025,張寶,SP,,3,qun
 SP026,曹昂,SP,,1,wei
 SP027,諸葛瑾,SP,,0,wu
-SP028,星彩,SP,,6,shu
+SP028,星彩,SP,xingcai,6,shu
 SP029,潘鳳,SP,,3,qun
 SP030,祖茂,SP,,2,wu
 SP031,丁奉,SP,,3,wu

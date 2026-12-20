@@ -57,6 +57,10 @@
     { "key": "chengong", "name": "陳宮", "kingdom": "qun", "hp": 3, "gender": "m", "skills": ["mingce", "zhichi"], "look": { "hat": "daoguan", "beard": "goatee", "accent": "#5a5a7a", "eyes": 1, "brows": 0 } },
     { "key": "lingtong", "name": "凌統", "kingdom": "wu", "hp": 4, "gender": "m", "skills": ["xuanfeng"], "look": { "hat": "helmet", "beard": "none", "accent": "#c86a3a", "eyes": 1, "brows": 1 } },
     { "key": "fazheng", "name": "法正", "kingdom": "shu", "hp": 3, "gender": "m", "skills": ["enyuan", "xuanhuo"], "look": { "hat": "daoguan", "beard": "goatee", "accent": "#3a5a3a", "eyes": 1, "brows": 1 } },
-    { "key": "zhangchunhua", "name": "張春華", "kingdom": "wei", "hp": 3, "gender": "f", "skills": ["jueqing", "shangshi"], "look": { "hat": "bun", "beard": "none", "accent": "#4a2a4a", "eyes": 1, "brows": 1, "blush": true } }
+    { "key": "zhangchunhua", "name": "張春華", "kingdom": "wei", "hp": 3, "gender": "f", "skills": ["jueqing", "shangshi"], "look": { "hat": "bun", "beard": "none", "accent": "#4a2a4a", "eyes": 1, "brows": 1, "blush": true } },
+    { "key": "zhenji", "name": "甄姬", "kingdom": "wei", "hp": 3, "gender": "f", "skills": ["qingguo", "luoshen"], "look": { "hat": "bun", "beard": "none", "accent": "#3f8a8a", "eyes": 0, "brows": 0, "blush": true } },
+    { "key": "pangde", "name": "龐德", "kingdom": "qun", "hp": 4, "gender": "m", "skills": ["mashu", "mengjin"], "look": { "hat": "helmet", "beard": "bushy", "accent": "#6a4a2a", "eyes": 1, "brows": 1 } },
+    { "key": "xingcai", "name": "星彩", "kingdom": "shu", "hp": 3, "gender": "f", "skills": ["shenxian", "qiangwu"], "look": { "hat": "pony", "beard": "none", "accent": "#a8322d", "eyes": 1, "brows": 1, "blush": true, "colors": { "main": "#2a2a2e", "sub": "#a8322d"  } }},
+    { "key": "guanyinping", "name": "關銀屏", "kingdom": "shu", "hp": 3, "gender": "f", "skills": ["xueji", "huxiao", "wuji"], "look": { "hat": "pony", "beard": "none", "accent": "#2f7d4f", "eyes": 1, "brows": 1, "blush": true, "colors": { "main": "#2f6b3a", "sub": "#8c1c22"  } }}
   ]
 }

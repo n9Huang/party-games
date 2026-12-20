@@ -222,7 +222,7 @@
     "main": {
      "code": "WEI007",
      "name": "甄姬",
-     "hero": null
+     "hero": "zhenji"
     },
     "sub": {
      "code": "WU006",
@@ -276,7 +276,7 @@
      "sub": {
       "code": "WEI007",
       "name": "甄姬",
-      "hero": null
+      "hero": "zhenji"
      }
     }
    ]
@@ -332,7 +332,7 @@
     "sub": {
      "code": "QUN008",
      "name": "龐德",
-     "hero": null
+     "hero": "pangde"
     }
    },
    "losers": [
@@ -502,7 +502,7 @@
     "main": {
      "code": "QUN008",
      "name": "龐德",
-     "hero": null
+     "hero": "pangde"
     },
     "sub": {
      "code": "WU002",
@@ -577,7 +577,7 @@
     "sub": {
      "code": "QUN008",
      "name": "龐德",
-     "hero": null
+     "hero": "pangde"
     }
    },
    "losers": [
@@ -747,7 +747,7 @@
     "main": {
      "code": "WEI007",
      "name": "甄姬",
-     "hero": null
+     "hero": "zhenji"
     },
     "sub": {
      "code": "WU009",
@@ -976,7 +976,7 @@
      "sub": {
       "code": "WEI007",
       "name": "甄姬",
-      "hero": null
+      "hero": "zhenji"
      }
     }
    ]
@@ -1256,7 +1256,7 @@
      "sub": {
       "code": "QUN008",
       "name": "龐德",
-      "hero": null
+      "hero": "pangde"
      }
     }
    ]
@@ -1482,7 +1482,7 @@
     "main": {
      "code": "WEI007",
      "name": "甄姬",
-     "hero": null
+     "hero": "zhenji"
     },
     "sub": {
      "code": "WU003",
@@ -1517,7 +1517,7 @@
     "main": {
      "code": "QUN008",
      "name": "龐德",
-     "hero": null
+     "hero": "pangde"
     },
     "sub": {
      "code": "SHU004",
@@ -2096,7 +2096,7 @@
      "sub": {
       "code": "QUN008",
       "name": "龐德",
-      "hero": null
+      "hero": "pangde"
      }
     }
    ]
@@ -2707,7 +2707,7 @@
     "main": {
      "code": "SP028",
      "name": "星彩",
-     "hero": null
+     "hero": "xingcai"
     },
     "sub": {
      "code": "YJ206",
@@ -3076,7 +3076,7 @@
      "sub": {
       "code": "SP028",
       "name": "星彩",
-      "hero": null
+      "hero": "xingcai"
      }
     }
    ]
@@ -4056,7 +4056,7 @@
      "sub": {
       "code": "WEI007",
       "name": "甄姬",
-      "hero": null
+      "hero": "zhenji"
      }
     }
    ]
@@ -4077,7 +4077,7 @@
     "sub": {
      "code": "QUN008",
      "name": "龐德",
-     "hero": null
+     "hero": "pangde"
     }
    },
    "losers": [
@@ -4156,7 +4156,7 @@
      "main": {
       "code": "SP028",
       "name": "星彩",
-      "hero": null
+      "hero": "xingcai"
      },
      "sub": {
       "code": "SHU012",
@@ -4401,7 +4401,7 @@
      "main": {
       "code": "WEI007",
       "name": "甄姬",
-      "hero": null
+      "hero": "zhenji"
      },
      "sub": {
       "code": "WU013",
@@ -4576,7 +4576,7 @@
      "main": {
       "code": "WEI007",
       "name": "甄姬",
-      "hero": null
+      "hero": "zhenji"
      },
      "sub": {
       "code": "YJ307",
@@ -4646,7 +4646,7 @@
      "main": {
       "code": "SP028",
       "name": "星彩",
-      "hero": null
+      "hero": "xingcai"
      },
      "sub": {
       "code": "WEI012",

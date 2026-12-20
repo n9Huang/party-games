@@ -287,7 +287,8 @@ class Engine {
     if (a === b) return 0;
     let pa = this.pos(a);
     if (advance && this.canAdvance(a)) pa = Math.max(0, Math.min(5, pa + CELLS[this.sideOf(a)].dir));
-    return Math.max(1, Math.abs(pa - this.pos(b)));
+    // 馬術等修正（q.distance）：算完再取最少 1
+    return Math.max(1, this.query("distance", Math.abs(pa - this.pos(b)), { from: a, to: b }));
   }
   canAdvance(h) {
     return !!(h.equip.offHorse && !h.adv);
@@ -476,6 +477,8 @@ class Engine {
     }
     if (lost.length) this.log(`${this.heroName(h)} 棄置 ${lost.map((x) => this.cardText(x.card)).join("、")}${why ? `（${why}）` : ""}`, { type: "discard", hero: h.id, cards: lost.map((x) => x.card.id) });
     yield* this.afterLose(h, lost);
+    // 因棄置失去牌之後（甚賢）
+    if (lost.length) yield* this.trigger("cards.discard", { hero: h, cards: lost.map((x) => x.card) });
   }
   // 牌從 from 武將移到 to 武將手牌（拿走、交給）；hidden：不公開是哪張（補給）
   *moveToHand(from, to, cards, why, hidden = false) {

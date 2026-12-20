@@ -418,6 +418,11 @@ module.exports = {
     }
     ctx.n = n;
     t.hp -= n;
+    // 這回合每位武將造成的傷害（武繼）
+    if (ctx.source && this.turn) {
+      const d = this.turn.dealt || (this.turn.dealt = {});
+      d[ctx.source.id] = (d[ctx.source.id] || 0) + n;
+    }
     const el = ctx.element === "fire" ? "火焰" : ctx.element === "thunder" ? "雷電" : "";
     this.log(`${this.heroName(t)} 受到 ${n} 點${el}傷害${ctx.source ? `（來源：${this.heroName(ctx.source)}）` : ""}，體力 ${t.hp}/${t.maxHp}`, {
       type: "damage",

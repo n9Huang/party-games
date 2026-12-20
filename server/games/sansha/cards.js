@@ -128,7 +128,14 @@ module.exports = {
     const def = this.cardDefs[k];
     const base = { type: "card", cardId: c.id, key: k, label: viewKey ? this.cardDefs[k].name : this.cardText(c) };
     if (this.isSha(c)) {
-      if (!canSha) return null;
+      // 槍舞：點數大於判定的殺不算次數、小於的沒有距離限制
+      const qw = this.qiangwuOf(h, c);
+      if (!canSha && qw !== "free") return null;
+      if (qw === "noRange") {
+        const ts = others.filter((x) => this.canTarget(h, x, "sha") && this.ffShaOk(h, x, [c.id])).map((x) => x.id);
+        push(Object.assign(base, { targets: ts, minT: 1, maxT: 1, fireOk: k === "sha" && !!(h.equip.weapon && h.equip.weapon.key === "zhuque") }));
+        return out;
+      }
       const last = h.hand.length === 1 && h.equip.weapon && h.equip.weapon.key === "fangtian";
       push(Object.assign(base, { targets: shaTargets(), minT: 1, maxT: last ? 3 : 1, fireOk: k === "sha" && !!(h.equip.weapon && h.equip.weapon.key === "zhuque") }));
     } else if (k === "tao") {
@@ -186,6 +193,15 @@ module.exports = {
     }
     // 閃、無懈可擊不能主動使用
     return out;
+  },
+  // 槍舞：這張殺跟本回合判定點數比 → "free"（不算次數）／"noRange"（沒有距離限制）／null
+  qiangwuOf(h, c) {
+    const t = this.turn;
+    if (!t || t.hero !== h || !t.qiangwu || !this.hasSkill(h, "qiangwu")) return null;
+    const subs = c.virtual ? c.subs || [] : [c];
+    if (subs.length !== 1) return null;
+    const r = subs[0].rank;
+    return r > t.qiangwu ? "free" : r < t.qiangwu ? "noRange" : null;
   },
   // 給畫面的公開資料（拿掉函式）
   publicOption(o) {
@@ -329,7 +345,7 @@ module.exports = {
     }
     yield* this.trigger("card.use", { hero: h, card: c, key: k, targets });
     const def = this.cardDefs[k];
-    if (this.isSha(c)) return yield* this.useSha(h, c, targets, { counted: true, fire: !!ans.fire });
+    if (this.isSha(c)) return yield* this.useSha(h, c, targets, { counted: this.qiangwuOf(h, c) !== "free", fire: !!ans.fire });
     if (["weapon", "armor", "offHorse", "defHorse", "treasure"].includes(def.type)) return yield* this.equipCard(h, c);
     this.log(`${this.heroName(h)} 使用 ${this.cardText(c)}${targets.length && targets[0] !== h ? ` → ${targets.map((x) => this.heroName(x)).join("、")}` : ""}`, { type: "use", hero: h.id, key: k, targets: targets.map((x) => x.id) });
     if (k === "tao") {

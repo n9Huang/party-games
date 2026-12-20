@@ -14,7 +14,8 @@ const MIN_PLAYER = 10;
 const MIN_HERO = 10;
 const MIN_PICK = 5;
 
-// 舊卡號 → 國家（cards.csv 最後一欄）
+// 舊卡號 → 國家（cards.csv 最後一欄）；LEGACY_ID：舊卡號 → 現在武將 key（之後才加入的武將，已匯入的舊場次也能對上）
+const LEGACY_ID = {};
 const LEGACY_KINGDOM = (() => {
   const out = {};
   try {
@@ -22,6 +23,7 @@ const LEGACY_KINGDOM = (() => {
     for (const line of text.trim().split(/\r?\n/).slice(1)) {
       const c = line.split(",");
       out[c[0]] = c[5] || null;
+      if (c[3] && HERO[c[3]]) LEGACY_ID[c[0]] = c[3];
     }
   } catch (e) {
     /* 沒有對照表就不分國家 */
@@ -32,7 +34,8 @@ const LEGACY_KINGDOM = (() => {
 // 一位武將（場上的一格）→ { key, name, current, kingdom }
 function heroOf(h) {
   if (!h) return null;
-  if (h.hero && HERO[h.hero]) return { key: h.hero, name: HERO[h.hero].name, current: true, kingdom: HERO[h.hero].kingdom };
+  const key = h.hero && HERO[h.hero] ? h.hero : h.code && LEGACY_ID[h.code];
+  if (key) return { key, name: HERO[key].name, current: true, kingdom: HERO[key].kingdom };
   if (h.code) return { key: "legacy:" + h.code, name: `${h.name || "?"}（${h.code}）`, current: false, kingdom: LEGACY_KINGDOM[h.code] || null };
   return null;
 }
