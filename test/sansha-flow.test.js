@@ -186,7 +186,7 @@ test("退到邊界：防禦馬不會超出格子", () => {
   K.finish(e);
 });
 
-test("無懈可擊：每次都問雙方、雙方都不出就提早結束；可以無懈對無懈；同時出照行動順序、多的退回", () => {
+test("無懈可擊：第一輪問雙方、之後只問剛出無懈的另一方，不出就結束；可以無懈對無懈；同時出照行動順序、多的退回", () => {
   const e = K.battle(B1);
   const wz = K.give(e, "lvmeng", "wuzhong");
   const w1 = K.give(e, "diaochan", "wuxie");
@@ -201,13 +201,13 @@ test("無懈可擊：每次都問雙方、雙方都不出就提早結束；可�
   e.answer("B", { cardId: w1.id });
   assert.equal(w1.zone, "discard");
   assert.equal(w2.zone, "hand");
-  // 下一輪：劉備無懈對無懈，周泰不出
+  // 下一輪：剛出無懈的藍方不再被問（12-20），只問紅方 → 劉備無懈對無懈
+  assert.deepStrictEqual(e.pending.to, ["R"]);
   e.answer("R", { cardId: w2.id });
+  // 再一輪只問藍方，周泰不出 → 無中生有生效（不用等逾時）
+  assert.deepStrictEqual(e.pending.to, ["B"]);
   e.answer("B", { pass: true });
   assert.equal(w3.zone, "hand");
-  // 再一輪雙方都不出 → 無中生有生效（不用等逾時）
-  e.answer("R", { pass: true });
-  e.answer("B", { pass: true });
   assert.equal(e.heroes.lvmeng.hand.length, 2);
   assert.equal(e.pending.kind, "play");
 });

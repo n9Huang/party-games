@@ -457,6 +457,7 @@ module.exports = {
     const enemy = this.pids.find((p) => p !== x.owner);
     let cancelled = false;
     let last = null;
+    const tb = this.tableOpen("wuxie", "wugu", null, x, { wugu: true });
     for (let round = 0; round < 50; round++) {
       const ask = cancelled ? x.owner : enemy;
       if (!ask || W.noWx.includes(ask)) break;
@@ -483,6 +484,7 @@ module.exports = {
       cancelled = yield* this.playWuxie(c, "wugu", x, cancelled);
       if (cancelled) last = by; // last＝目前擋下拿牌的那張無懈是誰出的
     }
+    this.tableClose(tb, cancelled ? "blocked" : "ok");
     if (cancelled) this.wuxieBlocked("wugu", x);
     return cancelled;
   },

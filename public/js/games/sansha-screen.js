@@ -1859,8 +1859,8 @@
     if (!fig) return;
     if (l.type === "draw") return dealCards([{ hero: l.hero, n: l.n || 1 }]);
     if (l.type === "wuxieBlock") {
+      // 12-20：「🛡 無懈可擊」標籤改成戰場左邊的牌桌蓋章，這裡只留音效
       sfx("sx_block");
-      label("pop blk", "🛡 無懈可擊", fig, 2.4, 1.6);
       return wait(0.6);
     }
     if (l.type === "huashen") return dealCards([{ hero: l.hero, n: l.n || 1 }], "hs"); // 左慈抽化身：武將牌背飛過去
@@ -2273,8 +2273,10 @@
   function update(g, ctx) {
     ctxRef = ctx;
     gRef = g;
-    if (g.phase === "battle" || g.phase === "final") updateBattle(g, ctx);
-    else if (tossAnim && !tossAnim.done && g.phase !== "toss" && g.toss) {
+    if (g.phase === "battle" || g.phase === "final") {
+      updateBattle(g, ctx);
+      tableIn(g);
+    } else if (tossAnim && !tossAnim.done && g.phase !== "toss" && g.toss) {
       if (!tossAnim.revealing) {
         tossAnim.revealing = true;
         tossReveal2(g).catch(() => tossDone(g));
@@ -2283,6 +2285,115 @@
       const sc = document.querySelector(".sx-screen .sx-scroll");
       ghost = sc ? sc.cloneNode(true) : null; // 下一幕換場時拿來飛出去
     }
+  }
+
+
+  // ================= 牌桌（12-20 使用者，和手機同一套）：放在戰場和左邊武將卡的交界，直接蓋上去，戰場和卡片都不會擋太多 =================
+  const TB_HOLD = 1300;
+  const TB_STAMP = { ok: ["生效", "ok"], blocked: ["擋下", "ng"], dodge: ["閃開", "dodge"], hit: ["命中", "ng"] };
+  let tb = { id: null, n: 0, result: null, at: 0, el: null, timer: null };
+  function tbCard(g, key, by, via, i, isBase) {
+    const d = cardDef(g, key);
+    const h = by ? heroById(g, by) : null;
+    const kind = d.type === "basic" ? (key === "shan" ? "b" : key === "tao" || key === "jiu" ? "g" : "r") : "t";
+    const rot = isBase ? 0 : i % 2 ? -5 : 5;
+    const off = isBase ? 0 : 38 + Math.min(i, 5) * 12;
+    return `<div class="tc k-${kind} ${isBase ? "base" : "on"}" style="--r:${rot}deg;--x:${off}px;--y:${isBase ? 0 : 20 + Math.min(i, 5) * 5}px">
+      <b>${esc(d.name)}</b><div class="pic" ${d.img ? `style="background-image:url('${esc(d.img)}')"` : ""}></div>
+      ${isBase ? "" : `<i class="${h ? h.side : ""}">${h ? esc(heroName(g, h.key)) : ""}${via ? `<small>${esc(via === "skill" ? "轉化" : via)}</small>` : ""}</i>`}</div>`;
+  }
+  function tbText(g, t) {
+    const nm = (id) => {
+      const h = id ? heroById(g, id) : null;
+      return h ? `<b class="${h.side}">${esc(heroName(g, h.key))}</b>` : "";
+    };
+    let head;
+    if (t.wugu) head = `${nm(t.target)} 拿牌`;
+    else if (!t.by && t.kind === "wuxie") head = t.aoe ? `→ ${nm(t.target)}` : `${nm(t.target)} 的判定`;
+    else if (t.by === t.target) head = `${nm(t.by)} 對自己`;
+    else head = `${nm(t.by)}<br>→ ${nm(t.target)}`;
+    let now = "";
+    if (t.result) {
+      if (t.kind === "duel" && t.loser) now = `${nm(t.loser)} 受傷`;
+    } else if (t.kind === "wuxie") now = t.items.length ? (t.items.length % 2 ? `<em class="ng">目前：擋下</em>` : `<em class="ok">目前：生效</em>`) : "";
+    else if (t.kind === "sha" && t.need > 1) now = `要 ${t.need} 張閃（${t.items.length}/${t.need}）`;
+    else if (t.kind === "duel") now = `第 ${t.items.length + 1} 張殺`;
+    const w = g.waiting;
+    let wait = "";
+    if (!t.result && w) {
+      const left = (w.to || []).filter((p) => !(w.answered || []).includes(p));
+      const side = (pid) => {
+        const s = (g.sides || []).find((x) => x.id === pid);
+        return s ? sideName(s.side) : "";
+      };
+      if (w.kind === "wuxie") wait = `⏳ 等${left.length > 1 ? "雙方" : side(left[0])}決定要不要無懈`;
+      else if (w.kind === "respond" && w.hero) wait = `⏳ 等 ${nm(w.hero)} 出${w.need === "shan" ? "閃" : "殺"}`;
+    }
+    return `<div class="hd">${head}</div>${now ? `<div class="now">${now}</div>` : ""}${wait ? `<div class="wt">${wait}</div>` : ""}`;
+  }
+  function tableIn(g) {
+    clearTimeout(tb.timer);
+    const t = g.phase === "battle" ? g.table : null;
+    const now = Date.now();
+    if (tb.id !== null && tb.result && (!t || t.id !== tb.id) && now - tb.at < TB_HOLD) {
+      tb.timer = setTimeout(() => gRef && tableIn(gRef), TB_HOLD - (now - tb.at) + 20);
+      return;
+    }
+    if (!t || (t.result && t.id !== tb.id) || (t.result && t.id === tb.id && tb.result && now - tb.at >= TB_HOLD)) {
+      if (tb.el) {
+        const el = tb.el;
+        el.classList.add("out");
+        setTimeout(() => el.remove(), 300);
+      }
+      tb = { id: t ? t.id : null, n: t ? t.items.length : 0, result: t ? t.result : null, at: 0, el: null, timer: null };
+      return;
+    }
+    const fresh = t.id !== tb.id;
+    const added = fresh ? 0 : t.items.length - tb.n;
+    if (t.result && !tb.result) {
+      tb.at = now;
+      tb.timer = setTimeout(() => gRef && tableIn(gRef), TB_HOLD + 20);
+    }
+    tb.id = t.id;
+    tb.n = t.items.length;
+    tb.result = t.result;
+    mountTable(g, t, fresh, added);
+    // 每壓一張無懈「啪」一聲（語音照 12-16 只在最後唸「無懈可擊，擋下○○」）
+    if (added > 0 && t.kind === "wuxie") sfx("sx_block");
+  }
+  function mountTable(g, t, fresh, added) {
+    const wbig = t.wugu ? document.querySelector("#sxWugu .big") : null;
+    const battle = document.querySelector(".sx-battle");
+    const left = document.getElementById("sxLeft");
+    if (!battle || !left) return;
+    let el = tb.el && tb.el.isConnected ? tb.el : null;
+    const host = wbig || battle;
+    if (!el || fresh || el.parentNode !== host) {
+      if (el && fresh) {
+        const old = el;
+        old.classList.add("out");
+        setTimeout(() => old.remove(), 300);
+      } else if (el) el.remove();
+      el = document.createElement("div");
+      el.className = "sx-tbl" + (wbig ? " inbig" : " ipad");
+      host.appendChild(el);
+      tb.el = el;
+    }
+    const st = t.result && TB_STAMP[t.result] && !(t.kind === "duel" && t.result !== "hit") ? TB_STAMP[t.result] : null;
+    const stTxt = st ? (t.kind === "duel" ? "勝負" : st[0]) : "";
+    const cards = (wbig ? "" : tbCard(g, t.base, t.by, null, 0, true)) + t.items.map((x, i) => tbCard(g, x.key, x.by, x.via, i, false)).join("");
+    el.innerHTML = `<div class="stk">${cards}${st ? `<div class="stamp ${st[1]}">${stTxt}</div>` : ""}</div>${wbig ? "" : `<div class="tx">${tbText(g, t)}</div>`}`;
+    if (!wbig) {
+      // 左緣壓在武將卡欄上約 1/3，其餘在戰場上；垂直置中
+      const br = battle.getBoundingClientRect();
+      const lr = left.getBoundingClientRect();
+      const w = el.offsetWidth;
+      el.style.left = Math.max(4, lr.right - br.left - w * 0.38) + "px";
+      el.style.top = Math.max(4, (br.height - el.offsetHeight) / 2) + "px";
+    }
+    const ons = el.querySelectorAll(".tc.on");
+    if (added > 0) for (let i = ons.length - added; i < ons.length; i++) ons[i] && ons[i].classList.add("drop");
+    if (fresh) el.querySelector(".tc.base") && el.querySelector(".tc.base").classList.add("fly");
   }
 
   // ================= 背景音樂（12-14 使用者給的 Heavy_Artillery）：iPad 上小聲循環，跟 🎵 音效開關一起開關 =================

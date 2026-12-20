@@ -349,6 +349,8 @@ class SanshaGame {
       },
       // 五穀豐登彈窗（亮出的牌本來就公開）
       wugu: e.wuguView ? { ...e.wuguView, order: [...e.wuguView.order], taken: { ...e.wuguView.taken }, blocked: [...e.wuguView.blocked], noWx: [...e.wuguView.noWx], cards: e.wuguView.cards.map((id) => this.cardInfo(e.cards[id])) } : null,
+      // 牌桌（12-20）：錦囊＋無懈、殺＋閃、決鬥的那一疊（打出的牌本來就公開）
+      table: e.tableView(),
       defs: DEFS,
       log: e.logs.filter((l) => !l.debug).slice(-60).map((l) => (l.secret ? { ...l, cards: undefined } : l)),
     };

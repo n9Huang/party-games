@@ -63,6 +63,9 @@ class Engine {
     this.round = 0;
     this.extraTurns = [];
     this.wuguView = null; // 五穀豐登進行中（彈窗用）
+    this.tables = []; // 牌桌（12-20）：錦囊＋無懈、殺＋閃、決鬥輪流出殺，一張張疊上去給手機／iPad 看
+    this.tableLast = null; // 剛結束的那一疊（帶結果，畫面蓋章用）
+    this.tableSeq = 0;
     this.logs = [];
     this.logSeq = 0;
     this.pending = null;

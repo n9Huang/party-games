@@ -843,6 +843,7 @@
     if (changed) orbit(g);
     showIn(g);
     fitHand();
+    tableIn(g);
   }
 
   // 手牌依剩下的高度縮放（12-16 使用者：手機矮的時候手牌被上方蓋住、一下一行一下兩行牌會跳）
@@ -876,6 +877,114 @@
       el.classList.add(c);
       setTimeout(() => el.classList.remove(c), 560);
     });
+  }
+
+
+  // ================= 牌桌（12-20 使用者）：右上角（最近動作那格）顯示打出的錦囊／殺，無懈、閃、決鬥的殺一張張壓上去（約轉 5 度），結束蓋章 =================
+  // 伺服器 g.table：{ id, kind: wuxie|sha|duel, base, by, target, items:[{key,by,via}], result, aoe, wugu, need, loser }
+  // 五穀豐登的無懈：壓在五穀彈窗左邊那張大牌上
+  const TB_HOLD = 1300; // 蓋章後停多久
+  const TB_STAMP = { ok: ["生效", "ok"], blocked: ["擋下", "ng"], dodge: ["閃開", "dodge"], hit: ["命中", "ng"] };
+  let tb = { id: null, n: 0, result: null, at: 0, el: null, timer: null };
+  function tbCard(g, key, by, via, i, isBase) {
+    const d = cardDef(g, key);
+    const h = by ? heroById(g, by) : null;
+    const kind = d.type === "basic" ? (key === "shan" ? "b" : key === "tao" || key === "jiu" ? "g" : "r") : "t";
+    const rot = isBase ? 0 : i % 2 ? -5 : 5;
+    const off = isBase ? 0 : 24 + Math.min(i, 5) * 8;
+    return `<div class="tc k-${kind} ${isBase ? "base" : "on"}" style="--r:${rot}deg;--x:${off}px;--y:${isBase ? 0 : 12 + Math.min(i, 5) * 3}px">
+      <b>${esc(d.name)}</b><div class="pic" ${d.img ? `style="background-image:url('${esc(d.img)}')"` : ""}></div>
+      ${isBase ? "" : `<i class="${h ? h.side : ""}">${h ? esc(heroName(g, h.key)) : ""}${via ? `<small>${esc(via === "skill" ? "轉化" : via)}</small>` : ""}</i>`}</div>`;
+  }
+  function tbText(g, t) {
+    const nm = (id) => {
+      const h = id ? heroById(g, id) : null;
+      return h ? `<b class="${h.side}">${esc(heroName(g, h.key))}</b>` : "";
+    };
+    let head;
+    if (t.wugu) head = `${nm(t.target)} 拿牌`;
+    else if (!t.by && t.kind === "wuxie") head = t.aoe ? `→ ${nm(t.target)}` : `${nm(t.target)} 的判定`;
+    else if (t.by === t.target) head = `${nm(t.by)} 對自己`;
+    else head = `${nm(t.by)}<br>→ ${nm(t.target)}`;
+    let now = "";
+    if (t.result) {
+      if (t.kind === "duel" && t.loser) now = `${nm(t.loser)} 受傷`;
+    } else if (t.kind === "wuxie") now = t.items.length ? (t.items.length % 2 ? `<em class="ng">目前：擋下</em>` : `<em class="ok">目前：生效</em>`) : "";
+    else if (t.kind === "sha" && t.need > 1) now = `要 ${t.need} 張閃（${t.items.length}/${t.need}）`;
+    else if (t.kind === "duel") now = `第 ${t.items.length + 1} 張殺`;
+    const w = g.waiting;
+    let wait = "";
+    if (!t.result && w) {
+      const left = (w.to || []).filter((p) => !(w.answered || []).includes(p));
+      if (w.kind === "wuxie") wait = left.length > 1 ? "⏳ 等雙方決定" : left[0] === meId() ? "⏳ 等你決定" : "⏳ 等對方決定";
+      else if (w.kind === "respond" && w.hero) wait = `⏳ 等 ${nm(w.hero)} 出${w.need === "shan" ? "閃" : "殺"}`;
+    }
+    return `<div class="hd">${head}</div>${now ? `<div class="now">${now}</div>` : ""}${wait ? `<div class="wt">${wait}</div>` : ""}`;
+  }
+  function tableIn(g) {
+    clearTimeout(tb.timer);
+    const t = g.phase === "battle" ? g.table : null;
+    const now = Date.now();
+    // 上一疊剛蓋章：至少停 TB_HOLD 才換下一疊／收起
+    if (tb.id !== null && tb.result && (!t || t.id !== tb.id) && now - tb.at < TB_HOLD) {
+      tb.timer = setTimeout(() => gRef && tableIn(gRef), TB_HOLD - (now - tb.at) + 20);
+      return mountTable(g, null, false);
+    }
+    if (!t || (t.result && t.id !== tb.id) || (t.result && t.id === tb.id && tb.result && now - tb.at >= TB_HOLD)) {
+      // 沒有牌桌，或已結束很久（剛進畫面不補播）
+      if (tb.el) {
+        const el = tb.el;
+        el.classList.add("out");
+        setTimeout(() => el.remove(), 300);
+      }
+      tb = { id: t ? t.id : null, n: t ? t.items.length : 0, result: t ? t.result : null, at: 0, el: null, timer: null };
+      return;
+    }
+    const fresh = t.id !== tb.id;
+    const added = fresh ? 0 : t.items.length - tb.n;
+    if (t.result && !tb.result) {
+      tb.at = now;
+      tb.timer = setTimeout(() => gRef && tableIn(gRef), TB_HOLD + 20);
+    }
+    tb.id = t.id;
+    tb.n = t.items.length;
+    tb.result = t.result;
+    mountTable(g, t, fresh, added);
+  }
+  function mountTable(g, t, fresh, added) {
+    // 五穀彈窗開著：壓在大牌上；其他：浮在右上最近動作那格
+    const wbig = t && t.wugu ? document.querySelector(".sx-wugu .big") : null;
+    const logs = document.querySelector(".sx-ph .sx-info2 .logs");
+    let el = tb.el && tb.el.isConnected ? tb.el : null;
+    if (!t) {
+      if (el) return; // 保持上一疊（蓋章中）
+      return;
+    }
+    if (!el || fresh || (wbig ? el.parentNode !== wbig : el.parentNode !== document.body)) {
+      if (el && fresh) {
+        const old = el;
+        old.classList.add("out");
+        setTimeout(() => old.remove(), 300);
+      } else if (el) el.remove();
+      el = document.createElement("div");
+      el.className = "sx sx-tbl" + (wbig ? " inbig" : "") + (fresh ? " fresh" : "");
+      (wbig || document.body).appendChild(el);
+      tb.el = el;
+    }
+    if (!wbig) {
+      if (!logs) return el.remove();
+      const r = logs.getBoundingClientRect();
+      const top = Math.max(4, r.top - 4);
+      Object.assign(el.style, { left: r.left - 4 + "px", top: top + "px", width: Math.max(200, r.width + 8) + "px", height: Math.max(118, r.bottom - top + 4) + "px" });
+    }
+    const st = t.result && TB_STAMP[t.result] && !(t.kind === "duel" && t.result !== "hit") ? TB_STAMP[t.result] : null;
+    const stTxt = st ? (t.kind === "duel" ? "勝負" : st[0]) : "";
+    const cards = (wbig ? "" : tbCard(g, t.base, t.by, null, 0, true)) + t.items.map((x, i) => tbCard(g, x.key, x.by, x.via, i, false)).join("");
+    el.innerHTML = `<div class="stk">${cards}${st ? `<div class="stamp ${st[1]}">${stTxt}</div>` : ""}</div>${wbig ? "" : `<div class="tx">${tbText(g, t)}</div>`}`;
+    const ons = el.querySelectorAll(".tc.on");
+    if (added > 0) for (let i = ons.length - added; i < ons.length; i++) ons[i] && ons[i].classList.add("drop");
+    if (fresh) el.querySelector(".tc.base") && el.querySelector(".tc.base").classList.add("fly");
+    el.classList.remove("fresh");
   }
 
   // 亮牌（火攻的展示，12-15 使用者）：手機右上角蓋一張大牌，3.5 秒後收掉；剛進畫面時不補播舊的

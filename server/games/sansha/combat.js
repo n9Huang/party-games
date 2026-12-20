@@ -4,6 +4,7 @@ const A = require("./asks");
 const { bad, GameOver } = require("./engine-errors");
 
 const NEED_NAME = { shan: "閃", sha: "殺" };
+const VIA = { bagua: "八卦陣", zhangba: "丈八蛇矛", jijiang: "替出" }; // 牌桌上那張牌底下的小字（不是直接打出手牌時）
 
 module.exports = {
   // ---------- 用牌、打出牌的共用處理 ----------
@@ -116,6 +117,7 @@ module.exports = {
       if (ans.way === "bagua") baguaTried = true;
       const card = yield* this.applyResponse(h, need, ans, ways);
       if (!card) continue;
+      if (ctx.table) this.tableAdd(ctx.table, card.virtual ? { key: need } : card, h, VIA[ans.way] || (ans.way === "view" ? "skill" : null));
       if (need === "sha" && this.turn && this.turn.hero === h) this.turn.shaUsedOrPlayed = true;
       yield* this.yinyue(h, card);
       yield* this.trigger("card.respond.after", { hero: h, need, card });
@@ -196,24 +198,53 @@ module.exports = {
     return `${U} 對 ${T} 用了${nm}，要出【無懈可擊】讓它對 ${T} 無效嗎？`;
   },
 
+  // ---------- 牌桌（12-20 使用者）：把「錦囊→無懈→反無懈」「殺→閃」「決鬥輪流出殺」疊成一疊給畫面看 ----------
+  // kind：wuxie／sha／duel；base：最底下那張（牌的 key）；items：一張張壓上去的牌；result：結束時的結果（ok／blocked／dodge／hit）
+  tableOpen(kind, base, by, target, extra = {}) {
+    const t = { id: ++this.tableSeq, kind, base, by: by ? by.id : null, target: target ? target.id : null, items: [], result: null, ...extra };
+    this.tables.push(t);
+    return t;
+  },
+  tableAdd(t, card, by, via) {
+    if (!t || !card) return;
+    t.items.push({ key: card.as || card.key, by: by ? by.id : null, via: via || null });
+  },
+  tableClose(t, result, extra = {}) {
+    if (!t) return;
+    Object.assign(t, { result }, extra);
+    this.tables = this.tables.filter((x) => x !== t);
+    this.tableLast = t;
+  },
+  // 給畫面的那一疊：進行中的最上層；沒有就給剛結束的
+  tableView() {
+    const t = this.tables.length ? this.tables[this.tables.length - 1] : this.tableLast;
+    return t ? { ...t, items: t.items.map((x) => ({ ...x })) } : null;
+  },
+
   // ---------- 無懈可擊窗口：每次都問雙方；回傳 true＝錦囊對這個目標無效 ----------
   // o.pre：已經先出好的一張無懈（南蠻萬箭大彈窗裡選的），先打出再開窗口問要不要反無懈
   // o.aoe：大彈窗來的，手機用疊在上面的小窗問
   *wuxie(trickKey, target, user, o = {}) {
     if (o.aoe) return yield* this.aoeWuxieChain(trickKey, target, o.pre);
+    const tb = this.tableOpen("wuxie", trickKey, user, target);
     let cancelled = false;
+    let lastPid = null; // 剛出無懈的那一方：不會反自己的無懈，下一輪只問另一方（12-20 使用者）
     for (let round = 0; round < 50; round++) {
-      const answers = yield this.askAll(this.pids, "wuxie", (pid) => this.wuxieSpec(pid, trickKey, target, user, cancelled, this.wuxiePrompt(trickKey, target, user, cancelled), false));
-      for (const pid of this.pids) if (answers[pid].pass) this.log(`${this.sideName(pid)}不出無懈可擊`, { type: "pass", pid, need: "wuxie" });
-      const plays = this.pids
+      const askP = lastPid ? this.pids.filter((p) => p !== lastPid) : this.pids;
+      if (!askP.length) break;
+      const answers = yield this.askAll(askP, "wuxie", (pid) => this.wuxieSpec(pid, trickKey, target, user, cancelled, this.wuxiePrompt(trickKey, target, user, cancelled), false));
+      for (const pid of askP) if (answers[pid].pass) this.log(`${this.sideName(pid)}不出無懈可擊`, { type: "pass", pid, need: "wuxie" });
+      const plays = askP
         .filter((p) => answers[p].cardId)
         .map((p) => this.cards[answers[p].cardId])
         .filter((c) => c.zone === "hand" || c.zone === "equip")
         .sort((a, b) => this.orderIndex(this.heroes[a.owner]) - this.orderIndex(this.heroes[b.owner]));
       if (!plays.length) break;
       // 照行動順序：第一張生效，其他的退回手牌（不消耗）
+      lastPid = this.heroes[plays[0].owner].owner;
       cancelled = yield* this.playWuxie(plays[0], trickKey, target, cancelled);
     }
+    this.tableClose(tb, cancelled ? "blocked" : "ok");
     if (cancelled) this.wuxieBlocked(trickKey, target);
     return cancelled;
   },
@@ -241,6 +272,7 @@ module.exports = {
   *aoeWuxieChain(trickKey, target, pre) {
     const nm = `【${this.cardDefs[trickKey].name}】`;
     let last = this.heroes[pre.owner]; // 打出去之後 owner 會清掉，先記
+    const tb = this.tableOpen("wuxie", trickKey, null, target, { aoe: true });
     let cancelled = yield* this.playWuxie(pre, trickKey, target, false);
     for (let round = 0; round < 50; round++) {
       const ask = cancelled ? this.pids.find((p) => p !== target.owner) : target.owner;
@@ -260,11 +292,14 @@ module.exports = {
       cancelled = yield* this.playWuxie(c, trickKey, target, cancelled);
       if (cancelled) last = by; // last＝目前「擋下錦囊」的那張無懈是誰出的
     }
+    this.tableClose(tb, cancelled ? "blocked" : "ok");
     if (cancelled) this.wuxieBlocked(trickKey, target);
     return cancelled;
   },
   *playWuxie(c, trickKey, target, cancelled) {
     const by = this.heroes[c.owner];
+    const tb = this.tables[this.tables.length - 1];
+    if (tb && tb.kind === "wuxie") this.tableAdd(tb, c, by);
     yield* this.discardPlayed(by, [c]);
     const now = !cancelled;
     yield* this.yinyue(by, c);
@@ -739,13 +774,15 @@ module.exports = {
       }
       let dodged = !ctx.noDodge;
       if (ctx.noDodge) this.log(`這張【殺】不能被【閃】抵消`, { type: "info", hero: tg.id });
+      const tb = ctx.noDodge ? null : this.tableOpen("sha", k, user, tg, { need: ctx.dodgeNeeded });
       for (let i = 0; i < ctx.dodgeNeeded && !ctx.noDodge; i++) {
-        const r = yield* this.needCard(tg, "shan", { source: user, card, ignoreArmor: ctx.ignoreArmor });
+        const r = yield* this.needCard(tg, "shan", { source: user, card, ignoreArmor: ctx.ignoreArmor, table: tb });
         if (!r.ok) {
           dodged = false;
           break;
         }
       }
+      this.tableClose(tb, dodged ? "dodge" : "hit");
       if (dodged) {
         this.log(`${this.heroName(tg)} 閃過了這張殺`, { type: "dodged", hero: tg.id, timing: "card.dodged" });
         yield* this.trigger("card.dodged", ctx);
@@ -778,18 +815,21 @@ module.exports = {
   *duel(user, target, card) {
     let cur = target;
     let other = user;
+    const tb = this.tableOpen("duel", "juedou", user, target);
     for (let g = 0; g < 200; g++) {
-      if (!cur.alive || !other.alive) return;
+      if (!cur.alive || !other.alive) return this.tableClose(tb, "end");
       // 無雙：跟呂布決鬥的人每次要出兩張殺
       const need = this.hasSkill(other, "wushuang") ? 2 : 1;
       let ok = true;
-      for (let i = 0; i < need && ok; i++) ok = (yield* this.needCard(cur, "sha", { source: other, card })).ok;
+      for (let i = 0; i < need && ok; i++) ok = (yield* this.needCard(cur, "sha", { source: other, card, table: tb })).ok;
       if (!ok) {
+        this.tableClose(tb, "hit", { loser: cur.id });
         yield* this.damage({ source: other, target: cur, n: 1, element: null, card });
         return;
       }
       [cur, other] = [other, cur];
     }
+    this.tableClose(tb, "end");
   },
 
   // ---------- 選別人的一張牌（拆、拿、反饋、寒冰劍）：手牌看不到，只能隨機抽 ----------

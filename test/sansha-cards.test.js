@@ -814,3 +814,42 @@ test("無懈可擊的提示寫清楚誰對誰用了什麼（12-15 試玩）", ()
   assert.match(e.wuxiePrompt("nanman", gy, lb), /劉備 的【南蠻入侵】輪到 關羽/);
   assert.match(e.wuxiePrompt("juedou", cc, lb, true), /照常生效/);
 });
+
+// 12-20 使用者：自己剛出無懈，不會反自己的無懈 → 下一輪只問另一方；牌桌（g.table）一張張記下來
+test("無懈連鎖：出無懈的一方下一輪不再被問；牌桌記下錦囊、無懈與結果", () => {
+  const e = K.battle(B1);
+  const w1 = K.give(e, "zhoutai", "wuxie");
+  const w2 = K.give(e, "lvmeng", "wuxie");
+  useCard(e, "lvmeng", "juedou", ["diaochan"]);
+  assert.equal(e.pending.kind, "wuxie");
+  assert.deepEqual([...e.pending.to].sort(), ["B", "R"]);
+  let t = e.tableView();
+  assert.equal(t.kind, "wuxie");
+  assert.equal(t.base, "juedou");
+  assert.equal(t.target, "diaochan");
+  e.answer("B", { cardId: w1.id });
+  e.answer("R", { pass: true });
+  // 藍方剛出無懈：只問紅方要不要反
+  assert.equal(e.pending.kind, "wuxie");
+  assert.deepEqual(e.pending.to, ["R"]);
+  assert.equal(e.tableView().items.length, 1);
+  e.answer("R", { cardId: w2.id });
+  assert.deepEqual(e.pending.to, ["B"]);
+  e.answer("B", { pass: true });
+  // 決鬥照常生效 → 換成決鬥那一疊
+  t = e.tableView();
+  assert.equal(t.kind, "duel");
+  assert.equal(e.tableLast.kind, "wuxie");
+  assert.equal(e.tableLast.result, "ok");
+  assert.deepEqual(e.tableLast.items.map((x) => x.by), ["zhoutai", "lvmeng"]);
+});
+
+test("牌桌：殺被閃開／命中", () => {
+  const e = K.battle(B1);
+  const s = K.give(e, "diaochan", "shan");
+  sha(e, "lvmeng", "diaochan");
+  assert.equal(e.tableView().kind, "sha");
+  e.answer("B", { way: "card", cardId: s.id });
+  assert.equal(e.tableLast.result, "dodge");
+  assert.equal(e.tableLast.items[0].key, "shan");
+});
