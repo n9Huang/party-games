@@ -523,12 +523,18 @@ module.exports = {
     const ans = yield this.ask(x.owner, "chooseCard", A.pickCards(`火攻：${this.heroName(x)} 展示一張手牌`, x.hand, { min: 1, max: 1, def: [x.hand[0].id], data: { hero: x.id } }));
     const shown = this.cards[ans.cards[0]];
     const suit = this.suitOf(shown, x);
+    // 牌桌（12-20 使用者）：火攻在下面，上面壓展示的牌，再壓棄的同花色牌
+    const tb = this.tableOpen("huogong", "huogong", h, x);
+    this.tableAdd(tb, shown, x, null, { face: this.tableFace(shown, x), shown: true });
     this.log(`${this.heroName(x)} 展示 ${this.cardText(shown)}`, { type: "show", hero: x.id, card: shown.id });
     const same = h.hand.filter((y) => this.suitOf(y, h) === suit);
-    if (!same.length || !h.alive) return;
+    if (!same.length || !h.alive) return this.tableClose(tb, "miss");
     const pick = yield this.ask(h.owner, "chooseCard", A.pickCards("火攻：棄一張同花色的手牌造成火焰傷害（可以不棄）", same, { min: 0, max: 1, def: [], data: { hero: h.id } }));
-    if (!pick.cards.length) return;
-    yield* this.discardFrom(h, [this.cards[pick.cards[0]]], "火攻");
+    if (!pick.cards.length) return this.tableClose(tb, "miss");
+    const dc = this.cards[pick.cards[0]];
+    this.tableAdd(tb, dc, h, null, { face: this.tableFace(dc, h) });
+    this.tableClose(tb, "fire");
+    yield* this.discardFrom(h, [dc], "火攻");
     yield* this.damage({ source: h, target: x, n: 1, element: "fire", card: c });
   },
 

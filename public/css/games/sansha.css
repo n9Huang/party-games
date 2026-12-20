@@ -788,3 +788,5 @@ img[src^="/img/sansha/"] { object-position: 50% 14%; }
 .sx-tbl.ipad .tx b.red { color: #ff9b8f; } .sx-tbl.ipad .tx b.blue { color: #9cc3ff; }
 .sx-tbl.ipad .tx .wt { color: #d8c8a8; }
 .sx-tbl.ipad .tx em.ng { color: #ff8a80; } .sx-tbl.ipad .tx em.ok { color: #8fe0a0; }
+.sx-tbl .tc b u { text-decoration: none; margin-left: 3px; font-family: var(--sx-num, inherit); } .sx-tbl .tc b u.rd { color: #ffd0c8; }
+.sx-tbl .tc.hero b { background: #5a2a2a; } .sx-tbl .tc.hero .pic { background-position: center 20%; filter: grayscale(.5); }

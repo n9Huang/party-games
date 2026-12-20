@@ -205,9 +205,16 @@ module.exports = {
     this.tables.push(t);
     return t;
   },
-  tableAdd(t, card, by, via) {
+  tableAdd(t, card, by, via, extra = {}) {
     if (!t || !card) return;
-    t.items.push({ key: card.as || card.key, by: by ? by.id : null, via: via || null });
+    t.items.push({ key: card.as || card.key, by: by ? by.id : null, via: via || null, ...extra });
+  },
+  // 牌面花色點數（火攻要看花色）
+  tableFace(c, owner) {
+    if (!c || c.virtual) return null;
+    const S = { spade: "♠", heart: "♥", club: "♣", diamond: "♦" };
+    const R = { 1: "A", 11: "J", 12: "Q", 13: "K" };
+    return (S[this.suitOf(c, owner)] || "") + (R[c.rank] || c.rank);
   },
   tableClose(t, result, extra = {}) {
     if (!t) return;
@@ -553,6 +560,8 @@ module.exports = {
     }
     this.log(`${this.heroName(h)} 瀕死，需要【桃】`, { type: "dying", hero: h.id, timing: "hp.dying" });
     yield* this.trigger("hp.dying", { hero: h, source });
+    // 牌桌：瀕死的人放桌上，桃一張張壓上去（12-20 使用者）
+    const tb = h.alive && h.hp <= 0 ? this.tableOpen("rescue", h.key, null, h, { hp: h.hp }) : null;
     for (let round = 0; round < 50 && h.alive && h.hp <= 0; round++) {
       const answers = yield this.askAll(this.pids, "rescue", (pid) => {
         const opts = [];
@@ -597,9 +606,13 @@ module.exports = {
         const by = this.heroes[c.owner];
         yield* this.discardPlayed(by, [c]);
         this.log(`${this.heroName(by)} 對 ${this.heroName(h)} 使用 ${this.cardText(c)}`, { type: "rescue", hero: h.id, by: by.id, card: c.id });
+        const asKey = c.key === "tao" || c.key === "jiu" ? c.key : "tao";
+        this.tableAdd(tb, { key: asKey }, by, asKey !== c.key ? "skill" : null);
         yield* this.recover(h, 1, by, c.key !== "jiu");
+        if (tb) tb.hp = h.hp;
       }
     }
+    this.tableClose(tb, h.alive && h.hp > 0 ? "saved" : "dead");
     if (h.alive && h.hp <= 0) yield* this.die(h, source);
   },
 
@@ -823,7 +836,7 @@ module.exports = {
       let ok = true;
       for (let i = 0; i < need && ok; i++) ok = (yield* this.needCard(cur, "sha", { source: other, card, table: tb })).ok;
       if (!ok) {
-        this.tableClose(tb, "hit", { loser: cur.id });
+        this.tableClose(tb, "lose", { loser: cur.id });
         yield* this.damage({ source: other, target: cur, n: 1, element: null, card });
         return;
       }

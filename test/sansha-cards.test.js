@@ -853,3 +853,32 @@ test("牌桌：殺被閃開／命中", () => {
   assert.equal(e.tableLast.result, "dodge");
   assert.equal(e.tableLast.items[0].key, "shan");
 });
+
+test("牌桌：火攻在下、壓展示的牌（帶花色）、再壓棄的同花色牌；瀕死放武將、桃壓上去", () => {
+  const e = K.battle(B1);
+  const shown = K.give(e, "diaochan", "tao", { suit: "heart" });
+  const mine = K.give(e, "lvmeng", "shan", { suit: "heart" });
+  useCard(e, "lvmeng", "huogong", ["diaochan"]);
+  K.skipUntil(e, "chooseCard", "B");
+  e.answer("B", { cards: [shown.id] });
+  let t = e.tableView();
+  assert.equal(t.kind, "huogong");
+  assert.equal(t.items[0].key, "tao");
+  assert.match(t.items[0].face, /^♥/);
+  e.answer("R", { cards: [mine.id] });
+  assert.equal(e.tableLast.result, "fire");
+  assert.equal(e.tableLast.items.length, 2);
+
+  const e2 = K.battle(B1);
+  e2.heroes.diaochan.hp = 1;
+  const tao = K.give(e2, "lvmeng", "tao");
+  K.run(e2, e2.damage({ source: e2.heroes.lvmeng, target: e2.heroes.diaochan, n: 1 }));
+  t = e2.tableView();
+  assert.equal(t.kind, "rescue");
+  assert.equal(t.base, "diaochan");
+  assert.equal(t.hp, 0);
+  e2.answer("R", { cardId: tao.id });
+  e2.answer("B", { pass: true });
+  assert.equal(e2.tableLast.result, "saved");
+  assert.equal(e2.tableLast.items[0].by, "lvmeng");
+});

@@ -2290,16 +2290,21 @@
 
   // ================= 牌桌（12-20 使用者，和手機同一套）：放在戰場和左邊武將卡的交界，直接蓋上去，戰場和卡片都不會擋太多 =================
   const TB_HOLD = 1300;
-  const TB_STAMP = { ok: ["生效", "ok"], blocked: ["擋下", "ng"], dodge: ["閃開", "dodge"], hit: ["命中", "ng"] };
+  const TB_STAMP = { ok: ["生效", "ok"], blocked: ["擋下", "ng"], dodge: ["閃開", "dodge"], hit: ["命中", "ng"], saved: ["救活", "ok"], dead: ["陣亡", "ng"], fire: ["燒到", "ng"], miss: ["沒燒到", "dodge"], lose: ["輸", "ng"] };
   let tb = { id: null, n: 0, result: null, at: 0, el: null, timer: null };
-  function tbCard(g, key, by, via, i, isBase) {
+  function tbCard(g, key, by, via, i, isBase, face, heroBase) {
+    if (heroBase) {
+      // 瀕死：桌上放那位武將
+      const hd = heroDef(g, key);
+      return `<div class="tc base hero"><b>瀕死</b><div class="pic" ${hd.img ? `style="background-image:url('${esc(hd.img)}')"` : ""}></div><i>${esc(hd.name)}</i></div>`;
+    }
     const d = cardDef(g, key);
     const h = by ? heroById(g, by) : null;
     const kind = d.type === "basic" ? (key === "shan" ? "b" : key === "tao" || key === "jiu" ? "g" : "r") : "t";
     const rot = isBase ? 0 : i % 2 ? -5 : 5;
     const off = isBase ? 0 : 38 + Math.min(i, 5) * 12;
     return `<div class="tc k-${kind} ${isBase ? "base" : "on"}" style="--r:${rot}deg;--x:${off}px;--y:${isBase ? 0 : 20 + Math.min(i, 5) * 5}px">
-      <b>${esc(d.name)}</b><div class="pic" ${d.img ? `style="background-image:url('${esc(d.img)}')"` : ""}></div>
+      <b>${esc(d.name)}${face ? `<u class="${/[♥♦]/.test(face) ? "rd" : ""}">${esc(face)}</u>` : ""}</b><div class="pic" ${d.img ? `style="background-image:url('${esc(d.img)}')"` : ""}></div>
       ${isBase ? "" : `<i class="${h ? h.side : ""}">${h ? esc(heroName(g, h.key)) : ""}${via ? `<small>${esc(via === "skill" ? "轉化" : via)}</small>` : ""}</i>`}</div>`;
   }
   function tbText(g, t) {
@@ -2310,12 +2315,14 @@
     let head;
     if (t.wugu) head = `${nm(t.target)} 拿牌`;
     else if (!t.by && t.kind === "wuxie") head = t.aoe ? `→ ${nm(t.target)}` : `${nm(t.target)} 的判定`;
+    else if (t.kind === "rescue") head = `${nm(t.target)} 瀕死`;
     else if (t.by === t.target) head = `${nm(t.by)} 對自己`;
     else head = `${nm(t.by)}<br>→ ${nm(t.target)}`;
     let now = "";
     if (t.result) {
-      if (t.kind === "duel" && t.loser) now = `${nm(t.loser)} 受傷`;
-    } else if (t.kind === "wuxie") now = t.items.length ? (t.items.length % 2 ? `<em class="ng">目前：擋下</em>` : `<em class="ok">目前：生效</em>`) : "";
+      if (t.kind === "duel" && t.loser) now = `${nm(t.loser)} 受到 1 點傷害`;
+    } else if (t.kind === "rescue") now = `<em class="ng">體力 ${t.hp}，還要 ${1 - t.hp} 個【桃】</em>`;
+    else if (t.kind === "huogong") now = t.items.length ? `展示 ${esc(t.items[0].face || "")}，要棄同花色` : ""; else if (t.kind === "wuxie") now = t.items.length ? (t.items.length % 2 ? `<em class="ng">目前：擋下</em>` : `<em class="ok">目前：生效</em>`) : "";
     else if (t.kind === "sha" && t.need > 1) now = `要 ${t.need} 張閃（${t.items.length}/${t.need}）`;
     else if (t.kind === "duel") now = `第 ${t.items.length + 1} 張殺`;
     const w = g.waiting;
@@ -2328,6 +2335,8 @@
       };
       if (w.kind === "wuxie") wait = `⏳ 等${left.length > 1 ? "雙方" : side(left[0])}決定要不要無懈`;
       else if (w.kind === "respond" && w.hero) wait = `⏳ 等 ${nm(w.hero)} 出${w.need === "shan" ? "閃" : "殺"}`;
+      else if (w.kind === "rescue") wait = `⏳ 等${left.length > 1 ? "雙方" : side(left[0])}決定要不要救`;
+      else if (w.hero) wait = `⏳ 等 ${nm(w.hero)}`;
     }
     return `<div class="hd">${head}</div>${now ? `<div class="now">${now}</div>` : ""}${wait ? `<div class="wt">${wait}</div>` : ""}`;
   }
@@ -2335,22 +2344,31 @@
     clearTimeout(tb.timer);
     const t = g.phase === "battle" ? g.table : null;
     const now = Date.now();
+    // 剛進畫面：已經結束的那一疊不補播
+    if (!tb.init) {
+      tb.init = true;
+      if (t && t.result) {
+        tb.id = t.id;
+        tb.result = t.result;
+        return;
+      }
+    }
     if (tb.id !== null && tb.result && (!t || t.id !== tb.id) && now - tb.at < TB_HOLD) {
       tb.timer = setTimeout(() => gRef && tableIn(gRef), TB_HOLD - (now - tb.at) + 20);
       return;
     }
-    if (!t || (t.result && t.id !== tb.id) || (t.result && t.id === tb.id && tb.result && now - tb.at >= TB_HOLD)) {
+    if (!t || (t.result && t.id === tb.id && tb.result && now - tb.at >= TB_HOLD)) {
       if (tb.el) {
         const el = tb.el;
         el.classList.add("out");
         setTimeout(() => el.remove(), 300);
       }
-      tb = { id: t ? t.id : null, n: t ? t.items.length : 0, result: t ? t.result : null, at: 0, el: null, timer: null };
+      tb = { init: true, id: t ? t.id : null, n: t ? t.items.length : 0, result: t ? t.result : null, at: 0, el: null, timer: null };
       return;
     }
     const fresh = t.id !== tb.id;
     const added = fresh ? 0 : t.items.length - tb.n;
-    if (t.result && !tb.result) {
+    if (t.result && (fresh || !tb.result)) {
       tb.at = now;
       tb.timer = setTimeout(() => gRef && tableIn(gRef), TB_HOLD + 20);
     }
@@ -2379,9 +2397,10 @@
       host.appendChild(el);
       tb.el = el;
     }
-    const st = t.result && TB_STAMP[t.result] && !(t.kind === "duel" && t.result !== "hit") ? TB_STAMP[t.result] : null;
-    const stTxt = st ? (t.kind === "duel" ? "勝負" : st[0]) : "";
-    const cards = (wbig ? "" : tbCard(g, t.base, t.by, null, 0, true)) + t.items.map((x, i) => tbCard(g, x.key, x.by, x.via, i, false)).join("");
+    const st = t.result ? TB_STAMP[t.result] : null;
+    const loser = t.loser ? heroById(g, t.loser) : null;
+    const stTxt = st ? (t.result === "lose" ? `${loser ? esc(heroName(g, loser.key)) + " " : ""}輸` : st[0]) : "";
+    const cards = (wbig ? "" : tbCard(g, t.base, t.by, null, 0, true, null, t.kind === "rescue")) + t.items.map((x, i) => tbCard(g, x.key, x.by, x.via, i, false, x.face)).join("");
     el.innerHTML = `<div class="stk">${cards}${st ? `<div class="stamp ${st[1]}">${stTxt}</div>` : ""}</div>${wbig ? "" : `<div class="tx">${tbText(g, t)}</div>`}`;
     if (!wbig) {
       // 左緣壓在武將卡欄上約 1/3，其餘在戰場上；垂直置中
