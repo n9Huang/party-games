@@ -91,6 +91,9 @@ module.exports = {
       const helper = this.jijiangHelper(h);
       const shas = helper ? helper.hand.filter((c) => this.isSha(c)) : [];
       if (shas.length) sk("jijiang", { cards: shas.map((c) => c.id), minC: 1, maxC: 1, targets: shaTargets(), minT: 1, maxT: 1 });
+      const qh = this.qinwangHelper(h);
+      const qs = qh ? qh.hand.filter((c) => this.isSha(c)) : [];
+      if (qs.length) sk("qinwang", { cards: qs.map((c) => c.id), minC: 1, maxC: 1, targets: shaTargets(), minT: 1, maxT: 1, hint: "選隊友的一張殺；你要先棄一張牌，隊友摸一張" });
       if (h.equip.weapon && h.equip.weapon.key === "zhangba" && handIds.length >= 2) sk("zhangba", { cards: handIds, minC: 2, maxC: 2, targets: shaTargets(), minT: 1, maxT: 1 });
     }
     // ---- 其他主動技（skills-more.js 的 active）：自己的技能；lend＝別人（主將）的主公技借給這位用（頌威、制霸）----
@@ -128,7 +131,14 @@ module.exports = {
     const def = this.cardDefs[k];
     const base = { type: "card", cardId: c.id, key: k, label: viewKey ? this.cardDefs[k].name : this.cardText(c) };
     if (this.isSha(c)) {
-      if (!canSha) return null;
+      // 槍舞：點數大於判定的殺不算次數、小於的沒有距離限制
+      const qw = this.qiangwuOf(h, c);
+      if (!canSha && qw !== "free") return null;
+      if (qw === "noRange") {
+        const ts = others.filter((x) => this.canTarget(h, x, "sha") && this.ffShaOk(h, x, [c.id])).map((x) => x.id);
+        push(Object.assign(base, { targets: ts, minT: 1, maxT: 1, fireOk: k === "sha" && !!(h.equip.weapon && h.equip.weapon.key === "zhuque") }));
+        return out;
+      }
       const last = h.hand.length === 1 && h.equip.weapon && h.equip.weapon.key === "fangtian";
       push(Object.assign(base, { targets: shaTargets(), minT: 1, maxT: last ? 3 : 1, fireOk: k === "sha" && !!(h.equip.weapon && h.equip.weapon.key === "zhuque") }));
     } else if (k === "tao") {
@@ -186,6 +196,15 @@ module.exports = {
     }
     // 閃、無懈可擊不能主動使用
     return out;
+  },
+  // 槍舞：這張殺跟本回合判定點數比 → "free"（不算次數）／"noRange"（沒有距離限制）／null
+  qiangwuOf(h, c) {
+    const t = this.turn;
+    if (!t || t.hero !== h || !t.qiangwu || !this.hasSkill(h, "qiangwu")) return null;
+    const subs = c.virtual ? c.subs || [] : [c];
+    if (subs.length !== 1) return null;
+    const r = subs[0].rank;
+    return r > t.qiangwu ? "free" : r < t.qiangwu ? "noRange" : null;
   },
   // 給畫面的公開資料（拿掉函式）
   publicOption(o) {
@@ -327,9 +346,9 @@ module.exports = {
       }
       targets = ok;
     }
-    yield* this.trigger("card.use", { hero: h, card: c, key: k, targets });
+    const uc = yield* this.trigger("card.use", { hero: h, card: c, key: k, targets });
     const def = this.cardDefs[k];
-    if (this.isSha(c)) return yield* this.useSha(h, c, targets, { counted: true, fire: !!ans.fire });
+    if (this.isSha(c)) return yield* this.useSha(h, c, targets, { counted: this.qiangwuOf(h, c) !== "free" && !uc.noCount, fire: !!ans.fire });
     if (["weapon", "armor", "offHorse", "defHorse", "treasure"].includes(def.type)) return yield* this.equipCard(h, c);
     this.log(`${this.heroName(h)} 使用 ${this.cardText(c)}${targets.length && targets[0] !== h ? ` → ${targets.map((x) => this.heroName(x)).join("、")}` : ""}`, { type: "use", hero: h.id, key: k, targets: targets.map((x) => x.id) });
     if (k === "tao") {
@@ -622,6 +641,16 @@ module.exports = {
       this.doAdvance(h);
       yield* this.useCards(helper, [c]);
       this.log(`激將：${this.heroName(helper)} 替 ${this.heroName(h)} 出殺`, { type: "skill", hero: h.id, skill });
+      yield* this.useSha(h, this.virtualCard("sha", [c]), targets, { counted: true });
+    } else if (skill === "qinwang") {
+      const c = cards[0];
+      const helper = this.heroes[c.owner];
+      yield* this.qinwangCost(h);
+      if (c.zone !== "hand" || c.owner !== helper.id) return;
+      this.doAdvance(h);
+      yield* this.useCards(helper, [c]);
+      this.log(`勤王：${this.heroName(helper)} 替 ${this.heroName(h)} 出殺`, { type: "skill", hero: h.id, skill });
+      if (helper.alive) yield* this.drawCards(helper, 1, "勤王");
       yield* this.useSha(h, this.virtualCard("sha", [c]), targets, { counted: true });
     } else if (skill === "zhangba") {
       this.doAdvance(h);

@@ -18,6 +18,7 @@ const once = (h, k) => {
   return true;
 };
 const used1 = (h, k) => !!(h.used1 && h.used1[k]);
+const KIND_NAME = { basic: "基本牌", trick: "錦囊牌", equip: "裝備牌" };
 
 const SKILLS = {
   // ================= 標準：魏 =================
@@ -1206,6 +1207,437 @@ const SKILLS = {
       },
       *"hp.lose.after"(h, ctx) {
         return ctx.hero === h ? yield* this.shangshiFill(h) : false;
+      },
+    },
+  },
+  // ================= 12-20 新增：甄姬、龐德（群）、星彩、關銀屏（舊 SP） =================
+  qingguo: { name: "傾國", view: [{ as: "shan", when: ["shan"], filter(h, c) {
+    return this.isBlack(c, h);
+  } }] },
+  luoshen: {
+    name: "洛神",
+    on: {
+      // 準備階段判定：黑色拿到判定牌、可以再判定；紅色停止
+      *"phase.prepare"(h, ctx) {
+        if (ctx.hero !== h) return false;
+        const a = yield this.ask(h.owner, "skill", A.yesNo("洛神：要判定嗎？黑色就拿到判定牌、可以再判定，直到出現紅色", { def: true, data: sk(h, "luoshen") }));
+        if (!a.yes) return false;
+        for (let i = 0; i < 60 && h.alive; i++) {
+          const j = yield* this.judge(h, "洛神");
+          if (!j) break;
+          const black = j.suit === "spade" || j.suit === "club";
+          this.judgeSkill(h, "洛神", black, "拿到判定牌");
+          if (!black) break;
+          yield* this.gainLoose(h, [j.card], "洛神");
+          const b = yield this.ask(h.owner, "skill", A.yesNo("洛神：再判定一次？", { def: true, data: sk(h, "luoshen") }));
+          if (!b.yes) break;
+        }
+        return true;
+      },
+    },
+  },
+  mashu: {
+    name: "馬術",
+    mod: {
+      // 鎖定技：算和別人的距離 -1（engine.distance 最後再取最少 1）
+      distance(h, v, ctx) {
+        return ctx.from === h ? v - 1 : v;
+      },
+    },
+  },
+  mengjin: {
+    name: "猛進",
+    on: {
+      *"card.dodged"(h, ctx) {
+        const x = ctx.target;
+        if (ctx.user !== h || !x || !x.alive || !h.alive || !this.cardsOf(x).length) return false;
+        const a = yield this.ask(h.owner, "skill", A.yesNo(`猛進：要棄置 ${this.heroName(x)} 的一張牌嗎？`, { def: true, data: sk(h, "mengjin") }));
+        if (!a.yes) return false;
+        const c = yield* this.chooseCardOf(h, x, { prompt: "猛進：選一張棄置" });
+        if (c) {
+          logSk(this, h, "mengjin", `猛進：${this.heroName(h)} 棄置 ${this.heroName(x)} 的一張牌`);
+          yield* this.discardFrom(x, [c], "猛進");
+        }
+        return true;
+      },
+    },
+  },
+  shenxian: {
+    name: "甚賢",
+    on: {
+      // 自己回合外，其他角色因棄置失去基本牌後摸一張；每名其他角色的回合限一次
+      *"cards.discard"(h, ctx) {
+        const t = this.turn;
+        if (!t || t.hero === h || ctx.hero === h || !h.alive) return false;
+        if (!ctx.cards.some((c) => this.cardDefs[c.key] && this.cardDefs[c.key].type === "basic")) return false;
+        const k = "shenxian:" + h.id;
+        if (t.used[k]) return false;
+        const a = yield this.ask(h.owner, "skill", A.yesNo(`甚賢：${this.heroName(ctx.hero)} 棄置了基本牌，要摸一張牌嗎？`, { def: true, data: sk(h, "shenxian") }));
+        if (!a.yes) return false;
+        t.used[k] = true;
+        yield* this.drawCards(h, 1, "甚賢");
+        return true;
+      },
+    },
+  },
+  qiangwu: {
+    name: "槍舞",
+    active: {
+      opt(h, t) {
+        return t.used.qiangwu ? null : { targets: [], minT: 0, maxT: 0, hint: "判定：這回合點數比判定小的殺沒有距離限制，比判定大的殺不算次數" };
+      },
+      *run(h) {
+        this.turn.used.qiangwu = true;
+        const j = yield* this.judge(h, "槍舞");
+        if (!j) return;
+        this.turn.qiangwu = j.rank;
+        logSk(this, h, "qiangwu", `槍舞：判定點數 ${j.rank}，這回合點數小於 ${j.rank} 的殺沒有距離限制、大於 ${j.rank} 的殺不算次數`);
+      },
+    },
+  },
+  xueji: {
+    name: "血祭",
+    active: {
+      // 舊版 SP：棄一張紅色牌，對攻擊範圍內至多 X 名其他角色各 1 點傷害（X＝已損失體力），然後他們各摸一張
+      opt(h, t) {
+        const X = h.maxHp - h.hp;
+        if (t.used.xueji || X < 1) return null;
+        const reds = this.cardsOf(h).filter((c) => this.isRed(c, h));
+        const ts = this.others(h).filter((x) => this.inAttackRange(h, x));
+        if (!reds.length || !ts.length) return null;
+        return { cards: reds.map((c) => c.id), minC: 1, maxC: 1, targets: ts.map((x) => x.id), minT: 1, maxT: X, hint: `棄一張紅色牌，對攻擊範圍內至多 ${X} 名角色各造成 1 點傷害，之後他們各摸一張牌` };
+      },
+      *run(h, cards, targets) {
+        this.turn.used.xueji = true;
+        logSk(this, h, "xueji", `血祭：${this.heroName(h)} 對 ${targets.map((x) => this.heroName(x)).join("、")} 各造成 1 點傷害`);
+        yield* this.discardFrom(h, cards, "血祭");
+        for (const x of targets) if (x.alive && h.alive) yield* this.damage({ source: h, target: x, n: 1 });
+        for (const x of targets) if (x.alive) yield* this.drawCards(x, 1, "血祭");
+      },
+    },
+  },
+  huxiao: {
+    name: "虎嘯",
+    on: {
+      // 出牌階段殺被閃抵消：這個階段可以多出一張殺
+      *"card.dodged"(h, ctx) {
+        const t = this.turn;
+        if (ctx.user !== h || !t || t.hero !== h || t.phase !== "play") return false;
+        t.huxiao = (t.huxiao || 0) + 1;
+        logSk(this, h, "huxiao", `虎嘯：${this.heroName(h)} 這個階段可以多出一張殺`);
+        return true;
+      },
+    },
+    mod: {
+      killLimit(h, v, ctx) {
+        const t = this.turn;
+        return ctx.hero === h && t && t.hero === h && t.phase === "play" && t.huxiao ? v + t.huxiao : v;
+      },
+    },
+  },
+  wuji: {
+    name: "武繼",
+    on: {
+      // 覺醒技：結束階段，這回合造成 3 點以上傷害 → 體力上限 +1、回復 1、失去虎嘯
+      *"phase.finish"(h, ctx) {
+        const t = this.turn;
+        if (ctx.hero !== h || used1(h, "wuji") || !t || ((t.dealt && t.dealt[h.id]) || 0) < 3) return false;
+        once(h, "wuji");
+        h.awakened = true;
+        this.log(`武繼覺醒：${this.heroName(h)} 體力上限 +1、回復 1 點體力，失去【虎嘯】`, { type: "awaken", hero: h.id, skill: "wuji", timing: "awaken" });
+        h.maxHp += 1;
+        this.log(`${this.heroName(h)} 體力上限 +1，體力 ${h.hp}/${h.maxHp}`, { type: "maxHp", hero: h.id, n: 1 });
+        yield* this.recover(h, 1, h);
+        h.skills = h.skills.filter((s) => s !== "huxiao");
+        yield* this.trigger("awaken", { hero: h, skill: "wuji" });
+        return true;
+      },
+    },
+  },
+  // ================= 12-20 第二批（舊戰績出場 7 次以上） =================
+  // 孫堅：英魂（上面）；SP 孫尚香：結姻、梟姬（skills.js）
+  ganlu: {
+    name: "甘露",
+    active: {
+      // 出牌階段限一次：兩名角色交換裝備區的全部裝備，裝備數相差不能超過你已損失的體力
+      opt(h, t) {
+        if (t.used.ganlu) return null;
+        const X = h.maxHp - h.hp;
+        const n = (x) => this.cardsOf(x, { hand: false, equip: true }).length;
+        const all = this.alive();
+        if (!all.some((a) => all.some((b) => a !== b && (n(a) || n(b)) && Math.abs(n(a) - n(b)) <= X))) return null;
+        return {
+          targets: all.map((x) => x.id),
+          minT: 2,
+          maxT: 2,
+          hint: `選兩名角色交換裝備區的全部裝備（裝備數相差最多 ${X}）`,
+          check: (ts) => {
+            const a = this.heroes[ts[0]];
+            const b = this.heroes[ts[1]];
+            return (n(a) || n(b)) && Math.abs(n(a) - n(b)) <= X;
+          },
+        };
+      },
+      *run(h, cards, targets) {
+        this.turn.used.ganlu = true;
+        const [a, b] = targets;
+        logSk(this, h, "ganlu", `甘露：${this.heroName(a)} 和 ${this.heroName(b)} 交換裝備`);
+        yield* this.swapEquips(a, b);
+      },
+    },
+  },
+  buyi: {
+    name: "補益",
+    on: {
+      // 有角色瀕死：展示他一張手牌（隨機），不是基本牌就棄掉，他回復 1 點體力
+      *"hp.dying"(h, ctx) {
+        const x = ctx.hero;
+        if (!x || !x.hand.length || !h.alive) return false;
+        const a = yield this.ask(h.owner, "skill", A.yesNo(`補益：展示 ${this.heroName(x)} 一張手牌（隨機），不是基本牌就棄掉、他回復 1 點體力？`, { def: true, data: sk(h, "buyi") }));
+        if (!a.yes) return false;
+        const c = x.hand[Math.floor(this.rng() * x.hand.length)];
+        const basic = this.cardDefs[c.key].type === "basic";
+        logSk(this, h, "buyi", `補益：展示 ${this.heroName(x)} 的 ${this.cardText(c)}${basic ? "，是基本牌，沒有效果" : ""}`);
+        if (basic) return true;
+        yield* this.discardFrom(x, [c], "補益");
+        if (x.alive) yield* this.recover(x, 1, h);
+        return true;
+      },
+    },
+  },
+  fuhun: {
+    name: "父魂",
+    on: {
+      // 抽牌階段改成翻開牌堆頂兩張拿走；顏色不同這回合獲得武聖、咆哮
+      *"phase.draw.before"(h, ctx) {
+        if (ctx.hero !== h || ctx.skip) return false;
+        const a = yield this.ask(h.owner, "skill", A.yesNo("父魂：不抽牌，改翻開牌堆頂兩張拿走？顏色不同這回合獲得武聖、咆哮", { def: true, data: sk(h, "fuhun") }));
+        if (!a.yes) return false;
+        ctx.skip = true;
+        const got = [];
+        for (let i = 0; i < 2; i++) {
+          const c = this.drawTop();
+          if (!c) break;
+          this._put(c, "hand", h);
+          got.push(c);
+        }
+        if (!got.length) return true;
+        this.log(`父魂：${this.heroName(h)} 翻開並拿到 ${got.map((c) => this.cardText(c)).join("、")}`, { type: "gain", hero: h.id, cards: got.map((c) => c.id) });
+        yield* this.trigger("hand.gain", { hero: h, cards: got });
+        if (got.length === 2 && this.isRed(got[0], h) !== this.isRed(got[1], h)) {
+          const add = ["wusheng", "paoxiao"].filter((s) => !h.skills.includes(s));
+          h.skills.push(...add);
+          this.turn.fuhun = add;
+          this.judgeSkill(h, "父魂", true, "這回合獲得武聖、咆哮");
+        }
+        return true;
+      },
+      *"turn.end"(h, ctx) {
+        if (ctx.hero !== h || !this.turn || !this.turn.fuhun) return false;
+        const rm = this.turn.fuhun;
+        this.turn.fuhun = null;
+        h.skills = h.skills.filter((s) => !rm.includes(s));
+        return false;
+      },
+    },
+  },
+  duodao: {
+    name: "奪刀",
+    on: {
+      // 受到殺的傷害後：棄一張牌，拿走傷害來源的武器
+      *"damage.take.after"(h, ctx) {
+        const s = ctx.source;
+        if (ctx.target !== h || !ctx.viaSha || !s || s === h || !s.alive || !s.equip.weapon || !this.cardsOf(h).length) return false;
+        const a = yield this.ask(h.owner, "skill", A.pickCards(`奪刀：棄一張牌，拿走 ${this.heroName(s)} 的 ${this.cardText(s.equip.weapon)}？`, this.cardsOf(h), { min: 0, max: 1, def: [], data: sk(h, "duodao") }));
+        if (!a.cards.length) return false;
+        yield* this.discardFrom(h, [this.cards[a.cards[0]]], "奪刀");
+        if (s.equip.weapon) yield* this.moveToHand(s, h, [s.equip.weapon], "奪刀");
+        return true;
+      },
+    },
+  },
+  anjian: {
+    name: "暗箭",
+    on: {
+      // 鎖定技：殺造成傷害時，自己不在對方攻擊範圍內 → 傷害 +1
+      *"damage.deal.before"(h, ctx) {
+        const x = ctx.target;
+        if (ctx.source !== h || !ctx.viaSha || !x || x === h || this.inAttackRange(x, h)) return false;
+        ctx.n += 1;
+        logSk(this, h, "anjian", `暗箭：${this.heroName(h)} 不在 ${this.heroName(x)} 的攻擊範圍內，傷害 +1`);
+        return true;
+      },
+    },
+  },
+  zhuikong: {
+    name: "惴恐",
+    on: {
+      // 其他角色回合開始，自己受傷：拼點。贏→他跳過出牌階段；沒贏→這回合他到你的距離算 1
+      *"turn.start"(h, ctx) {
+        const x = ctx.hero;
+        if (x === h || !this.injured(h) || !h.hand.length || !x.hand.length) return false;
+        const a = yield this.ask(h.owner, "skill", A.yesNo(`惴恐：要和 ${this.heroName(x)} 拼點嗎？贏了他跳過出牌階段`, { def: false, data: sk(h, "zhuikong") }));
+        if (!a.yes) return false;
+        const r = yield* this.pindian(h, x, "惴恐");
+        if (!r) return true;
+        if (r.win) {
+          this.turn.skip.play = true;
+          logSk(this, h, "zhuikong", `惴恐：${this.heroName(x)} 跳過這回合的出牌階段`);
+        } else {
+          this.turn.zhuikong = h.id;
+          logSk(this, h, "zhuikong", `惴恐：這回合 ${this.heroName(x)} 到 ${this.heroName(h)} 的距離算 1`);
+        }
+        return true;
+      },
+    },
+    mod: {
+      distance(h, v, ctx) {
+        const t = this.turn;
+        return t && t.zhuikong === h.id && ctx.from === t.hero && ctx.to === h ? 1 : v;
+      },
+    },
+  },
+  qiuyuan: {
+    name: "求援",
+    on: {
+      // 成為殺的目標：指定另一名角色交給你一張閃，不給的話他也成為這張殺的目標
+      *"card.target"(h, ctx) {
+        if (ctx.target !== h || !ctx.targets || !this.isSha(ctx.card)) return false;
+        const ts = this.others(h).filter((x) => x !== ctx.user && !ctx.targets.includes(x)).map((x) => x.id);
+        if (!ts.length) return false;
+        const a = yield this.ask(h.owner, "skill", A.pickTargets("求援：指定一名角色交給你一張閃，不給的話他也成為這張殺的目標？", ts, { min: 0, max: 1, def: [], data: sk(h, "qiuyuan") }));
+        if (!a.targets.length) return false;
+        const x = this.heroes[a.targets[0]];
+        const shans = x.hand.filter((c) => c.key === "shan");
+        let give = [];
+        if (shans.length) give = (yield this.ask(x.owner, "skill", A.pickCards(`求援：交給 ${this.heroName(h)} 一張閃？不給的話 ${this.heroName(x)} 也成為這張殺的目標`, shans, { min: 0, max: 1, def: [], data: sk(x, "qiuyuan") }))).cards;
+        if (give.length) {
+          yield* this.moveToHand(x, h, [this.cards[give[0]]], "求援");
+        } else {
+          ctx.targets.push(x);
+          logSk(this, h, "qiuyuan", `求援：${this.heroName(x)} 沒有交出閃，也成為這張殺的目標`);
+        }
+        return true;
+      },
+    },
+  },
+  longyin: {
+    name: "龍吟",
+    on: {
+      // 任何角色出牌階段用殺：可以棄一張牌讓這張殺不算次數；紅色的殺再摸一張
+      *"card.use"(h, ctx) {
+        const t = this.turn;
+        if (!t || t.hero !== ctx.hero || t.phase !== "play" || !this.isSha(ctx.card) || ctx.noCount || !this.cardsOf(h).length) return false;
+        const red = colorOf(this, ctx.card, ctx.hero) === "red";
+        const a = yield this.ask(h.owner, "skill", A.pickCards(`龍吟：棄一張牌，讓 ${this.heroName(ctx.hero)} 這張殺不算次數${red ? "（紅色殺：你再摸一張）" : ""}？`, this.cardsOf(h), { min: 0, max: 1, def: [], data: sk(h, "longyin") }));
+        if (!a.cards.length) return false;
+        yield* this.discardFrom(h, [this.cards[a.cards[0]]], "龍吟");
+        ctx.noCount = true;
+        logSk(this, h, "longyin", `龍吟：${this.heroName(ctx.hero)} 這張殺不算次數`);
+        if (red && h.alive) yield* this.drawCards(h, 1, "龍吟");
+        return true;
+      },
+    },
+  },
+  junxing: {
+    name: "峻刑",
+    active: {
+      // 出牌階段限一次：棄至少一張手牌指定一名其他角色，他棄一張類型都不同的手牌，否則翻面並摸 X 張
+      opt(h, t) {
+        if (t.used.junxing || !h.hand.length) return null;
+        const ts = this.others(h);
+        return ts.length ? { cards: h.hand.map((c) => c.id), minC: 1, maxC: h.hand.length, targets: ts.map((x) => x.id), minT: 1, maxT: 1, hint: "棄任意張手牌；對方要棄一張類型都不同的手牌，否則翻面並摸你棄的張數" } : null;
+      },
+      *run(h, cards, targets) {
+        this.turn.used.junxing = true;
+        const x = targets[0];
+        const types = new Set(cards.map((c) => this.cardKind(c)));
+        const n = cards.length;
+        yield* this.discardFrom(h, cards, "峻刑");
+        if (!x.alive) return;
+        const ok = x.hand.filter((c) => !types.has(this.cardKind(c)));
+        let drop = [];
+        if (ok.length) drop = (yield this.ask(x.owner, "skill", A.pickCards(`峻刑：棄一張${[...types].map((k) => KIND_NAME[k]).join("、")}以外的手牌？不棄就翻面並摸 ${n} 張`, ok, { min: 0, max: 1, def: [], data: sk(x, "junxing") }))).cards;
+        if (drop.length) return yield* this.discardFrom(x, [this.cards[drop[0]]], "峻刑");
+        logSk(this, h, "junxing", `峻刑：${this.heroName(x)} 沒有棄牌，翻面並摸 ${n} 張`);
+        yield* this.flip(x, "峻刑");
+        yield* this.drawCards(x, n, "峻刑");
+      },
+    },
+  },
+  yuce: {
+    name: "御策",
+    on: {
+      // 受到傷害後：展示一張手牌，傷害來源棄一張類型不同的手牌，否則你回復 1 點體力
+      *"damage.take.after"(h, ctx) {
+        if (ctx.target !== h || !h.alive || !h.hand.length) return false;
+        const a = yield this.ask(h.owner, "skill", A.pickCards("御策：展示一張手牌？傷害來源要棄一張類型不同的手牌，否則你回復 1 點體力", h.hand, { min: 0, max: 1, def: [], data: sk(h, "yuce") }));
+        if (!a.cards.length) return false;
+        const c = this.cards[a.cards[0]];
+        const kind = this.cardKind(c);
+        logSk(this, h, "yuce", `御策：${this.heroName(h)} 展示 ${this.cardText(c)}`);
+        const s = ctx.source;
+        if (s && s.alive) {
+          const ok = s.hand.filter((x) => this.cardKind(x) !== kind);
+          if (ok.length) {
+            const b = yield this.ask(s.owner, "skill", A.pickCards(`御策：棄一張${KIND_NAME[kind]}以外的手牌？不棄的話 ${this.heroName(h)} 回復 1 點體力`, ok, { min: 0, max: 1, def: [], data: sk(s, "yuce") }));
+            if (b.cards.length) {
+              yield* this.discardFrom(s, [this.cards[b.cards[0]]], "御策");
+              return true;
+            }
+          }
+        }
+        if (this.injured(h)) yield* this.recover(h, 1, h);
+        return true;
+      },
+    },
+  },
+  zhanjue: {
+    name: "戰絕",
+    active: {
+      // 出牌階段：全部手牌當決鬥使用，之後你和因此受傷的角色各摸一張；這個階段因此摸到 2 張就失效
+      opt(h, t) {
+        if ((t.zhanjue || 0) >= 2 || !h.hand.length) return null;
+        const v = this.virtualCard("juedou", h.hand);
+        const ts = this.others(h).filter((x) => this.canTarget(h, x, "juedou", v));
+        return ts.length ? { targets: ts.map((x) => x.id), minT: 1, maxT: 1, hint: "把全部手牌當【決鬥】使用，之後你和因此受傷的角色各摸一張" } : null;
+      },
+      *run(h, cards, targets) {
+        const t = this.turn;
+        const v = this.virtualCard("juedou", [...h.hand]);
+        v.skill = "zhanjue";
+        logSk(this, h, "zhanjue", `戰絕：${this.heroName(h)} 把全部手牌（${v.subs.length} 張）當【決鬥】使用`);
+        const hurt = t.hurt || (t.hurt = []);
+        const k = hurt.length;
+        yield* this.playCard(h, v, targets, {});
+        const ids = [...new Set(hurt.slice(k))];
+        if (h.alive) {
+          yield* this.drawCards(h, 1, "戰絕");
+          t.zhanjue = (t.zhanjue || 0) + 1;
+        }
+        for (const id of ids) {
+          const x = this.heroes[id];
+          if (x !== h && x.alive) yield* this.drawCards(x, 1, "戰絕");
+        }
+      },
+    },
+  },
+  qinwang: { name: "勤王" }, // 主公技：棄一張牌，蜀勢力隊友替你出殺、他摸一張（cards.js、combat.respondWays）
+  danji: {
+    name: "單騎",
+    on: {
+      // 覺醒技：準備階段手牌比體力多，場上有曹操 → 體力上限 -1，獲得馬術
+      *"phase.prepare"(h, ctx) {
+        if (ctx.hero !== h || used1(h, "danji") || h.hand.length <= h.hp) return false;
+        if (!this.alive().some((x) => x.key === "caocao")) return false;
+        once(h, "danji");
+        h.awakened = true;
+        this.log(`單騎覺醒：${this.heroName(h)} 體力上限 -1，獲得【馬術】`, { type: "awaken", hero: h.id, skill: "danji", timing: "awaken" });
+        yield* this.loseMaxHp(h, 1, "單騎");
+        if (!h.alive) return true;
+        if (!h.skills.includes("mashu")) h.skills.push("mashu");
+        yield* this.trigger("awaken", { hero: h, skill: "danji" });
+        return true;
       },
     },
   },

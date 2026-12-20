@@ -37,6 +37,12 @@ module.exports = {
     return t && this.kingdom(t) === "shu" ? t : null;
   },
 
+  // 劉諶的勤王：自己是主將、有牌可棄、隊友是蜀勢力
+  qinwangHelper(h) {
+    if (!this.hasSkill(h, "qinwang") || h.role !== "main" || !this.cardsOf(h).length) return null;
+    const t = this.teammate(h);
+    return t && this.kingdom(t) === "shu" ? t : null;
+  },
   // 需要打出閃／殺時，有哪些方法
   respondWays(h, need, o = {}) {
     const ways = [];
@@ -47,6 +53,8 @@ module.exports = {
     if (need === "sha") {
       const t = this.jijiangHelper(h);
       if (t) for (const c of t.hand) if (this.isSha(c)) ways.push({ way: "jijiang", cardId: c.id, from: t.id });
+      const q = this.qinwangHelper(h);
+      if (q) for (const c of q.hand) if (this.isSha(c) && !ways.some((w) => w.cardId === c.id)) ways.push({ way: "jijiang", cardId: c.id, from: q.id, skill: "qinwang" });
     }
     // 護駕：主將曹操要出閃，魏勢力隊友可以替他出
     if (need === "shan" && h.role === "main" && this.hasSkill(h, "hujia")) {
@@ -145,11 +153,22 @@ module.exports = {
     } else if (ans.way === "jijiang") {
       const c = this.cards[ans.cardId];
       const t = this.heroes[c.owner];
+      const w = ways.find((x) => x.way === "jijiang" && x.cardId === c.id);
+      const qw = w && w.skill === "qinwang";
+      if (qw) yield* this.qinwangCost(h);
       yield* this.discardPlayed(t, [c]);
       card = this.virtualCard(need, [c]);
-      this.log(`${need === "shan" ? "護駕" : "激將"}：${this.heroName(t)} 替 ${this.heroName(h)} 打出 ${this.cardText(c)}`, { type: "respond", hero: h.id, need, card: c.id });
+      this.log(`${need === "shan" ? "護駕" : qw ? "勤王" : "激將"}：${this.heroName(t)} 替 ${this.heroName(h)} 打出 ${this.cardText(c)}`, { type: "respond", hero: h.id, need, card: c.id });
+      if (qw && t.alive) yield* this.drawCards(t, 1, "勤王");
     }
     return card;
+  },
+  // 勤王的代價：主將先棄一張牌
+  *qinwangCost(h) {
+    const cs = this.cardsOf(h);
+    if (!cs.length) return;
+    const a = yield this.ask(h.owner, "skill", A.pickCards("勤王：先棄一張牌", cs, { min: 1, max: 1, def: [cs[0].id], data: { hero: h.id, skill: "qinwang" } }));
+    yield* this.discardFrom(h, [this.cards[a.cards[0]]], "勤王");
   },
   // 打出的牌直接進棄牌堆
   *discardPlayed(owner, cards) {
@@ -418,6 +437,13 @@ module.exports = {
     }
     ctx.n = n;
     t.hp -= n;
+    // 這回合每位武將造成的傷害（武繼）
+    if (ctx.source && this.turn) {
+      const d = this.turn.dealt || (this.turn.dealt = {});
+      d[ctx.source.id] = (d[ctx.source.id] || 0) + n;
+    }
+    // 這回合受到傷害的人（戰絕）
+    if (this.turn) (this.turn.hurt || (this.turn.hurt = [])).push(t.id);
     const el = ctx.element === "fire" ? "火焰" : ctx.element === "thunder" ? "雷電" : "";
     this.log(`${this.heroName(t)} 受到 ${n} 點${el}傷害${ctx.source ? `（來源：${this.heroName(ctx.source)}）` : ""}，體力 ${t.hp}/${t.maxHp}`, {
       type: "damage",
@@ -688,6 +714,7 @@ module.exports = {
         dodgeNeeded: 1,
         ignoreArmor: !!(user.equip.weapon && user.equip.weapon.key === "qinggang"),
         done: new Set(),
+        targets, // 求援：可以再加目標（for…of 會跑到新加的）
       };
       // 成為目標時（流離可能轉走目標；換人就再觸發一次）
       let prev = null;

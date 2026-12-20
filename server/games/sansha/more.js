@@ -29,6 +29,31 @@ module.exports = {
     [ca, cb].forEach((c) => c.zone === "process" && this.toDiscard(c));
     return res;
   },
+  // 牌的類型（峻刑、御策）：基本／錦囊（含延時）／裝備
+  cardKind(c) {
+    const t = this.cardDefs[c.key].type;
+    return t === "basic" ? "basic" : t === "trick" || t === "delay" ? "trick" : "equip";
+  },
+  // 甘露：兩名角色交換裝備區的全部裝備（算失去裝備：白銀獅子、梟姬…會觸發）
+  *swapEquips(a, b) {
+    const ea = this.cardsOf(a, { hand: false, equip: true });
+    const eb = this.cardsOf(b, { hand: false, equip: true });
+    const move = (c, to) => {
+      const slot = this.cardDefs[c.key].type;
+      const from = this._take(c);
+      c.zone = "equip";
+      c.owner = to.id;
+      to.equip[slot] = c;
+      return { card: c, from };
+    };
+    const la = ea.map((c) => move(c, b));
+    const lb = eb.map((c) => move(c, a));
+    this.log(`${this.heroName(a)}（${ea.map((c) => this.cardText(c)).join("、") || "無"}）和 ${this.heroName(b)}（${eb.map((c) => this.cardText(c)).join("、") || "無"}）交換裝備`, { type: "info", hero: a.id });
+    yield* this.afterLose(a, la);
+    yield* this.afterLose(b, lb);
+    for (const x of la) yield* this.trigger("equip.on", { hero: b, card: x.card });
+    for (const x of lb) yield* this.trigger("equip.on", { hero: a, card: x.card });
+  },
   // 翻面（蓋牌⇄正常）
   *flip(h, why) {
     h.flipped = !h.flipped;

@@ -57,6 +57,20 @@
     { "key": "chengong", "name": "陳宮", "kingdom": "qun", "hp": 3, "gender": "m", "skills": ["mingce", "zhichi"], "look": { "hat": "daoguan", "beard": "goatee", "accent": "#5a5a7a", "eyes": 1, "brows": 0 } },
     { "key": "lingtong", "name": "凌統", "kingdom": "wu", "hp": 4, "gender": "m", "skills": ["xuanfeng"], "look": { "hat": "helmet", "beard": "none", "accent": "#c86a3a", "eyes": 1, "brows": 1 } },
     { "key": "fazheng", "name": "法正", "kingdom": "shu", "hp": 3, "gender": "m", "skills": ["enyuan", "xuanhuo"], "look": { "hat": "daoguan", "beard": "goatee", "accent": "#3a5a3a", "eyes": 1, "brows": 1 } },
-    { "key": "zhangchunhua", "name": "張春華", "kingdom": "wei", "hp": 3, "gender": "f", "skills": ["jueqing", "shangshi"], "look": { "hat": "bun", "beard": "none", "accent": "#4a2a4a", "eyes": 1, "brows": 1, "blush": true } }
+    { "key": "zhangchunhua", "name": "張春華", "kingdom": "wei", "hp": 3, "gender": "f", "skills": ["jueqing", "shangshi"], "look": { "hat": "bun", "beard": "none", "accent": "#4a2a4a", "eyes": 1, "brows": 1, "blush": true } },
+    { "key": "zhenji", "name": "甄姬", "kingdom": "wei", "hp": 3, "gender": "f", "skills": ["qingguo", "luoshen"], "look": { "hat": "bun", "beard": "none", "accent": "#3f8a8a", "eyes": 0, "brows": 0, "blush": true } },
+    { "key": "pangde", "name": "龐德", "kingdom": "qun", "hp": 4, "gender": "m", "skills": ["mashu", "mengjin"], "look": { "hat": "helmet", "beard": "bushy", "accent": "#6a4a2a", "eyes": 1, "brows": 1 } },
+    { "key": "xingcai", "name": "星彩", "kingdom": "shu", "hp": 3, "gender": "f", "skills": ["shenxian", "qiangwu"], "look": { "hat": "pony", "beard": "none", "accent": "#a8322d", "eyes": 1, "brows": 1, "blush": true, "colors": { "main": "#2a2a2e", "sub": "#a8322d"  } }},
+    { "key": "guanyinping", "name": "關銀屏", "kingdom": "shu", "hp": 3, "gender": "f", "skills": ["xueji", "huxiao", "wuji"], "look": { "hat": "pony", "beard": "none", "accent": "#2f7d4f", "eyes": 1, "brows": 1, "blush": true, "colors": { "main": "#2f6b3a", "sub": "#8c1c22"  } }},
+    { "key": "sunjian", "name": "孫堅", "kingdom": "wu", "hp": 4, "gender": "m", "skills": ["yinghun"], "look": { "hat": "helmet", "beard": "short", "accent": "#a8322d", "eyes": 1, "brows": 1 } },
+    { "key": "spsunshangxiang", "name": "SP孫尚香", "kingdom": "shu", "hp": 3, "gender": "f", "skills": ["jieyin", "xiaoji"], "look": { "hat": "pony", "beard": "none", "accent": "#2f7d4f", "eyes": 1, "brows": 1, "blush": true } },
+    { "key": "wuguotai", "name": "吳國太", "kingdom": "wu", "hp": 3, "gender": "f", "skills": ["ganlu", "buyi"], "look": { "hat": "bun", "beard": "none", "accent": "#8a3a5a", "eyes": 0, "brows": 0 } },
+    { "key": "guanxingzhangbao", "name": "關興張苞", "kingdom": "shu", "hp": 4, "gender": "m", "skills": ["fuhun"], "look": { "hat": "helmet", "beard": "none", "accent": "#2f6b3a", "eyes": 1, "brows": 1 } },
+    { "key": "panzhangmazhong", "name": "潘璋馬忠", "kingdom": "wu", "hp": 4, "gender": "m", "skills": ["duodao", "anjian"], "look": { "hat": "turban", "hatColor": "#5a3a2a", "beard": "bushy", "accent": "#8a5a2a", "eyes": 1, "brows": 1 } },
+    { "key": "fuhuanghou", "name": "伏皇后", "kingdom": "qun", "hp": 3, "gender": "f", "skills": ["zhuikong", "qiuyuan"], "look": { "hat": "crown", "beard": "none", "accent": "#c8a03a", "eyes": 0, "brows": 0, "blush": true } },
+    { "key": "guanping", "name": "關平", "kingdom": "shu", "hp": 4, "gender": "m", "skills": ["longyin"], "look": { "hat": "helmet", "beard": "none", "accent": "#2f7d4f", "eyes": 1, "brows": 1 } },
+    { "key": "manchong", "name": "滿寵", "kingdom": "wei", "hp": 3, "gender": "m", "skills": ["junxing", "yuce"], "look": { "hat": "daoguan", "beard": "goatee", "accent": "#3a4a6a", "eyes": 1, "brows": 1 } },
+    { "key": "liuchen", "name": "劉諶", "kingdom": "shu", "hp": 4, "gender": "m", "skills": ["zhanjue", "qinwang"], "look": { "hat": "crown", "beard": "none", "accent": "#3a7a5a", "eyes": 1, "brows": 1 } },
+    { "key": "jspguanyu", "name": "JSP關羽", "kingdom": "wei", "hp": 4, "gender": "m", "skills": ["wusheng", "danji"], "look": { "top": "robe", "colors": { "main": "#3b3b6b", "sub": "#8c1c22", "skin": "#c0604a"  }, "face": { "brows": "thick"  }, "hat": "turban", "hatColor": "#3b3b6b", "beard": "long", "accent": "#3b3b6b", "eyes": 1, "brows": 1 } }
   ]
 }
