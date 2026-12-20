@@ -70,6 +70,11 @@ app.get("/api/info", (req, res) => {
 app.get("/api/records/status", async (req, res) => {
   res.json(await records.status());
 });
+// 殺三國武將列表（12-20）：全部武將＋技能說明，iPad 開局前看、關掉不出場
+app.get("/api/sansha/heroes", (req, res) => {
+  const G = require("./games/sansha");
+  res.json({ heroes: Object.values(G.DEFS.heroes).map((h) => ({ key: h.key, name: h.name, kingdom: h.kingdom, hp: h.hp, skills: h.skills, img: h.img })), skills: G.DEFS.skills, min: G.MIN_HEROES });
+});
 // 殺三國排行榜資料（玩家榜、武將榜、個人頁）
 app.get("/api/records/sansha", async (req, res) => {
   try {

@@ -343,6 +343,8 @@
   "quiz.hostReveal": "⏭ Reveal now",
   "home.sanshaRank": "🏆 Sansha leaderboard",
   "screen.sanshaRank": "Leaderboard",
+  "screen.sanshaHeroes": "Heroes",
+  "screen.sanshaHeroesOff": "Heroes ({n} off)",
   "auth.signIn": "🔑 Sign in with Google",
   "auth.why": "Optional: signed-in games count on the leaderboard",
   "auth.busy": "Signing in…",

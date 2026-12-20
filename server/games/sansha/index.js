@@ -46,6 +46,8 @@ const BOT_MS = 1100;
 const BEAT_MS = 2500; // 判定翻牌後停幾毫秒（等 iPad 判定動畫）
 // iPad 可以代答的詢問
 const SCREEN_KINDS = new Set(["toss", "draft"]);
+// 選將一次抽 10 張（flow.js draft），開著的武將至少要這麼多
+const MIN_HEROES = 10;
 
 class SanshaGame {
   constructor(room, options) {
@@ -59,7 +61,11 @@ class SanshaGame {
       if (ids.length > 1) throw new GameError("err.maxPlayers", "電腦對手模式只能 1 位玩家", { max: 1 });
       ids.push(BOT_PID);
     } else if (ids.length !== 2) throw new GameError("err.maxPlayers", "殺三國需要剛好 2 位玩家", { max: 2 });
-    this.engine = new Engine(ids.slice(0, 2), { rng: o.rng || Math.random });
+    // 12-20 武將列表：iPad 關掉的武將不進選將池（開著的少於 10 位就不理會，選將一次要抽 10 張）
+    const off = new Set(Array.isArray(o.off) ? o.off : []);
+    const keys = HERO_DATA.heroes.map((h) => h.key).filter((k) => !off.has(k));
+    this.heroOff = keys.length >= MIN_HEROES ? [...off].filter((k) => DEFS.heroes[k]) : [];
+    this.engine = new Engine(ids.slice(0, 2), { rng: o.rng || Math.random, heroKeys: this.heroOff.length ? keys : undefined });
     // 判定後停一下讓 iPad 演完；測試會帶 rng（固定亂數），那時預設不停
     this.engine.beatMs = o.beatMs !== undefined ? o.beatMs : o.rng ? 0 : BEAT_MS;
     this.botRng = o.rng || Math.random;
@@ -406,5 +412,9 @@ SanshaGame.meta = {
   level: 5,
   color: ["#9e2a22", "#274c77"],
 };
+
+// 武將列表（GET /api/sansha/heroes）用
+SanshaGame.DEFS = DEFS;
+SanshaGame.MIN_HEROES = MIN_HEROES;
 
 module.exports = SanshaGame;

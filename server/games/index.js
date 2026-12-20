@@ -68,8 +68,10 @@ function gated(Real) {
       this.room.game = g;
       g.start();
     }
-    onHostAction(type) {
+    onHostAction(type, data) {
       if (type === "next") this.begin();
+      // 說明畫面還能改開局選項（12-20 殺三國武將列表：關掉的武將 off）
+      else if (type === "options" && data && typeof data === "object") this.options = { ...(this.options || {}), ...data };
     }
     onPlayerAction() {}
     streamFilter() {

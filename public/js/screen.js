@@ -588,7 +588,37 @@
         <h1 class="title">${esc(tOr(`game.${g.id}.name`, g.name))}${t2(`game.${g.id}.name`)}</h1>
         ${PG.howtoCard(g.id, "screen", { cls: "fade-up hc-big", t2 })}
         <div class="muted howto-hint">${t("screen.howtoHint")}</div>
+        ${g.id === "sansha" ? `<button class="btn secondary" data-action="sansha-heroes" id="heroBtn">${sanshaHeroLabel()}</button>` : ""}
       </section>`;
+  }
+
+  // 殺三國武將列表（12-20）：關掉的武將記在這台 iPad，開局時當成選項 off 帶給伺服器
+  function sanshaOff() {
+    try {
+      const a = JSON.parse(store("pg:sansha:off") || "[]");
+      return Array.isArray(a) ? a : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function sanshaHeroLabel() {
+    const n = sanshaOff().length;
+    return "⚔️ " + (n ? t("screen.sanshaHeroesOff", { n }) : t("screen.sanshaHeroes"));
+  }
+  function startOptions(gameId) {
+    const o = { ...(gameOptions[gameId] || {}) };
+    if (gameId === "sansha") o.off = sanshaOff();
+    return o;
+  }
+  function openSanshaHeroes() {
+    PG.openSanshaHeroes({
+      onDone(off) {
+        const b = document.getElementById("heroBtn");
+        if (b) b.textContent = sanshaHeroLabel();
+        // 已經在開頭說明畫面：改的名單也要告訴伺服器（遊戲到按開始才真的建立）
+        if (state.game && state.game.id === "sansha" && state.game.phase === "howto") cmd("game", { type: "options", data: { off } });
+      },
+    });
   }
 
   function lobbyStage2Html() {
@@ -603,6 +633,7 @@
           <div class="acts">
             <span id="startHint"></span>
             <button class="btn secondary" data-action="sansha-rank" id="rankBtn" hidden>🏆 ${t("screen.sanshaRank")}</button>
+            <button class="btn secondary" data-action="sansha-heroes" id="heroBtn" hidden></button>
             <button class="btn secondary" data-action="show-howto" id="howtoBtn">📖 ${t("screen.showHowto")}</button>
             <button class="btn secondary" data-action="step" data-step="1">${t("screen.backStep1")}</button>
             <button class="btn big" data-action="start" id="startBtn">${t("screen.start")}</button>
@@ -653,6 +684,9 @@
     const hwBtn = document.getElementById("howtoBtn");
     hwBtn.hidden = !(gm && gm.available && PG.howtoKeys(gm.id, "screen").length);
     document.getElementById("rankBtn").hidden = selectedGame !== "sansha";
+    const heroBtn = document.getElementById("heroBtn");
+    heroBtn.hidden = selectedGame !== "sansha";
+    heroBtn.textContent = sanshaHeroLabel();
     // 房間總分排行（12-18）：有人拿過分才顯示按鈕
     document.getElementById("scoreBtn").hidden = !state.room.scoreboard;
     const opts = (gameOptions[selectedGame] = gameOptions[selectedGame] || {});
@@ -1087,7 +1121,7 @@
       updateStage2();
     } else if (a === "start") {
       speech.unlock();
-      cmd("start", { gameId: selectedGame, options: gameOptions[selectedGame] || {} });
+      cmd("start", { gameId: selectedGame, options: startOptions(selectedGame) });
     } else if (a === "kick") {
       const p = playerById(el.dataset.id);
       if (p && confirm(t("screen.confirmKick", { name: p.name }))) cmd("kick", { playerId: p.id });
@@ -1098,6 +1132,8 @@
       if (confirm(t("screen.confirmReset"))) cmd("resetScores");
     } else if (a === "score-board") {
       PG.openScoreboard("screen", state.room.scoreboard, { code: state.room.code });
+    } else if (a === "sansha-heroes") {
+      openSanshaHeroes();
     } else if (a === "sansha-rank") {
       PG.openSanshaRank();
     } else if (a === "show-howto") {
@@ -1115,7 +1151,7 @@
       speech.unlock();
       const gameId = state.game.id;
       await cmd("end");
-      cmd("start", { gameId, options: gameOptions[gameId] || {} });
+      cmd("start", { gameId, options: startOptions(gameId) });
     }
   }
   document.addEventListener("click", (e) => {

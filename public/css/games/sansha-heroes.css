@@ -1,0 +1,38 @@
+/* 殺三國武將列表（12-20，js/games/sansha-heroes.js） */
+.sxh { position: fixed; inset: 0; z-index: 900; text-align: left; background: rgba(10, 8, 14, 0.72); display: flex; align-items: center; justify-content: center; font-family: inherit; }
+.sxh-md { width: calc(100vw - 64px); height: calc(100vh - 56px); max-width: 1500px; background: #f6efe2; border-radius: 22px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; overflow: hidden; color: #2a1a10; }
+.sxh-load, .sxh-empty { margin: auto; font-size: 20px; color: #6a5a40; text-align: center; line-height: 2.4; }
+.sxh-hd { display: flex; align-items: center; gap: 12px; padding: 16px 22px 12px; border-bottom: 2px solid #e2d6bf; flex-wrap: wrap; }
+.sxh-hd h2 { margin: 0; font-size: 26px; color: #5a1f1a; }
+.sxh-hd .cnt { font-size: 16px; color: #6a5a40; background: #fff; padding: 6px 14px; border-radius: 99px; }
+.sxh-hd .cnt b { color: #9e2a22; font-size: 19px; }
+.sxh-hd .cnt.bad { background: #ffe3dc; color: #9e2a22; font-weight: 700; }
+.sxh-hd .sp { flex: 1; }
+.sxh-btn { border: 0; border-radius: 12px; padding: 10px 16px; font-size: 16px; background: #e9dcc3; color: #4a3a20; font-weight: 700; cursor: pointer; font-family: inherit; }
+.sxh-btn.p { background: #9e2a22; color: #fff; min-width: 84px; }
+.sxh-btn:disabled { opacity: 0.4; cursor: default; }
+.sxh-flt { display: flex; gap: 8px; padding: 10px 22px; align-items: center; flex-wrap: wrap; }
+.sxh-flt .chip { padding: 7px 15px; border-radius: 99px; background: #fff; border: 2px solid #e2d6bf; font-size: 15px; color: #5a4a30; cursor: pointer; font-family: inherit; }
+.sxh-flt .chip.a { background: #5a1f1a; color: #fff; border-color: #5a1f1a; }
+.sxh-flt .note { margin-left: auto; font-size: 13px; color: #8a7a60; }
+.sxh-grid { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 22px 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-content: start; }
+@media (max-width: 1000px) { .sxh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sxh .hc { display: flex; gap: 12px; background: #fff; border-radius: 14px; padding: 10px; box-shadow: 0 2px 0 #e2d6bf; cursor: pointer; transition: opacity 0.15s; }
+.sxh .hc.off { opacity: 0.45; }
+.sxh .hc.off .pic { filter: grayscale(1); }
+.sxh .hc.full { outline: 3px solid #e7c66b; }
+.sxh .pic { position: relative; width: 92px; flex: none; }
+.sxh .pic img, .sxh .pic .none { width: 92px; height: 138px; object-fit: cover; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #8a7a60; color: #fff; font-size: 38px; font-weight: 900; }
+.sxh .kd { position: absolute; left: 4px; top: 4px; color: #fff; font-weight: 900; font-size: 14px; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+.sxh .nw { position: absolute; right: 4px; top: 4px; background: #f2c14e; color: #5a1f1a; font-size: 12px; font-weight: 900; padding: 2px 6px; border-radius: 6px; }
+.sxh .bd { flex: 1; min-width: 0; }
+.sxh .top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.sxh .top b { font-size: 18px; }
+.sxh .hp { color: #d8473b; font-size: 12px; letter-spacing: -1px; }
+.sxh .tg { margin-left: auto; width: 52px; height: 30px; border: 0; padding: 0; border-radius: 99px; background: #bbb; position: relative; flex: none; cursor: pointer; }
+.sxh .tg i { position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+.sxh .tg.on { background: #2f9d5a; }
+.sxh .tg.on i { left: 25px; }
+.sxh .sk { font-size: 12.5px; line-height: 1.4; color: #4a3a2a; margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sxh .hc.full .sk { -webkit-line-clamp: unset; display: block; font-size: 14px; }
+.sxh .sk em { font-style: normal; font-weight: 900; color: #9e2a22; margin-right: 5px; background: #f6e3d0; padding: 0 5px; border-radius: 4px; }

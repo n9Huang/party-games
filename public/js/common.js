@@ -285,6 +285,22 @@
     document.body.appendChild(s);
   }
 
+  // 殺三國武將列表（12-20）：用到才載入 js/games/sansha-heroes.js＋css
+  function openSanshaHeroes(opts) {
+    if (!document.querySelector("link[data-heroes-css]")) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "css/games/sansha-heroes.css";
+      link.dataset.heroesCss = "1";
+      document.head.appendChild(link);
+    }
+    if (PG.sanshaHeroes) return PG.sanshaHeroes.open(opts);
+    const s = document.createElement("script");
+    s.src = "js/games/sansha-heroes.js";
+    s.onload = () => PG.sanshaHeroes && PG.sanshaHeroes.open(opts);
+    document.body.appendChild(s);
+  }
+
   // 房間總分排行（12-18）：用到才載入 js/scoreboard.js＋css；role "screen"｜"phone"，board 是伺服器給的排行
   function openScoreboard(role, board, room) {
     if (!document.querySelector("link[data-sb-css]")) {
@@ -301,5 +317,5 @@
     document.body.appendChild(s);
   }
 
-  Object.assign(PG, { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame, setExtraLangs, howtoKeys, howtoCard, openSanshaRank, openScoreboard });
+  Object.assign(PG, { socket, emit, serverNow, esc, store, toast, fmtScore, fmtSec, showOverlay, hideOverlay, fx, games, loadGame, setExtraLangs, howtoKeys, howtoCard, openSanshaRank, openSanshaHeroes, openScoreboard });
 })();
