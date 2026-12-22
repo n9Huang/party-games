@@ -355,13 +355,12 @@ const SKILLS = {
   guhuo: {
     name: "蠱惑",
     active: {
-      // 兩人對戰改寫：出牌階段限一次；對手決定要不要質疑
-      opt(h, t) {
-        if (t.used.guhuo || !h.hand.length || !this.guhuoKeys(h).length) return null;
-        return { cards: h.hand.map((c) => c.id), minC: 1, maxC: 1, targets: [], minT: 0, maxT: 0, hint: "蓋一張手牌，聲明它是某張基本牌或錦囊；對手可以質疑" };
+      // 12-23 使用者改：每名角色的回合限一次（自己回合外也可以當殺、閃、桃、酒、無懈打出 → respondWays、wuxieSpec、dying）
+      opt(h) {
+        if (!this.guhuoReady(h) || !this.guhuoKeys(h).length) return null;
+        return { cards: h.hand.map((c) => c.id), minC: 1, maxC: 1, targets: [], minT: 0, maxT: 0, hint: "蓋一張手牌，聲明它是任意一張基本牌或普通錦囊；對手可以質疑" };
       },
       *run(h, cards) {
-        this.turn.used.guhuo = true;
         const c = cards[0];
         const keys = this.guhuoKeys(h);
         const a = yield this.ask(h.owner, "skill", A.pickOne("蠱惑：聲明這張牌是什麼？", keys.map((k) => ({ v: k, label: this.cardDefs[k].name })), { data: sk(h, "guhuo") }));
@@ -369,40 +368,21 @@ const SKILLS = {
         const o = this.cardOption(h, { id: "view", key: k, virtual: true, subs: [] }, k);
         let targets = [];
         if (o && o.maxT > 0 && !(o.targets.length === 1 && o.targets[0] === h.id)) {
-          const b = yield this.ask(h.owner, "skill", A.pickTargets(`蠱惑：【${this.cardDefs[k].name}】的目標`, o.targets, { min: o.minT, max: o.maxT, check: o.check, data: sk(h, "guhuo") }));
+          // 逾時的預設目標也要合規則（借刀：拿刀的人殺得到第二位）
+          let def = o.targets.slice(0, o.minT);
+          if (o.check && !o.check(def)) for (const x of o.targets) for (const y of o.targets) if (x !== y && o.minT === 2 && !o.check(def) && o.check([x, y])) def = [x, y];
+          const b = yield this.ask(h.owner, "skill", A.pickTargets(`蠱惑：【${this.cardDefs[k].name}】的目標${k === "jiedao" ? "（先選拿刀的人，再選他要殺誰）" : ""}`, o.targets, { min: o.minT, max: o.maxT, def, check: o.check, data: sk(h, "guhuo") }));
           targets = b.targets.map((id) => this.heroes[id]);
         } else if (o && o.targets.length === 1 && o.targets[0] === h.id) targets = [h];
-        const from = this._take(c);
-        this._put(c, "process");
-        yield* this.afterLose(h, [{ card: c, from }]);
-        logSk(this, h, "guhuo", `蠱惑：${this.heroName(h)} 蓋下一張牌，聲明是【${this.cardDefs[k].name}】`);
-        const foes = this.alive().filter((x) => this.isEnemy(h, x));
-        const pid = foes.length ? foes[0].owner : null;
-        let doubt = null;
-        if (pid) {
-          const ch = [{ v: "no", label: "不質疑" }, ...foes.map((x) => ({ v: x.id, label: `質疑（猜錯 ${this.heroName(x)} 失去 1 點體力）` }))];
-          const q = yield this.ask(pid, "skill", A.pickOne(`蠱惑：${this.heroName(h)} 說這張是【${this.cardDefs[k].name}】，要質疑嗎？`, ch, { def: "no", data: { hero: h.id, skill: "guhuo" } }));
-          if (q.v !== "no") doubt = this.heroes[q.v];
-        }
-        this.log(`蠱惑：亮出 ${this.cardText(c)}`, { type: "show", hero: h.id, card: c.id });
-        if (doubt) {
-          if (c.key === k || (k === "sha" && this.isSha(c))) {
-            logSk(this, h, "guhuo", `質疑錯誤：${this.heroName(doubt)} 失去 1 點體力`);
-            yield* this.loseHp(doubt, 1, "蠱惑");
-          } else {
-            logSk(this, h, "guhuo", "質疑正確：這張牌作廢");
-            this.toDiscard(c);
-            return;
-          }
-        }
+        if (!(yield* this.guhuoCheck(h, c, k))) return;
         if (!h.alive) return this.toDiscard(c);
         targets = targets.filter((x) => x.alive);
         if (o && o.minT > 0 && !targets.length) return this.toDiscard(c);
-        const v = this.virtualCard(k, [c]);
-        yield* this.playCard(h, v, targets, {});
+        yield* this.playCard(h, this.virtualCard(k, [c]), targets, {});
       },
     },
   },
+  chanyuan: { name: "纏怨" }, // 鎖定技：不能質疑蠱惑（more.js guhuoCheck）；體力 1 點時其他技能失效（engine.skillsOf）
 
   // ================= 火 =================
   quhu: {
@@ -867,6 +847,7 @@ const SKILLS = {
       *run(h, cards, targets) {
         this.turn.used.tiaoxin = true;
         const x = targets[0];
+        logSk(this, h, "tiaoxin", `挑釁：${this.heroName(h)} 要 ${this.heroName(x)} 對他出殺`);
         const ok = this.canTarget(x, h, "sha") ? yield* this.forcedSha(x, [h], "挑釁") : false;
         if (!ok && x.alive && h.alive && this.cardsOf(x).length) {
           const c = yield* this.chooseCardOf(h, x, { prompt: "挑釁：選一張棄置" });

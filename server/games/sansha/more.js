@@ -144,7 +144,11 @@ module.exports = {
       return false;
     }
     let card;
-    if (ans.way === "card") {
+    if (ans.way === "guhuo") {
+      const c = this.cards[ans.cardId];
+      if (!(yield* this.guhuoCheck(a, c, "sha"))) return yield* this.forcedSha(a, victims, why); // 作廢：再問一次要不要出別張
+      card = this.virtualCard("sha", [c]);
+    } else if (ans.way === "card") {
       card = this.cards[ans.cardId];
       yield* this.useCards(a, [card]);
     } else if (ans.way === "zhangba") {
@@ -169,9 +173,42 @@ module.exports = {
     yield* this.useSha(a, card, [v], { counted: false });
     return true;
   },
-  // 蠱惑可以聲明的牌（現在能用的基本牌、普通錦囊）
+  // ---------- 蠱惑（12-23 使用者改）：每名角色的回合限一次，蓋一張手牌當任意基本牌或普通錦囊，使用或打出都可以 ----------
+  guhuoReady(h) {
+    return !!(h.alive && this.turn && this.hasSkill(h, "guhuo") && h.hand.length && !this.turn.used["guhuo:" + h.id]);
+  },
+  // 某位玩家現在能用蠱惑的武將（無懈、救人用）
+  guhuoHero(pid) {
+    return this.alive().find((x) => x.owner === pid && this.guhuoReady(x)) || null;
+  },
+  // 蓋牌、聲明、只問對方質疑；回傳 true＝照聲明有效（牌留在結算區，由呼叫的人接著處理），false＝作廢（已進棄牌堆）
+  *guhuoCheck(h, c, k) {
+    this.turn.used["guhuo:" + h.id] = true;
+    const nm = this.cardDefs[k].name;
+    const from = this._take(c);
+    this._put(c, "process");
+    this.log(`蠱惑：${this.heroName(h)} 蓋下一張牌，聲明是【${nm}】`, { type: "skill", hero: h.id, skill: "guhuo" });
+    yield* this.afterLose(h, [{ card: c, from }]);
+    // 不問自己人；有「纏怨」的不能質疑
+    const foes = this.fromNext(h).filter((x) => x.alive && this.isEnemy(h, x) && !x.skills.includes("chanyuan"));
+    if (!foes.length) return true;
+    const ch = [{ v: "no", label: "不質疑" }, ...foes.map((x) => ({ v: x.id, label: `${this.heroName(x)} 質疑（猜錯會得到【纏怨】）` }))];
+    const q = yield this.ask(foes[0].owner, "skill", A.pickOne(`蠱惑：${this.heroName(h)} 說這張是【${nm}】，要質疑嗎？`, ch, { def: "no", data: { hero: h.id, skill: "guhuo" } }));
+    if (q.v === "no") return true; // 沒人質疑：不翻開
+    const d = this.heroes[q.v];
+    this.log(`蠱惑：${this.heroName(d)} 質疑，翻開是 ${this.cardText(c)}`, { type: "show", hero: h.id, card: c.id });
+    if (c.key === k || (k === "sha" && this.isSha(c))) {
+      d.skills = [...d.skills, "chanyuan"];
+      this.log(`質疑錯誤：${this.heroName(d)} 獲得【纏怨】`, { type: "skill", hero: d.id, skill: "chanyuan" });
+      return true;
+    }
+    this.log(`質疑正確：這張【${nm}】作廢`, { type: "info", hero: h.id });
+    this.toDiscard(c);
+    return false;
+  },
+  // 出牌階段可以聲明的牌（現在能用的基本牌、普通錦囊）
   guhuoKeys(h) {
-    const keys = ["sha", "tao", "jiu", "juedou", "chai", "shun", "wuzhong", "nanman", "wanjian", "taoyuan", "wugu", "jiedao", "huogong", "tiesuo"];
+    const keys = ["sha", "sha_fire", "sha_thunder", "tao", "jiu", "juedou", "chai", "shun", "wuzhong", "nanman", "wanjian", "taoyuan", "wugu", "jiedao", "huogong", "tiesuo", "shuiyan", "shengdong", "zengbing"];
     return keys.filter((k) => this.cardOption(h, { id: "view", key: k, virtual: true, subs: [] }, k));
   },
   // 化身（左慈）：從沒上場的武將抽 n 張

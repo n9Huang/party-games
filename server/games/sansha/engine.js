@@ -255,8 +255,12 @@ class Engine {
   kingdom(h) {
     return this.heroDefs[h.key].kingdom;
   }
+  // 現在有效的武將技能：有「纏怨」而且體力剛好 1 點時，其他技能失效（12-23 使用者）
+  skillsOf(h) {
+    return h.hp === 1 && h.skills.includes("chanyuan") ? ["chanyuan"] : h.skills;
+  }
   hasSkill(h, sk) {
-    return h.skills.includes(sk);
+    return this.skillsOf(h).includes(sk);
   }
   // 轉化技（把牌當成另一張牌）：when＝play（出牌階段使用）／sha、shan（打出回應）／wuxie／tao（救人）
   // 規則寫在 skills.js 的 view：[{ as, when:[…], n（張數，預設 1）, zone（"hand"＝只有手牌；"all"＝手牌＋裝備）, filter(h, c), cond(h, when), check(cards) }]
@@ -527,7 +531,7 @@ class Engine {
   // ================= 時機與查詢 =================
   // 某位武將目前有的「技能來源」：武將技能＋規則效果（補給）＋裝備
   sourcesOf(h) {
-    const out = [...h.skills];
+    const out = [...this.skillsOf(h)];
     if (h.role === "main") out.push("buji", "gujun");
     for (const s of EQUIP_SLOTS) if (h.equip[s]) out.push("eq:" + h.equip[s].key);
     return out;

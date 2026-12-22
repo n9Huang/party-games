@@ -105,7 +105,7 @@ module.exports = {
     }
     for (const y of this.alive()) {
       if (y === h) continue;
-      for (const src of y.skills) {
+      for (const src of this.skillsOf(y)) {
         const d = SKS[src];
         if (!d || !d.lend) continue;
         const o = d.lend.opt.call(this, h, y, t);
@@ -476,12 +476,15 @@ module.exports = {
       const a = answers[ask];
       if (a.skipAll && !W.noWx.includes(ask)) W.noWx.push(ask);
       const c = a && a.cardId ? this.cards[a.cardId] : null;
+      const gh = !!(a && a.guhuo);
       if (!c || (c.zone !== "hand" && c.zone !== "equip")) {
         this.log(`${this.sideName(ask)}不出無懈可擊`, { type: "pass", pid: ask, need: "wuxie" });
         break;
       }
       const by = this.heroes[c.owner];
-      cancelled = yield* this.playWuxie(c, "wugu", x, cancelled);
+      const r = yield* this.playWuxie(c, "wugu", x, cancelled, gh);
+      if (r === null) continue; // 蠱惑被識破：再問同一方
+      cancelled = r;
       if (cancelled) last = by; // last＝目前擋下拿牌的那張無懈是誰出的
     }
     this.tableClose(tb, cancelled ? "blocked" : "ok");
@@ -491,6 +494,9 @@ module.exports = {
 
   *doJiedao(h, a, b) {
     if (yield* this.wuxie("jiedao", a, h)) return;
+    yield* this.jiedaoSha(h, a, b);
+  },
+  *jiedaoSha(h, a, b) {
     if (!a.alive || !b.alive || !a.equip.weapon) return;
     // 問 A：要對 B 出殺，還是把武器交給 h
     const ways = this.respondWays(a, "sha", {});
@@ -503,7 +509,11 @@ module.exports = {
       return;
     }
     let card;
-    if (ans.way === "card") {
+    if (ans.way === "guhuo") {
+      const c = this.cards[ans.cardId];
+      if (!(yield* this.guhuoCheck(a, c, "sha"))) return yield* this.jiedaoSha(h, a, b); // 作廢：再問一次
+      card = this.virtualCard("sha", [c]);
+    } else if (ans.way === "card") {
       card = this.cards[ans.cardId];
       yield* this.useCards(a, [card]);
     } else if (ans.way === "zhangba") {

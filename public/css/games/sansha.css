@@ -281,6 +281,8 @@
 .sx-who .wpn { font-size: .72rem; border: 1px solid var(--sx-gold); padding: 0 6px; border-radius: 3px; background: rgba(255, 255, 255, .5); white-space: nowrap; }
 .sx-who .l2 { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; font-size: .72rem; color: var(--sx-muted); }
 .sx-chip { font: inherit; font-size: .72rem; font-weight: 800; border: 0; color: #fff; background: var(--sx-ink); border-radius: 3px; padding: 2px 7px; cursor: pointer; }
+.sx-chip.dead { opacity: .5; text-decoration: line-through; }
+.sx-aoewx .bb.gh { flex-wrap: wrap; max-height: 46vh; overflow: auto; }
 .sx-chip.rule { background: var(--sx-jade); }
 .sx-chip.act { background: var(--sx-red); box-shadow: 0 0 0 2px var(--sx-gold); }
 .sx-chip.on { background: var(--sx-gold); color: var(--sx-ink); }

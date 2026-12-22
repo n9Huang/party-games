@@ -197,29 +197,179 @@ test("袁紹・血裔：主將時每有一名其他群勢力角色，手牌上�
   assert.equal(e.query("handLimit", 4, { hero: e.heroes.yuanshao }), 6);
 });
 
-test("于吉・蠱惑：質疑錯誤的人失去 1 點體力，牌照聲明使用", () => {
-  const e = K.battle({ red: ["liubei", "yuji"], blue: ["lvmeng", "daqiao"] });
+// 蠱惑（12-23 使用者改）：每名角色的回合限一次，使用或打出都可以；猜錯的人得到【纏怨】
+const GH = { red: ["liubei", "yuji"], blue: ["lvmeng", "daqiao"] };
+const chan = (e, id) => e.heroes[id].skills.includes("chanyuan");
+const useSha = (e, from, to) => {
+  const s = K.give(e, from, "sha");
+  K.equip(e, from, "fangtian");
+  K.play(e, from);
+  K.act(e, { type: "card", cardId: s.id, targets: [to] });
+};
+test("于吉・蠱惑：質疑錯誤的人獲得纏怨，牌照聲明使用", () => {
+  const e = K.battle(GH);
   const wz = K.give(e, "yuji", "wuzhong");
   K.play(e, "yuji");
   K.act(e, { type: "skill", skill: "guhuo", cards: [wz.id], targets: [] });
   K.act(e, { v: "wuzhong" });
-  assert.deepEqual(K.ask(e).to, ["B"]);
+  assert.deepEqual(K.ask(e).to, ["B"], "只問對方");
   K.act(e, { v: "lvmeng" });
-  assert.equal(K.hp(e, "lvmeng"), 3);
+  assert.equal(K.hp(e, "lvmeng"), 4, "不扣體力");
+  assert.ok(chan(e, "lvmeng") && !chan(e, "daqiao"));
   passAll(e, "wuxie");
   assert.equal(e.heroes.yuji.hand.length, 2);
+  assert.ok(!K.opt(e, (o) => o.skill === "guhuo"), "這個回合用過了");
 });
-
 test("于吉・蠱惑：質疑正確，這張牌作廢", () => {
-  const e = K.battle({ red: ["liubei", "yuji"], blue: ["lvmeng", "daqiao"] });
+  const e = K.battle(GH);
   const s = K.give(e, "yuji", "shan");
   K.play(e, "yuji");
   K.act(e, { type: "skill", skill: "guhuo", cards: [s.id], targets: [] });
   K.act(e, { v: "wuzhong" });
   K.act(e, { v: "lvmeng" });
-  assert.equal(K.hp(e, "lvmeng"), 4);
+  assert.ok(!chan(e, "lvmeng"));
   assert.equal(s.zone, "discard");
   assert.equal(e.heroes.yuji.hand.length, 0);
+});
+test("于吉・蠱惑：沒人質疑就不翻開，照聲明生效；可以聲明火殺、聲東擊西等", () => {
+  const e = K.battle(GH);
+  const s = K.give(e, "yuji", "shan");
+  K.give(e, "yuji", "shan");
+  K.equip(e, "daqiao", "bagua");
+  K.play(e, "yuji");
+  K.act(e, { type: "skill", skill: "guhuo", cards: [s.id], targets: [] });
+  const vs = K.ask(e).data.choices.map((c) => c.v);
+  for (const k of ["sha", "sha_fire", "sha_thunder", "wuzhong", "shuiyan", "shengdong", "zengbing"]) assert.ok(vs.includes(k), k);
+  assert.ok(!vs.includes("lebu"));
+  K.act(e, { v: "wuzhong" });
+  K.act(e, { v: "no" });
+  passAll(e, "wuxie");
+  assert.equal(e.heroes.yuji.hand.length, 3);
+  assert.ok(!K.logHas(e, /翻開/));
+});
+test("于吉・蠱惑：別人回合可以蓋牌當閃；識破後還能再出真的閃", () => {
+  const e = K.battle(GH);
+  const f = K.give(e, "yuji", "sha");
+  const r = K.give(e, "yuji", "shan");
+  useSha(e, "lvmeng", "yuji");
+  K.skipUntil(e, "respond", "R");
+  K.act(e, { way: "guhuo", cardId: f.id });
+  assert.deepEqual(K.ask(e).to, ["B"]);
+  K.act(e, { v: "daqiao" });
+  assert.equal(f.zone, "discard");
+  const q = K.ask(e);
+  assert.equal(q.kind, "respond");
+  assert.ok(!q.data.ways.some((w) => w.way === "guhuo"), "這個回合用過了");
+  K.act(e, { way: "card", cardId: r.id });
+  assert.equal(K.hp(e, "yuji"), 3);
+});
+test("于吉・蠱惑：當閃沒人質疑就算閃掉；換下一個人的回合又可以用", () => {
+  const e = K.battle(GH);
+  const f = K.give(e, "yuji", "sha");
+  K.give(e, "yuji", "sha");
+  useSha(e, "lvmeng", "yuji");
+  K.skipUntil(e, "respond", "R");
+  K.act(e, { way: "guhuo", cardId: f.id });
+  K.act(e, { v: "no" });
+  assert.equal(K.hp(e, "yuji"), 3);
+  assert.equal(f.zone, "discard");
+  assert.ok(!e.guhuoReady(e.heroes.yuji));
+  K.play(e, "daqiao");
+  assert.ok(e.guhuoReady(e.heroes.yuji));
+});
+test("于吉・蠱惑：當無懈擋下錦囊；被識破就沒擋到", () => {
+  for (const doubt of ["no", "lvmeng"]) {
+    const e = K.battle(GH);
+    const f = K.give(e, "yuji", "shan");
+    const wz = K.give(e, "lvmeng", "wuzhong");
+    K.play(e, "lvmeng");
+    K.act(e, { type: "card", cardId: wz.id, targets: [] });
+    const q = K.skipUntil(e, "wuxie", "R");
+    assert.equal(q.data.guhuo.hero, "yuji");
+    e.answer("R", { cardId: f.id, guhuo: "wuxie" });
+    K.act(e, { v: doubt });
+    passAll(e, "wuxie");
+    assert.equal(e.heroes.lvmeng.hand.length, doubt === "no" ? 0 : 2);
+    assert.equal(f.zone, "discard");
+  }
+});
+test("于吉・蠱惑：瀕死可以聲明酒救自己、聲明桃救隊友", () => {
+  for (const [who, as] of [["yuji", "jiu"], ["liubei", "tao"]]) {
+    const e = K.battle(GH);
+    const f = K.give(e, "yuji", "shan");
+    e.heroes[who].hp = 1;
+    useSha(e, "lvmeng", who);
+    for (let n = 0; n < 9 && e.pending.kind !== "rescue"; n++) e.timeout();
+    const q = K.ask(e, "R");
+    assert.deepEqual(q.data.guhuo.as, who === "yuji" ? ["tao", "jiu"] : ["tao"]);
+    e.answer("B", { pass: true });
+    e.answer("R", { cardId: f.id, guhuo: as });
+    K.act(e, { v: "no" });
+    assert.equal(K.hp(e, who), 1);
+    assert.ok(e.heroes[who].alive);
+  }
+});
+test("于吉・蠱惑：萬箭大彈窗可以當閃或無懈，一次只能一張；識破後再問一次", () => {
+  const e = K.battle(GH);
+  const a = K.give(e, "yuji", "sha");
+  const b = K.give(e, "yuji", "tao");
+  const wj = K.give(e, "lvmeng", "wanjian");
+  K.play(e, "lvmeng");
+  K.act(e, { type: "card", cardId: wj.id, targets: [] });
+  const q = K.skipUntil(e, "aoe", "R");
+  assert.ok(q.data.resp.yuji.some((w) => w.way === "guhuo" && w.cardId === a.id));
+  assert.throws(() => e.answer("R", { resp: { yuji: { way: "guhuo", cardId: a.id } }, wx: { liubei: "g:" + b.id } }));
+  e.answer("B", { resp: {}, wx: {} });
+  e.answer("R", { resp: { yuji: { way: "guhuo", cardId: a.id } }, wx: {} });
+  K.skipUntil(e, "skill", "B");
+  K.act(e, { v: "lvmeng" });
+  assert.equal(K.skipUntil(e, "respond", "R").data.hero, "yuji");
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "yuji"), 2);
+  assert.equal(K.hp(e, "liubei"), 3);
+});
+test("于吉・蠱惑：萬箭用蠱惑的無懈幫隊友擋下", () => {
+  const e = K.battle(GH);
+  const a = K.give(e, "yuji", "sha");
+  const wj = K.give(e, "lvmeng", "wanjian");
+  K.play(e, "lvmeng");
+  K.act(e, { type: "card", cardId: wj.id, targets: [] });
+  K.skipUntil(e, "aoe", "R");
+  e.answer("B", { resp: {}, wx: {} });
+  e.answer("R", { resp: {}, wx: { liubei: "g:" + a.id } });
+  K.skipUntil(e, "play");
+  assert.equal(K.hp(e, "liubei"), 4);
+  assert.equal(K.hp(e, "yuji"), 2);
+});
+test("纏怨：不能再質疑；兩將都有就不問；體力 1 點時其他技能失效，回血後恢復", () => {
+  const e = K.battle(GH);
+  const give = (id) => (e.heroes[id].skills = [...e.heroes[id].skills, "chanyuan"]);
+  give("lvmeng");
+  const s = K.give(e, "yuji", "shan");
+  K.play(e, "yuji");
+  K.act(e, { type: "skill", skill: "guhuo", cards: [s.id], targets: [] });
+  K.act(e, { v: "wuzhong" });
+  assert.deepEqual(K.ask(e).data.choices.map((c) => c.v), ["no", "daqiao"]);
+  give("daqiao");
+  const s2 = K.give(e, "yuji", "shan");
+  K.play(e, "yuji");
+  K.act(e, { type: "skill", skill: "guhuo", cards: [s2.id], targets: [] });
+  K.act(e, { v: "wuzhong" });
+  assert.notEqual(K.ask(e).kind, "skill");
+  const h = e.heroes.lvmeng;
+  assert.ok(e.hasSkill(h, "keji"));
+  h.hp = 1;
+  assert.ok(!e.hasSkill(h, "keji"));
+  assert.ok(e.sourcesOf(h).includes("buji"), "主將的補給不受影響");
+  h.hp = 2;
+  assert.ok(e.hasSkill(h, "keji"));
+});
+test("姜維・挑釁：發動時有技能紀錄（iPad 會唸技能名）", () => {
+  const e = K.battle({ red: ["liubei", "jiangwei"], blue: ["lvmeng", "daqiao"] });
+  K.play(e, "jiangwei");
+  const o = K.opt(e, (x) => x.skill === "tiaoxin");
+  K.act(e, { type: "skill", skill: "tiaoxin", cards: [], targets: [o.targets[0]] });
+  assert.ok(e.logs.some((l) => l.type === "skill" && l.skill === "tiaoxin" && l.hero === "jiangwei"));
 });
 
 // ---------- 林、山 ----------

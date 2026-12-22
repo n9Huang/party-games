@@ -95,7 +95,7 @@ function pickTargets(prompt, from, { min = 1, max = 1, def, timeout = CHOOSE_MS,
         const ts = pickN(from, n, rng);
         if (!check || check(ts)) return { targets: ts };
       }
-      return { targets: from.slice(0, min) };
+      return { targets: def || from.slice(0, min) };
     },
   };
 }

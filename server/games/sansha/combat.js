@@ -4,7 +4,7 @@ const A = require("./asks");
 const { bad, GameOver } = require("./engine-errors");
 
 const NEED_NAME = { shan: "閃", sha: "殺" };
-const VIA = { bagua: "八卦陣", zhangba: "丈八蛇矛", jijiang: "替出" }; // 牌桌上那張牌底下的小字（不是直接打出手牌時）
+const VIA = { bagua: "八卦陣", zhangba: "丈八蛇矛", jijiang: "替出", guhuo: "蠱惑" }; // 牌桌上那張牌底下的小字（不是直接打出手牌時）
 
 module.exports = {
   // ---------- 用牌、打出牌的共用處理 ----------
@@ -67,6 +67,7 @@ module.exports = {
       for (const c of this.viewCands(h, rule, need)) if (!ways.some((w) => w.cardId === c.id && w.way === "view")) ways.push({ way: "view", cardId: c.id, skill, as: need });
     }
     if (need === "shan" && !o.baguaTried && !o.ignoreArmor && this.hasBagua(h)) ways.push({ way: "bagua" });
+    if (this.guhuoReady(h)) ways.push({ way: "guhuo", hero: h.id, as: need, cards: h.hand.map((c) => c.id) });
     return ways;
   },
   // 青龍偃月刀追殺（12-22）：能當殺「使用」的牌，每張牌一種用法
@@ -137,11 +138,17 @@ module.exports = {
           if (!z || cs.length !== 2 || new Set(cs).size !== 2 || !cs.every((c) => z.cards.includes(c))) throw bad("丈八蛇矛要選兩張手牌");
           return { way: "zhangba", cards: cs };
         }
+        if (w === "guhuo") {
+          const z = ways.find((x) => x.way === "guhuo");
+          if (!z || !z.cards.includes(String(a.cardId))) throw bad("現在不能用蠱惑");
+          return { way: "guhuo", cardId: String(a.cardId) };
+        }
         throw bad("回應方式不合法");
       },
       bot: (rng) => {
         if (!ways.length || rng() < 0.25) return { way: "pass" };
         const w = ways[Math.floor(rng() * ways.length)];
+        if (w.way === "guhuo") return { way: "guhuo", cardId: A.pickN(w.cards, 1, rng)[0] };
         if (w.way === "zhangba") return { way: "zhangba", cards: A.pickN(w.cards, 2, rng) };
         return w.cardId ? { way: w.way, cardId: w.cardId } : { way: w.way };
       },
@@ -150,7 +157,7 @@ module.exports = {
 
   // 需要某位武將打出閃／殺（回應殺、決鬥、南蠻、萬箭）；回傳 { ok, card }
   *needCard(h, need, ctx = {}) {
-    let baguaTried = false;
+    let baguaTried = !!ctx.baguaTried;
     for (;;) {
       if (!h.alive) return { ok: false };
       const ways = this.respondWays(h, need, { baguaTried, ignoreArmor: ctx.ignoreArmor });
@@ -180,6 +187,12 @@ module.exports = {
       }
       card = this.virtualCard("shan", []);
       this.log(`八卦陣判定紅色，${this.heroName(h)} 視為打出【閃】`, { type: "respond", hero: h.id, need });
+    } else if (ans.way === "guhuo") {
+      const c = this.cards[ans.cardId];
+      if (!(yield* this.guhuoCheck(h, c, need))) return null; // 被識破：回去再問一次
+      this.toDiscard(c);
+      card = this.virtualCard(need, [c]);
+      this.log(`${this.heroName(h)} 打出 【${NEED_NAME[need]}】（蠱惑）`, { type: "respond", hero: h.id, need });
     } else if (ans.way === "card") {
       const c = this.cards[ans.cardId];
       yield* this.discardPlayed(h, [c]);
@@ -285,7 +298,7 @@ module.exports = {
     return null;
   },
   *wuxie(trickKey, target, user, o = {}) {
-    if (o.aoe) return yield* this.aoeWuxieChain(trickKey, target, o.pre);
+    if (o.aoe) return yield* this.aoeWuxieChain(trickKey, target, o.pre, o.gh);
     const tb = this.tableOpen("wuxie", trickKey, user, target);
     let cancelled = false;
     let lastPid = this.wuxieSkip(trickKey, target, user); // 剛出無懈的那一方：不會反自己的無懈，下一輪只問另一方（12-20 使用者）
@@ -296,13 +309,16 @@ module.exports = {
       for (const pid of askP) if (answers[pid].pass) this.log(`${this.sideName(pid)}不出無懈可擊`, { type: "pass", pid, need: "wuxie" });
       const plays = askP
         .filter((p) => answers[p].cardId)
-        .map((p) => this.cards[answers[p].cardId])
-        .filter((c) => c.zone === "hand" || c.zone === "equip")
-        .sort((a, b) => this.orderIndex(this.heroes[a.owner]) - this.orderIndex(this.heroes[b.owner]));
+        .map((p) => ({ c: this.cards[answers[p].cardId], gh: !!answers[p].guhuo }))
+        .filter(({ c }) => c.zone === "hand" || c.zone === "equip")
+        .sort((a, b) => this.orderIndex(this.heroes[a.c.owner]) - this.orderIndex(this.heroes[b.c.owner]));
       if (!plays.length) break;
       // 照行動順序：第一張生效，其他的退回手牌（不消耗）
-      lastPid = this.heroes[plays[0].owner].owner;
-      cancelled = yield* this.playWuxie(plays[0], trickKey, target, cancelled);
+      const pid0 = this.heroes[plays[0].c.owner].owner;
+      const r = yield* this.playWuxie(plays[0].c, trickKey, target, cancelled, plays[0].gh);
+      if (r === null) continue; // 蠱惑被識破：這張不算，再問一次
+      lastPid = pid0;
+      cancelled = r;
     }
     this.tableClose(tb, cancelled ? "blocked" : "ok");
     if (cancelled) this.wuxieBlocked(trickKey, target);
@@ -314,26 +330,32 @@ module.exports = {
   },
   wuxieSpec(pid, trickKey, target, user, cancelled, prompt, aoe) {
     const opts = this.wuxieOptions(pid);
+    const guhuo = this.guhuoData(pid, ["wuxie"]);
     return {
       prompt,
-      data: { type: "wuxie", trick: trickKey, target: target ? target.id : null, user: user ? user.id : null, cancelled, options: opts, aoe },
+      data: { type: "wuxie", trick: trickKey, target: target ? target.id : null, user: user ? user.id : null, cancelled, options: opts, aoe, guhuo },
       def: { pass: true },
       timeout: A.WUXIE_MS,
       validate: (a) => {
         if (!a || a.pass || !a.cardId) return { pass: true };
+        if (a.guhuo) return this.guhuoAnswer(guhuo, a);
         if (!opts.some((o) => o.cardId === String(a.cardId))) throw bad("不能出這張牌");
         return { cardId: String(a.cardId) };
       },
-      bot: (rng) => (opts.length && rng() < 0.3 ? { cardId: opts[Math.floor(rng() * opts.length)].cardId } : { pass: true }),
+      bot: (rng) => (guhuo && rng() < 0.1 ? { cardId: A.pickN(guhuo.cards, 1, rng)[0], guhuo: "wuxie" } : opts.length && rng() < 0.3 ? { cardId: opts[Math.floor(rng() * opts.length)].cardId } : { pass: true }),
     };
   },
   // 南蠻萬箭大彈窗的無懈連鎖（12-16 使用者）：只問「想出的那一方」，一來一往，誰不出就結束
   //  擋下了 → 只問目標的敵方要不要反無懈；被抵銷了 → 只問目標那方要不要再出
-  *aoeWuxieChain(trickKey, target, pre) {
+  *aoeWuxieChain(trickKey, target, pre, preGh) {
     const nm = `【${this.cardDefs[trickKey].name}】`;
     let last = this.heroes[pre.owner]; // 打出去之後 owner 會清掉，先記
     const tb = this.tableOpen("wuxie", trickKey, null, target, { aoe: true });
-    let cancelled = yield* this.playWuxie(pre, trickKey, target, false);
+    let cancelled = yield* this.playWuxie(pre, trickKey, target, false, preGh);
+    if (cancelled === null) {
+      this.tableClose(tb, "ok"); // 蠱惑被識破：等於沒出無懈
+      return false;
+    }
     for (let round = 0; round < 50; round++) {
       const ask = cancelled ? this.pids.find((p) => p !== target.owner) : target.owner;
       if (!ask) break;
@@ -349,22 +371,36 @@ module.exports = {
         break;
       }
       const by = this.heroes[c.owner];
-      cancelled = yield* this.playWuxie(c, trickKey, target, cancelled);
+      const r = yield* this.playWuxie(c, trickKey, target, cancelled, !!a.guhuo);
+      if (r === null) continue; // 蠱惑被識破：再問同一方
+      cancelled = r;
       if (cancelled) last = by; // last＝目前「擋下錦囊」的那張無懈是誰出的
     }
     this.tableClose(tb, cancelled ? "blocked" : "ok");
     if (cancelled) this.wuxieBlocked(trickKey, target);
     return cancelled;
   },
-  *playWuxie(c, trickKey, target, cancelled) {
+  // gh：這張是蠱惑聲明的無懈；被識破回傳 null（不算出過）
+  *playWuxie(c, trickKey, target, cancelled, gh = false) {
     const by = this.heroes[c.owner];
     const tb = this.tables[this.tables.length - 1];
-    if (tb && tb.kind === "wuxie") this.tableAdd(tb, c, by);
-    yield* this.discardPlayed(by, [c]);
+    if (gh && !(yield* this.guhuoCheck(by, c, "wuxie"))) return null;
+    if (tb && tb.kind === "wuxie") this.tableAdd(tb, gh ? { key: "wuxie" } : c, by, gh ? VIA.guhuo : null);
+    if (gh) this.toDiscard(c);
+    else yield* this.discardPlayed(by, [c]);
     const now = !cancelled;
-    yield* this.yinyue(by, c);
+    yield* this.yinyue(by, gh ? this.virtualCard("wuxie", [c]) : c);
     this.log(`${this.heroName(by)} 打出【無懈可擊】${now ? `，【${this.cardDefs[trickKey].name}】${target ? `對 ${this.heroName(target)} ` : ""}無效` : "，抵消了無懈可擊"}`, { type: "wuxie", hero: by.id, cancelled: now });
     return now;
+  },
+  // 無懈、救人時的蠱惑選項：{ hero, as:[可以聲明的牌], cards:[能蓋的手牌] }
+  guhuoData(pid, as) {
+    const x = this.guhuoHero(pid);
+    return x ? { hero: x.id, as, cards: x.hand.map((c) => c.id) } : null;
+  },
+  guhuoAnswer(gh, a) {
+    if (!gh || !gh.as.includes(a.guhuo) || !gh.cards.includes(String(a.cardId))) throw bad("現在不能用蠱惑");
+    return { cardId: String(a.cardId), guhuo: a.guhuo };
   },
   // 某位玩家現在能出的無懈（手上的無懈＋看破之類能當無懈的牌）
   wuxieOptions(pid) {
@@ -414,17 +450,22 @@ module.exports = {
       // 自己武將能出的牌（一張牌就能出的方法；丈八蛇矛兩張當殺不放進來）
       const resp = {};
       for (const r of live)
-        if (r.x.owner === pid && r.bagua !== true) resp[r.x.id] = this.respondWays(r.x, need, { baguaTried: true }).filter((w) => w.cardId && ["card", "view", "jijiang"].includes(w.way));
+        if (r.x.owner === pid && r.bagua !== true) resp[r.x.id] = this.respondWays(r.x, need, { baguaTried: true }).flatMap((w) => (w.way === "guhuo" ? w.cards.map((id) => ({ way: "guhuo", cardId: id })) : w.cardId && ["card", "view", "jijiang"].includes(w.way) ? [w] : []));
       const wx = this.wuxieOptions(pid);
+      const guhuo = this.guhuoData(pid, ["wuxie"]);
       const rowIds = live.map((r) => r.x.id);
       return {
         prompt: `${def.name}：照結算順序決定每位要怎麼應對`,
-        data: { type: "aoe", trick: k, user: h.id, need, rows: pub, resp, wx },
+        data: { type: "aoe", trick: k, user: h.id, need, rows: pub, resp, wx, guhuo },
         def: { resp: {}, wx: {} },
         timeout: A.AOE_MS,
         validate: (a) => {
           const out = { resp: {}, wx: {} };
           const used = new Set();
+          let ghN = 0;
+          const once = () => {
+            if (++ghN > 1) throw bad("蠱惑每回合只能用一次");
+          };
           const take = (id) => {
             if (used.has(id)) throw bad("同一張牌不能用兩次");
             used.add(id);
@@ -433,12 +474,22 @@ module.exports = {
             if (!w || !w.cardId) continue;
             const ok = (resp[hid] || []).find((x) => x.cardId === String(w.cardId) && x.way === w.way);
             if (!ok) throw bad("不能出這張牌");
+            if (ok.way === "guhuo") once();
             take(ok.cardId);
             out.resp[hid] = { way: ok.way, cardId: ok.cardId };
           }
           for (const [hid, id] of Object.entries((a && a.wx) || {})) {
             if (!id) continue;
             if (!rowIds.includes(hid)) throw bad("這位不用擋");
+            if (String(id).startsWith("g:")) {
+              // 蠱惑當無懈：寫成 "g:牌"
+              const cid = String(id).slice(2);
+              if (!guhuo || !guhuo.cards.includes(cid)) throw bad("現在不能用蠱惑");
+              once();
+              take(cid);
+              out.wx[hid] = String(id);
+              continue;
+            }
             if (!wx.some((o) => o.cardId === String(id))) throw bad("不能出這張無懈");
             take(String(id));
             out.wx[hid] = String(id);
@@ -449,7 +500,7 @@ module.exports = {
           const out = { resp: {}, wx: {} };
           const used = new Set();
           for (const [hid, ws] of Object.entries(resp)) {
-            const w = ws.find((x) => !used.has(x.cardId));
+            const w = ws.find((x) => !used.has(x.cardId) && (x.way !== "guhuo" || rng() < 0.3));
             if (w && rng() < 0.8) {
               used.add(w.cardId);
               out.resp[hid] = { way: w.way, cardId: w.cardId };
@@ -475,23 +526,30 @@ module.exports = {
       if (!x.alive || !h.alive) continue;
       // 無懈：雙方都有選的話照行動順序第一張生效，其他的退回
       const pre = this.pids
-        .map((p) => answers[p].wx[x.id] && inHandOf(answers[p].wx[x.id], p) ? this.cards[answers[p].wx[x.id]] : null)
+        .map((p) => {
+          const v = answers[p].wx[x.id];
+          if (!v) return null;
+          const gh = v.startsWith("g:");
+          const id = gh ? v.slice(2) : v;
+          return inHandOf(id, p) && (!gh || this.guhuoReady(this.heroes[this.cards[id].owner])) ? { c: this.cards[id], gh } : null;
+        })
         .filter(Boolean)
-        .sort((a, b) => this.orderIndex(this.heroes[a.owner]) - this.orderIndex(this.heroes[b.owner]))[0];
-      if (pre && (yield* this.wuxie(k, x, h, { pre, aoe: true }))) continue;
+        .sort((a, b) => this.orderIndex(this.heroes[a.c.owner]) - this.orderIndex(this.heroes[b.c.owner]))[0];
+      if (pre && (yield* this.wuxie(k, x, h, { pre: pre.c, gh: pre.gh, aoe: true }))) continue;
+      if (!x.alive) continue;
       if (r.bagua === true) continue;
       const w = answers[x.owner] && answers[x.owner].resp[x.id];
       let ok = false;
       if (w && inHandOf(w.cardId, x.owner)) {
         const ways = this.respondWays(x, need, { baguaTried: true });
-        if (ways.some((y) => y.way === w.way && y.cardId === w.cardId)) {
+        if (ways.some((y) => y.way === w.way && (w.way === "guhuo" || y.cardId === w.cardId))) {
           const card = yield* this.applyResponse(x, need, w, ways);
           if (card) {
             ok = true;
             if (need === "sha" && this.turn && this.turn.hero === x) this.turn.shaUsedOrPlayed = true;
             yield* this.yinyue(x, card);
             yield* this.trigger("card.respond.after", { hero: x, need, card });
-          }
+          } else if (w.way === "guhuo" && x.alive) ok = (yield* this.needCard(x, need, { source: h, card: c, baguaTried: true })).ok; // 蠱惑被識破：還可以出別張
         }
       }
       if (!ok) {
@@ -630,17 +688,23 @@ module.exports = {
         const ws = this.turn && this.turn.hero.alive && this.hasSkill(this.turn.hero, "wansha");
         if (ws) for (let i = opts.length - 1; i >= 0; i--) if (opts[i].hero !== h.id && opts[i].hero !== this.turn.hero.id) opts.splice(i, 1);
         if (h.owner === pid) for (const { skill, rule } of this.viewRules(h, "jiu")) for (const c of this.viewCands(h, rule, "jiu")) if (!opts.some((o) => o.cardId === c.id)) opts.push({ hero: h.id, cardId: c.id, view: skill });
+        // 蠱惑：聲明桃（自己瀕死也可以聲明酒）
+        let guhuo = this.guhuoData(pid, ["tao"]);
+        if (guhuo && guhuo.hero === h.id) guhuo.as.push("jiu");
+        if (guhuo && ws && guhuo.hero !== h.id && guhuo.hero !== this.turn.hero.id) guhuo = null;
         return {
           prompt: `${this.heroName(h)} 瀕死（體力 ${h.hp}），要出【桃】救嗎？`,
-          data: { type: "rescue", hero: h.id, hp: h.hp, options: opts },
+          data: { type: "rescue", hero: h.id, hp: h.hp, options: opts, guhuo },
           def: { pass: true },
           timeout: A.RESPOND_MS,
           validate: (a) => {
             if (!a || a.pass || !a.cardId) return { pass: true };
+            if (a.guhuo) return this.guhuoAnswer(guhuo, a);
             if (!opts.some((o) => o.cardId === String(a.cardId))) throw bad("不能出這張牌");
             return { cardId: String(a.cardId) };
           },
           bot: (rng) => {
+            if (guhuo && this.heroes[guhuo.hero].owner === h.owner && rng() < 0.3) return { cardId: A.pickN(guhuo.cards, 1, rng)[0], guhuo: A.pickN(guhuo.as, 1, rng)[0] };
             const mine = opts.filter((o) => this.heroes[o.hero].owner === h.owner);
             const pool = mine.length ? mine : opts;
             return pool.length && rng() < (mine.length ? 0.85 : 0.1) ? { cardId: pool[Math.floor(rng() * pool.length)].cardId } : { pass: true };
@@ -650,13 +714,22 @@ module.exports = {
       for (const pid of this.pids) if (answers[pid].pass) this.log(`${this.sideName(pid)}不出桃`, { type: "pass", pid, need: "tao" });
       const plays = this.pids
         .filter((p) => answers[p].cardId)
-        .map((p) => this.cards[answers[p].cardId])
-        .filter((c) => c.zone === "hand" || c.zone === "equip")
-        .sort((a, b) => this.orderIndex(this.heroes[a.owner]) - this.orderIndex(this.heroes[b.owner]));
+        .map((p) => ({ c: this.cards[answers[p].cardId], gh: answers[p].guhuo || null }))
+        .filter(({ c }) => c.zone === "hand" || c.zone === "equip")
+        .sort((a, b) => this.orderIndex(this.heroes[a.c.owner]) - this.orderIndex(this.heroes[b.c.owner]));
       if (!plays.length) break;
-      for (const c of plays) {
+      for (const { c, gh } of plays) {
         if (h.hp > 0) break; // 已經救活：後面的牌退回（不消耗）
         const by = this.heroes[c.owner];
+        if (gh) {
+          if (!(yield* this.guhuoCheck(by, c, gh))) continue; // 被識破：這張不算，下一輪再問
+          this.toDiscard(c);
+          this.log(`${this.heroName(by)} 對 ${this.heroName(h)} 使用 【${this.cardDefs[gh].name}】（蠱惑）`, { type: "rescue", hero: h.id, by: by.id });
+          this.tableAdd(tb, { key: gh }, by, VIA.guhuo);
+          yield* this.recover(h, 1, by, gh !== "jiu");
+          if (tb) tb.hp = h.hp;
+          continue;
+        }
         yield* this.discardPlayed(by, [c]);
         this.log(`${this.heroName(by)} 對 ${this.heroName(h)} 使用 ${this.cardText(c)}`, { type: "rescue", hero: h.id, by: by.id, card: c.id });
         const asKey = c.key === "tao" || c.key === "jiu" ? c.key : "tao";

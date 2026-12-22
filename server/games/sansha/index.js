@@ -319,6 +319,7 @@ class SanshaGame {
       flipped: h.flipped,
       cell: h.alive ? e.pos(h) : null,
       skills: h.skills,
+      skillsOff: e.skillsOf(h) !== h.skills, // 纏怨發作：其他技能失效
       // 查詢後的最終值（畫面直接顯示，不要自己算）
       range: e.attackRange(h),
     };

@@ -117,6 +117,21 @@
   let ctxRef = null;
   let gRef = null;
   let ver = 0; // 本機選取變了就 +1（讓 key 改變、重畫）
+  // 于吉・蠱惑（12-23）：這次詢問能不能蓋一張手牌聲明成要的牌 → { hero, as:[可聲明的牌], cards:[能蓋的手牌] }
+  const ghOf = (d) => {
+    if (!d) return null;
+    if (d.type === "respond") {
+      const w = d.ways.find((x) => x.way === "guhuo");
+      return w ? { hero: w.hero, as: [w.as], cards: w.cards } : null;
+    }
+    return d.guhuo || null;
+  };
+  const cardLabel = (g, c) => `${cardDef(g, c.key).name} ${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}`;
+  // 蠱惑開關（回應、無懈、救人用）
+  const ghToggles = (g, d) => {
+    const gh = ghOf(d);
+    return gh ? gh.as.map((k) => `<button class="sx-tg ${sel.gh === k ? "on" : ""}" data-gh="${esc(k)}" type="button">蠱惑：蓋一張當${esc(cardDef(g, k).name)}</button>`).join("") : "";
+  };
   let sel = null; // { askId, opt, cards:[], targets:[], fire, zhangba, bottom:[] }
   let view = null; // 現在看的武將（主將／副將切換）
   let viewAsk = null; // 自動切換過的詢問
@@ -153,14 +168,14 @@
   function resetSel(g) {
     const id = g.ask ? g.ask.askId : null;
     if (!sel || sel.askId !== id) {
-      sel = { askId: id, opt: null, cards: [], targets: [], fire: false, zhangba: false, top: [], aoe: null };
+      sel = { askId: id, opt: null, cards: [], targets: [], fire: false, zhangba: false, gh: null, top: [], aoe: null };
       // 南蠻萬箭大彈窗：自己每位武將先幫忙選好第一張能出的牌
       const d = g.ask && g.ask.data;
       if (d && d.type === "aoe") {
         sel.aoe = { resp: {}, wx: {} };
         for (const r of d.rows) {
           const ws = (d.resp && d.resp[r.hero]) || [];
-          const w = ws.find((x) => !aoeUsed().has(x.cardId));
+          const w = ws.find((x) => x.way !== "guhuo" && !aoeUsed().has(x.cardId)); // 蠱惑不自動幫忙選
           if (w) sel.aoe.resp[r.hero] = { way: w.way, cardId: w.cardId };
         }
       }
@@ -170,8 +185,24 @@
     const u = new Set();
     if (!sel || !sel.aoe) return u;
     for (const [h, w] of Object.entries(sel.aoe.resp)) if (h !== skipResp && w) u.add(w.cardId);
-    for (const [h, id] of Object.entries(sel.aoe.wx)) if (h !== skipWx && id) u.add(id);
+    for (const [h, id] of Object.entries(sel.aoe.wx)) if (h !== skipWx && id) u.add(id.replace(/^g:/, ""));
     return u;
+  }
+  // 大彈窗裡蠱惑只能用一次：別格（除了 skip 那格）已經用了嗎
+  function aoeGhUsed(skipResp, skipWx) {
+    return Object.entries(sel.aoe.resp).some(([h, w]) => h !== skipResp && w && w.way === "guhuo") || Object.entries(sel.aoe.wx).some(([h, id]) => h !== skipWx && id && id.startsWith("g:"));
+  }
+  // 某一格現在可以輪流選的牌（出殺／閃、無懈）
+  function aoeRespList(d, hid) {
+    const used = aoeUsed(hid);
+    const no = aoeGhUsed(hid);
+    return ((d.resp && d.resp[hid]) || []).filter((w) => !used.has(w.cardId) && (w.way !== "guhuo" || !no));
+  }
+  function aoeWxList(d, hid) {
+    const used = aoeUsed(null, hid);
+    const real = d.wx.filter((o) => !used.has(o.cardId)).slice(0, 1).map((o) => o.cardId);
+    const gh = d.guhuo && !aoeGhUsed(null, hid) ? d.guhuo.cards.filter((id) => !used.has(id)).map((id) => "g:" + id) : [];
+    return [...real, ...gh];
   }
   // 南蠻入侵／萬箭齊發大彈窗（12-16 使用者手繪）：左邊大牌，右邊照結算順序一列一位
   function aoeHtml(g) {
@@ -186,9 +217,9 @@
       const c = mine.get(w.cardId);
       if (!c) return needName;
       const nm = cardDef(g, c.key).name;
+      if (w.way === "guhuo") return `蠱惑 ${cardLabel(g, c)}`;
       return `${w.way === "card" ? nm : nm + "當" + needName} ${SUIT[c.suit] || ""}${RANK[c.rank] || c.rank || ""}`;
     };
-    const wxLeft = d.wx.filter((o) => !aoeUsed().has(o.cardId)).length;
     const rows = d.rows
       .map((r, i) => {
         const h = heroById(g, r.hero);
@@ -204,14 +235,16 @@
           resp = `<button class="bt ${w ? "on" : ""}" data-aoer="${esc(r.hero)}" type="button" ${n ? "" : "disabled"}>${w ? esc(label(w)) : n ? `不出${needName}` : `沒有${needName}`}</button>`;
         }
         const wxOn = sel.aoe.wx[r.hero];
-        const wx = r.immune ? `<span></span>` : `<button class="bt ${wxOn ? "on" : ""}" data-aoew="${esc(r.hero)}" type="button" ${wxOn || wxLeft ? "" : "disabled"}>🛡 ${wxOn ? "出無懈" : "無懈"}</button>`;
+        const wxLeft = aoeWxList(d, r.hero).length;
+        const wxc = wxOn && wxOn.startsWith("g:") ? mine.get(wxOn.slice(2)) : null;
+        const wx = r.immune ? `<span></span>` : `<button class="bt ${wxOn ? "on" : ""}" data-aoew="${esc(r.hero)}" type="button" ${wxOn || wxLeft ? "" : "disabled"}>🛡 ${wxc ? `蠱惑 ${esc(cardLabel(g, wxc))}` : wxOn ? "出無懈" : "無懈"}</button>`;
         return `<div class="row ${h.side}"><span class="no">${i + 1}</span><span class="nm">${esc(heroName(g, h.key))}<small>${my ? "我方" : "對方"}・${h.role === "main" ? "主將" : "副將"}</small></span>${arm}${resp}${wx}</div>`;
       })
       .join("");
     return `<div class="sx-aoebg"></div><div class="sx-aoe">
       <div class="big"><div class="t">${esc(def.name)}</div>${def.img ? `<div class="ic" style="background-image:url('${esc(def.img)}')"></div>` : `<div class="ic"></div>`}
         <div class="by"><b class="${u ? u.side : ""}">${u ? esc(heroName(g, u.key)) : ""}</b> 使用・每人都要出${needName}</div></div>
-      <div class="rt"><div class="hd">照結算順序，每位要怎麼應對？<span class="wx">你手上無懈：${d.wx.length} 張（兩將加總）</span></div>
+      <div class="rt"><div class="hd">照結算順序，每位要怎麼應對？<span class="wx">你手上無懈：${d.wx.length} 張（兩將加總）${d.guhuo ? "，可以蠱惑一次" : ""}</span></div>
         <div class="cols"><span></span><span>武將</span><span>防具</span><span>出${needName}</span><span>無懈可擊</span></div>
         <div class="rows">${rows}</div>
         <div class="ft"><span class="msg">點「${needName}」那格換一張或改成不出。雙方都按確定後照順序結算，選的牌到時候不在手上就算沒出。</span><span class="due">⏱ <b class="num" id="sxDue2"></b>秒</span><button class="sx-btn main" data-sx="confirm" type="button">確定</button></div></div></div>`;
@@ -281,7 +314,8 @@
     const due = `<span class="due">⏱ <b class="num" id="sxDue2"></b>秒</span>`;
     if (myWx) {
       const n = d.options.length;
-      ft = `<span class="msg">${d.cancelled ? `要反無懈，讓 ${nm(cur)} 照樣拿牌嗎？` : `要無懈，讓 ${nm(cur)} 拿不到牌嗎？`}<small>（你有 ${n} 張）</small></span>${due}<button class="sx-btn" data-sx="wxskipall" type="button">這次五穀都不無懈</button><button class="sx-btn" data-sx="pass" type="button">No</button><button class="sx-btn main" data-sx="wxquick" type="button" ${n ? "" : "disabled"}>Yes</button>`;
+      const gh = d.guhuo ? `<button class="sx-btn" data-gh="wuxie" type="button">蠱惑</button>` : "";
+      ft = `<span class="msg">${d.cancelled ? `要反無懈，讓 ${nm(cur)} 照樣拿牌嗎？` : `要無懈，讓 ${nm(cur)} 拿不到牌嗎？`}<small>（你有 ${n} 張）</small></span>${due}<button class="sx-btn" data-sx="wxskipall" type="button">這次五穀都不無懈</button><button class="sx-btn" data-sx="pass" type="button">No</button>${gh}<button class="sx-btn main" data-sx="wxquick" type="button" ${n ? "" : "disabled"}>Yes</button>`;
     } else if (myPick) ft = `<span class="msg">輪到 ${nm(cur)}：點一張牌拿走</span>${due}`;
     else {
       const w = g.waiting;
@@ -293,15 +327,24 @@
         <div class="by">${nm(u)} 使用・每人拿一張</div></div>
       <div class="rt"><div class="wcs">${cards}</div>
         <div class="ods">${order}</div>
-        <div class="ft">${ft}</div></div></div>`;
+        <div class="ft">${ft}</div></div></div>${myWx ? ghPickHtml(g) : ""}`;
+  }
+  // 彈窗裡用蠱惑當無懈：疊一個小窗選要蓋哪一張
+  function ghPickHtml(g) {
+    const gh = ghOf(g.ask && g.ask.data);
+    if (!gh || !sel || sel.gh !== "wuxie") return "";
+    const cs = handOf(g, gh.hero).filter((c) => gh.cards.includes(c.id));
+    return `<div class="sx-aoebg top"></div><div class="sx-aoewx"><h3>蠱惑</h3><p>選一張手牌蓋下去，當【${esc(cardDef(g, "wuxie").name)}】用<small>（對手可以質疑）</small></p>
+      <div class="bb gh">${cs.map((c) => `<button class="sx-btn" data-ghc="${esc(c.id)}" type="button">${esc(cardLabel(g, c))}</button>`).join("")}<button class="sx-btn main" data-gh="wuxie" type="button">返回</button></div></div>`;
   }
   // 大彈窗之後的反無懈：疊一個小窗（12-16 使用者）
   function aoeWxHtml(g) {
     const ask = g.ask;
     const d = ask && ask.data;
     if (!d || d.type !== "wuxie" || !d.aoe) return "";
+    if (sel && sel.gh) return ghPickHtml(g);
     return `<div class="sx-aoebg top"></div><div class="sx-aoewx"><h3>🛡 ${d.cancelled ? "要抵銷這張無懈嗎？" : "反無懈？"}</h3><p>${colorNames(g, esc(ask.prompt || ""))}<small>（你手上還有 ${d.options.length} 張）</small></p>
-      <div class="bb"><button class="sx-btn" data-sx="pass" type="button">不出</button><button class="sx-btn main" data-sx="wxquick" type="button" ${d.options.length ? "" : "disabled"}>出無懈</button></div></div>`;
+      <div class="bb"><button class="sx-btn" data-sx="pass" type="button">不出</button>${d.guhuo ? `<button class="sx-btn" data-gh="wuxie" type="button">蠱惑</button>` : ""}<button class="sx-btn main" data-sx="wxquick" type="button" ${d.options.length ? "" : "disabled"}>出無懈</button></div></div>`;
   }
   function send(data) {
     if (!gRef || !gRef.ask || sending) return;
@@ -484,10 +527,11 @@
     const playOpt = ask && ask.data.type === "play" ? ask.data.options : [];
     const skillChips = h.skills
       .map((s) => {
+        const off = h.skillsOff && s !== "chanyuan" && !(s === "buji" || s === "gujun"); // 纏怨發作
         const can = playOpt.some((o) => o.type === "skill" && o.skill === s) && ask.data.hero === h.id;
         const on = sel.opt && sel.opt.type === "skill" && sel.opt.skill === s;
         const rule = s === "buji" || s === "gujun";
-        return `<button class="sx-chip ${rule ? "rule" : ""} ${can ? "act" : ""} ${on ? "on" : ""}" data-skill="${esc(s)}" data-lp="skill:${esc(s)}" type="button">${esc(skillName(g, s))}</button>`;
+        return `<button class="sx-chip ${rule ? "rule" : ""} ${can ? "act" : ""} ${on ? "on" : ""} ${off ? "dead" : ""}" data-skill="${esc(s)}" data-lp="skill:${esc(s)}" type="button">${esc(skillName(g, s))}</button>`;
       })
       .join("");
     // 其他可發動的技能（激將、丈八、黃天：不是自己的技能名）
@@ -622,6 +666,7 @@
       const o = d.options.find((x) => x.type === "card" && x.cardId === c.id);
       return { ok: !!o, on: sel.opt && sel.opt.cardId === c.id };
     }
+    if (sel.gh && ghOf(d)) return { ok: ghOf(d).cards.includes(c.id), on: sel.cards[0] === c.id };
     if (t === "respond") {
       if (sel.zhangba) {
         const z = d.ways.find((w) => w.way === "zhangba");
@@ -677,6 +722,12 @@
         const c = x && [...handOf(g, x.id), ...Object.values(x.equip || {}).filter(Boolean)].find((y) => y.id === o.cardId);
         if (c && !mates.some((m) => m.c.id === c.id)) mates.push({ c, x });
       }
+    // 蠱惑：正在看另一位武將時，把于吉的手牌排進來
+    const gh = sel.gh && ghOf(ad);
+    if (gh && gh.hero !== h.id) {
+      const x = heroById(g, gh.hero);
+      for (const c of handOf(g, gh.hero)) if (gh.cards.includes(c.id) && !mates.some((m) => m.c.id === c.id)) mates.push({ c, x });
+    }
     // 青龍偃月刀追殺：激將、勤王可以用隊友手上的殺
     if (ad && ad.type === "pickCards" && ad.skill === "eq:qinglong")
       for (const x of myHeroes(g)) if (x.id !== h.id) for (const c of handOf(g, x.id)) if ((ad.cards || []).includes(c.id)) mates.push({ c, x });
@@ -760,7 +811,7 @@
       const bagua = d.ways.some((w) => w.way === "bagua");
       const zb = d.ways.some((w) => w.way === "zhangba");
       return `<div class="sx-ask"><div class="q sx-red">需要打出【${need}】${ctxTxt ? `<small>${ctxTxt}・${esc(heroName(g, heroById(g, d.hero).key))} 回應</small>` : ""}</div>
-        ${bagua ? btn("bagua", "八卦陣判定", "jade") : ""}${zb ? `<button class="sx-tg ${sel.zhangba ? "on" : ""}" data-sx="zhangba" type="button">丈八：兩張當殺</button>` : ""}
+        ${bagua ? btn("bagua", "八卦陣判定", "jade") : ""}${zb ? `<button class="sx-tg ${sel.zhangba ? "on" : ""}" data-sx="zhangba" type="button">丈八：兩張當殺</button>` : ""}${ghToggles(g, d)}
         ${d.ways.length ? "" : `<span class="sx-waitmsg">沒有能出的牌</span>`}</div>`;
     }
     if (t === "wuxie" && d.target && heroById(g, d.target)) {
@@ -775,11 +826,11 @@
       void mine;
       void nm;
       // 12-15 使用者：不要「我方・誰」標籤，名字直接用紅藍框
-      return `<div class="sx-ask"><div class="q">${prompt}</div></div>`;
+      return `<div class="sx-ask"><div class="q">${prompt}</div>${ghToggles(g, d)}</div>`;
     }
     if (t === "wuxie" || t === "rescue") {
       const has = d.options.length;
-      return `<div class="sx-ask"><div class="q ${t === "rescue" ? "sx-red" : ""}">${prompt}<small>${has ? "點亮的牌再按確認" : "你沒有能出的牌"}</small></div></div>`;
+      return `<div class="sx-ask"><div class="q ${t === "rescue" ? "sx-red" : ""}">${prompt}<small>${has ? "點亮的牌再按確認" : "你沒有能出的牌"}</small></div>${ghToggles(g, d)}</div>`;
     }
     if (t === "yesNo") return `<div class="sx-ask"><div class="q">${prompt}</div>${btn("yes", "發動", "main")}${btn("no", "不發動", "")}</div>`;
     if (t === "pickOne")
@@ -1174,9 +1225,9 @@
     // 大彈窗：點「殺／閃」格換下一張（最後一張之後是不出）；點「無懈」格選／取消
     if ((x = el("[data-aoer]")) && sel && sel.aoe && g.ask) {
       const hid = x.dataset.aoer;
-      const ws = (g.ask.data.resp[hid] || []).filter((w) => !aoeUsed(hid).has(w.cardId));
+      const ws = aoeRespList(g.ask.data, hid);
       const cur = sel.aoe.resp[hid];
-      const i = cur ? ws.findIndex((w) => w.cardId === cur.cardId) : -1;
+      const i = cur ? ws.findIndex((w) => w.cardId === cur.cardId && w.way === cur.way) : -1;
       const nx = ws[i + 1];
       sel.aoe.resp[hid] = nx ? { way: nx.way, cardId: nx.cardId } : null;
       bump();
@@ -1184,12 +1235,21 @@
     }
     if ((x = el("[data-aoew]")) && sel && sel.aoe && g.ask) {
       const hid = x.dataset.aoew;
-      if (sel.aoe.wx[hid]) sel.aoe.wx[hid] = null;
-      else {
-        const o = g.ask.data.wx.find((w) => !aoeUsed(null, hid).has(w.cardId));
-        if (o) sel.aoe.wx[hid] = o.cardId;
-      }
+      const ws = aoeWxList(g.ask.data, hid);
+      const cur = sel.aoe.wx[hid];
+      sel.aoe.wx[hid] = ws[cur ? ws.indexOf(cur) + 1 : 0] || null;
       bump();
+      return true;
+    }
+    if ((x = el("[data-gh]")) && sel && g.ask) {
+      sel.gh = sel.gh === x.dataset.gh ? null : x.dataset.gh;
+      sel.zhangba = false;
+      sel.cards = [];
+      bump();
+      return true;
+    }
+    if ((x = el("[data-ghc]")) && g.ask) {
+      send({ cardId: x.dataset.ghc, guhuo: "wuxie" });
       return true;
     }
     // 巧變（12-16 使用者）：直接點上方某人的裝備格／判定區小卡選牌
@@ -1351,6 +1411,7 @@
     else if (k === "fire") sel.fire = !sel.fire;
     else if (k === "zhangba") {
       sel.zhangba = !sel.zhangba;
+      sel.gh = null;
       sel.cards = [];
     } else if (k === "end") send({ type: "end" });
     else if (k === "recast" && sel.opt) send({ type: "card", cardId: sel.opt.cardId, recast: true });
@@ -1378,12 +1439,13 @@
         else send({ type: "card", cardId: o.cardId, targets: sel.targets, fire: sel.fire || undefined });
         sel.opt = null;
       } else if (t === "respond") {
-        if (sel.zhangba) send({ way: "zhangba", cards: sel.cards });
+        if (sel.gh) send({ way: "guhuo", cardId: sel.cards[0] });
+        else if (sel.zhangba) send({ way: "zhangba", cards: sel.cards });
         else {
           const w = d.ways.find((x) => x.cardId === sel.cards[0]);
           if (w) send({ way: w.way, cardId: w.cardId });
         }
-      } else if (t === "wuxie" || t === "rescue") send({ cardId: sel.cards[0] });
+      } else if (t === "wuxie" || t === "rescue") send(sel.gh ? { cardId: sel.cards[0], guhuo: sel.gh } : { cardId: sel.cards[0] });
       else if (t === "pickCards") send({ cards: sel.cards });
       else if (t === "pickTargets") send({ targets: sel.targets });
       else if (t === "cardAndTarget") send({ card: sel.cards[0], target: sel.targets[0] });
