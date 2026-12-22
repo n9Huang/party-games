@@ -7,7 +7,6 @@
 
   // ================= 共用小工具（與 sansha-play.js 相同的一段）=================
   const KD = { wei: "魏", shu: "蜀", wu: "吳", qun: "群" };
-  const TYPE_NAME = { basic: "基本牌", trick: "錦囊牌", delay: "延時錦囊", weapon: "武器", armor: "防具", offHorse: "進攻馬", defHorse: "防禦馬", treasure: "寶物" };
   const PHASE_NAME = { start: "回合開始", prepare: "準備階段", judge: "判定階段", draw: "抽牌階段", play: "出牌階段", discard: "棄牌階段", finish: "結束階段" };
   const KIND_NAME = { play: "出牌", respond: "回應", wuxie: "無懈可擊", rescue: "救援", discard: "棄牌", skill: "發動技能", chooseCard: "選牌", guanxing: "觀星", assign: "設定主副將", ready: "按開始", aoe: "選怎麼應對" };
   const sideName = (s) => (s === "red" ? "紅方" : "藍方");
@@ -1777,6 +1776,18 @@
       .replace(/\s+/g, " ")
       .trim();
   }
+  // 補給、仁德、黃天、結姻、反饋…（12-23 使用者：補給沒有語音）：這些技能只有「得到／棄置…（技能名）」的紀錄，從那裡唸技能名
+  // 剛唸過同一個技能就不重複；給牌的是當回合的人，加唸給誰（「補給 呂蒙」）
+  let saidSkill = { name: "", i: 0 };
+  function sayMove(g, l, turnHero) {
+    const nm = ((l.text || "").match(/（([^（）]+)）$/) || [])[1];
+    if (!nm || !Object.values((g.defs && g.defs.skills) || {}).some((s) => s.name === nm)) return "";
+    const again = saidSkill.name === nm && (l.i || 0) - saidSkill.i <= 6;
+    saidSkill = { name: nm, i: l.i || 0 };
+    if (again) return "";
+    const to = l.type === "gain" && turnHero && l.from === turnHero.id && l.hero !== l.from ? heroById(g, l.hero) : null;
+    return nm + (to ? ` ${heroName(g, to.key)}` : "");
+  }
   function sayCard(g, l) {
     if (!ctxRef || !ctxRef.speech || !ctxRef.state || !ctxRef.state.room || !ctxRef.state.room.voice) {
       sayQ.length = 0;
@@ -1789,7 +1800,9 @@
       const h = heroById(g, l.hero);
       const hn = h ? heroName(g, h.key) : "";
       t = `${hn && hn !== tn ? hn + " " : ""}${g.defs.skills[l.skill].name}`;
-    } else t = sayText(l, tn);
+      saidSkill = { name: g.defs.skills[l.skill].name, i: l.i || 0 };
+    } else if (l.type === "gain" || l.type === "discard") t = sayMove(g, l, th);
+    else t = sayText(l, tn);
     if (!t) return;
     sayQ.push(t);
     if (sayQ.length > 2) sayQ.splice(0, sayQ.length - 2);
@@ -1809,13 +1822,17 @@
     sayCard(g, l);
     const F = W3.figs;
     const fig = l.hero && F[l.hero];
-    // 判定：畫面中間亮大牌、再丟判定牌上去
-    if (jd && !(l.type === "judge" || (l.type === "info" && l.hero === jd.hero) || (l.type === "respond" && l.hero === jd.hero && /八卦/.test(l.text || "")))) await closeJudge();
-    if (l.type === "delayed" && /的判定區：/.test(l.text || "")) return judgeOpen(g, l, true);
+    // 判定：放在牌桌上（12-23）
+    if (jd && !(l.type === "judge" || (l.type === "info" && l.hero === jd.hero) || (l.type === "respond" && l.hero === jd.hero && /八卦/.test(l.text || "")) || (l.type === "skill" && /代替判定牌/.test(l.text || "")))) await closeJudge();
+    if (l.type === "delayed" && /的判定區：/.test(l.text || "")) {
+      // 樂不思蜀…：問無懈的牌桌已經把這張牌放在桌上了，等判定牌翻出來再接著放
+      sfx("sx_judge");
+      return wait(0.6);
+    }
     if (l.type === "judge") return judgeThrow(g, l);
     if (l.type === "show") return showCard(g, l);
     if (jd && l.hero === jd.hero && (l.type === "info" || l.type === "respond")) {
-      judgeStamp(!/沒有|不是|失敗/.test(l.text || ""));
+      judgeStamp(!/沒有|不是|失敗/.test(l.text || ""), l.text);
       await wait(1.4);
       await closeJudge();
       if (l.type === "info") return;
@@ -2157,9 +2174,8 @@
     });
   }
 
-  // ================= 判定：畫面中間亮大牌，1 秒後把判定牌丟上去；多判就多丟（12-14）=================
+  // ================= 判定：1 秒後把判定牌丟上去；多判就多丟（12-14；12-23 起放在牌桌）=================
   let jd = null; // { el, hero, reason, n }
-  const SUIT_RED = { "♥": 1, "♦": 1 };
   function figScreen(fig) {
     const field = W3 && W3.field;
     if (!fig || !field) return null;
@@ -2169,81 +2185,74 @@
     v.project(W3.cam);
     return { x: ((v.x + 1) / 2) * field.clientWidth, y: ((1 - v.y) / 2) * field.clientHeight };
   }
-  async function judgeOpen(g, l, delayed) {
-    const field = W3 && W3.field;
-    if (!field) return;
+  // 12-23 使用者：判定不再亮在畫面中間，全部放到牌桌（左邊武將卡和戰場交界那塊）：判定的牌／技能在下、判定牌壓上去、蓋章
+  const cardKeyOf = (g, name) => Object.keys((g.defs && g.defs.cards) || {}).find((k) => g.defs.cards[k].name === name) || null;
+  async function judgeOpen(g, l, reason, title) {
+    const battle = document.querySelector(".sx-battle");
+    if (!W3 || !battle) return;
     if (jd) await closeJudge();
-    const reason = delayed ? ((l.text.match(/【(.+?)】/) || [])[1] || "") : l.reason || "";
-    const def = Object.values((g.defs && g.defs.cards) || {}).find((c) => c.name === reason);
-    const kind = delayed ? "延時錦囊" : def ? TYPE_NAME[def.type] || "卡牌" : "技能";
+    const key = cardKeyOf(g, reason);
     const h = heroById(g, l.hero);
+    const hd = h ? heroDef(g, h.key) : null;
+    const base = key
+      ? tbCard(g, key, null, null, 0, true)
+      : `<div class="tc base jsk"><b>${esc(reason || "判定")}</b><div class="pic" ${hd && hd.img ? `style="background-image:url('${esc(hd.img)}')"` : ""}></div></div>`;
     const el = document.createElement("div");
-    el.className = "sx-jd";
-    el.innerHTML = `<div class="big ${def || delayed ? "" : "skill"}"><small>${esc(kind)}</small>${def && def.img ? `<i class="pic" style="background-image:url('${esc(def.img)}')"></i>` : ""}<b>${esc(reason || "判定")}</b><em>${h ? esc(heroName(g, h.key)) + " 判定" : "判定"}</em></div>`;
-    field.appendChild(el);
+    el.className = "sx-tbl ipad jdt";
+    el.innerHTML = `<div class="stk">${base}</div><div class="tx"><div class="hd">${h ? `<b class="${h.side}">${esc(heroName(g, h.key))}</b> ` : ""}${esc(title || "的判定")}</div><div class="now"></div></div>`;
+    battle.appendChild(el);
+    placeTable(el, battle);
     jd = { el, hero: l.hero, reason, n: 0 };
+    if (gRef) tableIn(gRef); // 判定時先收起別的牌桌，結束再放回來
     sfx("sx_judge");
-    await wait(delayed ? 1.5 : 1.1); // 12-16 使用者：判定放慢
+    await wait(title ? 0.5 : 1.1); // 12-16 使用者：判定放慢
   }
   async function judgeThrow(g, l) {
-    if (!jd || jd.hero !== l.hero || jd.reason !== l.reason) await judgeOpen(g, l, false);
+    if (!jd || jd.hero !== l.hero || jd.reason !== l.reason) await judgeOpen(g, l, l.reason);
+    if (jd) await judgeDrop(g, l, jd.n ? "改判" : "判定牌");
+  }
+  async function judgeDrop(g, l, tag) {
     const m = (l.text || "").match(/【([^】]+)】\s*([♠♥♣♦])\s*(\S+)\s*$/);
-    const c = document.createElement("div");
-    const red = m && SUIT_RED[m[2]];
-    const cdef = m && Object.values((g.defs && g.defs.cards) || {}).find((x) => x.name === m[1]);
-    c.className = "card " + (red ? "red" : "black") + (cdef && cdef.img ? " has-pic" : "");
-    c.innerHTML = m ? `<i>${esc(m[3])}${m[2]}</i>${cdef && cdef.img ? `<i class="pic" style="background-image:url('${esc(cdef.img)}')"></i>` : ""}<b>${esc(m[1])}</b><i class="bt">${m[2]}</i>` : `<b>${esc(l.text || "")}</b>`;
-    c.style.setProperty("--dx", 28 + jd.n * 22 + "px");
-    c.style.setProperty("--dy", 18 + jd.n * 10 + "px");
-    c.style.setProperty("--rz", (jd.n % 2 ? -1 : 1) * (6 + jd.n * 2) + "deg");
-    jd.el.appendChild(c);
+    const box = document.createElement("div");
+    box.innerHTML = tbCard(g, (m && cardKeyOf(g, m[1])) || "", null, tag, jd.n, false, m ? m[2] + m[3] : "");
+    const c = box.firstElementChild;
+    c.classList.add("drop");
+    jd.el.querySelector(".stk").appendChild(c);
     jd.n++;
     jd.at = Date.now();
     sfx("sx_draw");
     await wait(1.2);
   }
-  // 亮牌（火攻的展示，12-15 試玩：對手要看得到亮了什麼）：中間亮大框，丟那張牌上去，停 2 秒再收
+  // 亮牌：火攻本來就在牌桌上（不重複亮）；蠱惑質疑翻牌也放牌桌
   async function showCard(g, l) {
-    const field = W3 && W3.field;
-    if (!field) return;
     if (jd) await closeJudge();
-    const h = heroById(g, l.hero);
-    const el = document.createElement("div");
-    el.className = "sx-jd";
-    el.innerHTML = `<div class="big skill"><small>亮牌</small><b>${esc(h ? heroName(g, h.key) : "")}</b><em>亮出這張手牌</em></div>`;
-    field.appendChild(el);
-    jd = { el, hero: l.hero, reason: "show", n: 0 };
-    sfx("sx_draw");
-    await wait(0.5);
-    await judgeThrow(g, Object.assign({}, l, { reason: "show" }));
+    if (!/^蠱惑/.test(l.text || "")) {
+      sfx("sx_draw");
+      return wait(1.2);
+    }
+    await judgeOpen(g, l, "蠱惑", "亮出這張牌");
+    if (!jd) return;
+    await judgeDrop(g, l, "翻開");
     await wait(1.6);
     await closeJudge();
   }
-  function judgeStamp(ok) {
+  function judgeStamp(ok, text) {
     if (!jd || jd.el.querySelector(".stamp")) return;
-    const s = document.createElement("i");
-    s.className = "stamp " + (ok ? "ok" : "no");
+    const s = document.createElement("div");
+    s.className = "stamp " + (ok ? "ng" : "dodge");
     s.textContent = ok ? "生效" : "失效";
-    jd.el.appendChild(s);
+    jd.el.querySelector(".stk").appendChild(s);
+    jd.el.querySelector(".now").textContent = text || "";
   }
   async function closeJudge() {
     const j = jd;
-    jd = null;
     if (!j) return;
     // 判定牌至少亮 2.2 秒才收（12-16 使用者：判定牌一出現馬上就消失）
     if (j.at && Date.now() - j.at < 2200) await sleep((2200 - (Date.now() - j.at)) / 1000);
-    const p = figScreen(W3 && W3.figs[j.hero]);
-    const r = j.el.getBoundingClientRect();
-    const f = W3.field.getBoundingClientRect();
-    const dx = p ? p.x - (r.left - f.left + r.width / 2) : 0;
-    const dy = p ? p.y - (r.top - f.top + r.height / 2) : 0;
-    j.el.style.animation = "none";
-    void j.el.offsetWidth;
-    j.el.style.transition = "transform .45s cubic-bezier(.4,0,1,1), opacity .45s";
-    j.el.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.12)`;
-    j.el.style.opacity = "0";
-    await wait(0.45);
-    j.el.remove();
+    if (jd === j) jd = null;
+    j.el.classList.add("out");
+    setTimeout(() => j.el.remove(), 300);
+    if (gRef) tableIn(gRef);
   }
 
   // ================= enter／update =================
@@ -2342,8 +2351,17 @@
   }
   function tableIn(g) {
     clearTimeout(tb.timer);
-    const t = g.phase === "battle" ? g.table : null;
+    let t = g.phase === "battle" ? g.table : null;
     const now = Date.now();
+    // 樂不思蜀、兵糧、閃電沒被無懈擋下：接著就判定，不先蓋「生效」（還沒判定，會看錯）
+    if (t && t.kind === "wuxie" && !t.by && !t.aoe && !t.wugu && t.result === "ok") t = null;
+    // 判定正在牌桌上演：別的先收起來，演完 closeJudge 再放回來（已經看過結果的不重播）
+    if (jd) {
+      const seen = !!(t && t.result && t.id === tb.id && tb.result);
+      if (tb.el) tb.el.remove();
+      tb = { init: true, id: seen ? t.id : null, n: 0, result: seen ? t.result : null, at: 0, el: null, timer: null };
+      return;
+    }
     // 剛進畫面：已經結束的那一疊不補播
     if (!tb.init) {
       tb.init = true;
@@ -2379,6 +2397,15 @@
     // 每壓一張無懈「啪」一聲（語音照 12-16 只在最後唸「無懈可擊，擋下○○」）
     if (added > 0 && t.kind === "wuxie") sfx("sx_block");
   }
+  // 左緣壓在武將卡欄上約 1/3，其餘在戰場上；垂直置中
+  function placeTable(el, battle) {
+    const left = document.getElementById("sxLeft");
+    if (!left) return;
+    const br = battle.getBoundingClientRect();
+    const lr = left.getBoundingClientRect();
+    el.style.left = Math.max(4, lr.right - br.left - el.offsetWidth * 0.38) + "px";
+    el.style.top = Math.max(4, (br.height - el.offsetHeight) / 2) + "px";
+  }
   function mountTable(g, t, fresh, added) {
     const wbig = t.wugu ? document.querySelector("#sxWugu .big") : null;
     const battle = document.querySelector(".sx-battle");
@@ -2402,18 +2429,25 @@
     const stTxt = st ? (t.result === "lose" ? `${loser ? esc(heroName(g, loser.key)) + " " : ""}輸` : st[0]) : "";
     const cards = (wbig ? "" : tbCard(g, t.base, t.by, null, 0, true, null, t.kind === "rescue")) + t.items.map((x, i) => tbCard(g, x.key, x.by, x.via, i, false, x.face)).join("");
     el.innerHTML = `<div class="stk">${cards}${st ? `<div class="stamp ${st[1]}">${stTxt}</div>` : ""}</div>${wbig ? "" : `<div class="tx">${tbText(g, t)}</div>`}`;
-    if (!wbig) {
-      // 左緣壓在武將卡欄上約 1/3，其餘在戰場上；垂直置中
-      const br = battle.getBoundingClientRect();
-      const lr = left.getBoundingClientRect();
-      const w = el.offsetWidth;
-      el.style.left = Math.max(4, lr.right - br.left - w * 0.38) + "px";
-      el.style.top = Math.max(4, (br.height - el.offsetHeight) / 2) + "px";
-    }
+    if (!wbig) placeTable(el, battle);
     const ons = el.querySelectorAll(".tc.on");
     if (added > 0) for (let i = ons.length - added; i < ons.length; i++) ons[i] && ons[i].classList.add("drop");
     if (fresh) el.querySelector(".tc.base") && el.querySelector(".tc.base").classList.add("fly");
   }
+
+  // ================= 倒數聲（12-23 使用者）：剩 5 秒起每秒一聲，最後一秒高音；只有 iPad 出聲，跟 🎵 一起開關 =================
+  let tickKey = "";
+  function countTick() {
+    const g = gRef;
+    if (!g || g.paused || !g.timerDue || g.phase === "final" || !g.waiting || g.waiting.kind === "beat" || !PG.serverNow || !document.querySelector(".sx-screen")) return;
+    const left = Math.ceil((g.timerDue - PG.serverNow()) / 1000);
+    if (left < 1 || left > 5) return;
+    const k = g.timerDue + ":" + left;
+    if (k === tickKey) return;
+    tickKey = k;
+    sfx(left === 1 ? "sx_tick_last" : "sx_tick");
+  }
+  setInterval(countTick, 100);
 
   // ================= 背景音樂（12-14 使用者給的 Heavy_Artillery）：iPad 上小聲循環，跟 🎵 音效開關一起開關 =================
   const BGM_VOL = 0.1; // 12-16 使用者：再小聲一點（原 0.14）

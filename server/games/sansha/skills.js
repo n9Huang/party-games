@@ -355,14 +355,24 @@ const SKILLS = {
       // 殺被閃過後，可以對同一目標再用一張殺
       *"card.dodged"(h, ctx) {
         const x = ctx.target;
-        if (ctx.user !== h || !x.alive || !this.canTarget(h, x, "sha")) return false;
-        const shas = h.hand.filter((c) => this.isSha(c));
-        if (!shas.length) return false;
-        const a = yield this.ask(h.owner, "skill", A.pickCards(`青龍偃月刀：要對 ${this.heroName(x)} 再出一張殺嗎？`, shas, { min: 0, max: 1, def: [], data: { hero: h.id, skill: "eq:qinglong" } }));
+        if (ctx.user !== h || !h.alive || !x.alive) return false;
+        // 12-22 使用者：不能追殺時，只在自己手機寫原因（不公開，會洩漏手牌）
+        const no = (why) => {
+          this.tip(h.owner, `青龍偃月刀：${why}，不能再殺`);
+          return false;
+        };
+        if (!this.canTarget(h, x, "sha")) {
+          const nm = this.heroName(x);
+          if (this.hasSkill(x, "kongcheng") && !x.hand.length) return no(`${nm} 空城（沒有手牌）`);
+          if (x.equip.armor && x.equip.armor.key === "lianhuan") return no(`${nm} 有連環鎧，這個階段只能殺一次`);
+          return no(`現在不能指定 ${nm}`);
+        }
+        const ways = this.chaseWays(h);
+        if (!ways.length) return no(`${this.heroName(h)} 沒有殺可以接`);
+        const a = yield this.ask(h.owner, "skill", A.pickCards(`青龍偃月刀：要對 ${this.heroName(x)} 再出一張殺嗎？`, ways.map((w) => w.cardId), { min: 0, max: 1, def: [], data: { hero: h.id, skill: "eq:qinglong" } }));
         if (!a.cards.length) return false;
-        const c = this.cards[a.cards[0]];
-        yield* this.useCards(h, [c]);
-        yield* this.useSha(h, c, [x], { counted: false });
+        const c = yield* this.playChase(h, ways.find((w) => w.cardId === a.cards[0]));
+        if (c) yield* this.useSha(h, c, [x], { counted: false });
         return true;
       },
     },

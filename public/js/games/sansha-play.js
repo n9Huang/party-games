@@ -123,6 +123,7 @@
   let assignPick = { main: null, sub: null };
   let handScroll = 0;
   let sending = false;
+  let tipSeen = null; // 看過的私人提示編號（null＝剛打開頁面，舊提示不再跳）
 
   const meId = () => ctxRef && ctxRef.state && ctxRef.state.me && ctxRef.state.me.id;
   const myHeroes = (g) => (g.heroes || []).filter((h) => h.owner === meId());
@@ -676,6 +677,9 @@
         const c = x && [...handOf(g, x.id), ...Object.values(x.equip || {}).filter(Boolean)].find((y) => y.id === o.cardId);
         if (c && !mates.some((m) => m.c.id === c.id)) mates.push({ c, x });
       }
+    // 青龍偃月刀追殺：激將、勤王可以用隊友手上的殺
+    if (ad && ad.type === "pickCards" && ad.skill === "eq:qinglong")
+      for (const x of myHeroes(g)) if (x.id !== h.id) for (const c of handOf(g, x.id)) if ((ad.cards || []).includes(c.id)) mates.push({ c, x });
     const mateOf = (c) => mates.find((m) => m.c === c);
     const cards = [...handOf(g, h.id), ...eqs, ...tians, ...mates.map((m) => m.c)];
     if (!cards.length) return `<div class="sx-hand"><div class="empty">${h.alive ? "沒有手牌" : "已陣亡"}</div></div>`;
@@ -826,6 +830,9 @@
   function update(g, changed, ctx) {
     ctxRef = ctx;
     gRef = g;
+    const tipN = g.tip ? g.tip.n : 0;
+    if (tipSeen !== null && tipN && tipN !== tipSeen) PG.toast(g.tip.text);
+    tipSeen = tipN;
     const due = document.getElementById("sxDue");
     if (due) ctx.setDue(due, g);
     const due2 = document.getElementById("sxDue2");

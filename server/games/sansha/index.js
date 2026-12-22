@@ -392,6 +392,7 @@ class SanshaGame {
       huashen: Object.fromEntries(mine.filter((h) => h.huashen).map((h) => [h.id, [...h.huashen]])), // 左慈：自己的化身
       hands: mine.map((h) => ({ hero: h.id, cards: [...h.hand.map((c) => this.cardInfo(c)), ...h.muniu.map((c) => Object.assign(this.cardInfo(c), { muniu: true }))] })),
       ask,
+      tip: e.tips[pid] || null, // 只給自己看的提示（青龍偃月刀不能追殺的原因）
       cards: seen,
     };
   }

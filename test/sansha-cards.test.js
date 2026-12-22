@@ -350,7 +350,6 @@ test("延時錦囊可以被無懈可擊抵消", () => {
   K.turn(e, "diaochan");
   assert.equal(e.pending.kind, "wuxie");
   e.answer("B", { cardId: w.id });
-  e.answer("R", { pass: true });
   K.skipUntil(e, "play");
   assert.equal(e.pending.kind, "play");
 });
@@ -421,6 +420,75 @@ test("青龍偃月刀：殺被閃過，可以再對同一人出殺", () => {
   K.act(e, { cards: [s2.id] });
   e.timeout();
   assert.equal(K.hp(e, "diaochan"), 2);
+});
+
+// 12-22：青龍偃月刀追殺也能用轉化牌、木牛、激將、勤王；不能追殺時只給自己提示
+const qlDodge = (atk, def, setup, o = {}) => {
+  const e = K.battle({ red: o.red || ["liubei", atk], blue: ["zhoutai", def] });
+  K.equip(e, atk, "qinglong");
+  const shan = K.give(e, def, "shan");
+  const more = setup(e) || {};
+  sha(e, atk, def);
+  for (let i = 0; i < 5 && K.ask(e).data.type !== "respond"; i++) e.timeout();
+  e.answer("B", { way: "card", cardId: shan.id });
+  return { e, ...more };
+};
+for (const [name, atk, key, find] of [
+  ["武聖紅牌", "guanyu", "tao", {}],
+  ["龍膽閃", "zhaoyun", "shan", {}],
+])
+  test(`青龍偃月刀：${name}可以當殺追殺`, () => {
+    const { e, c } = qlDodge(atk, "diaochan", (e) => ({ c: K.give(e, atk, key, find) }));
+    const q = K.ask(e);
+    assert.equal(q.data.skill, "eq:qinglong");
+    assert.deepEqual(q.data.cards, [c.id]);
+    K.act(e, { cards: [c.id] });
+    e.timeout();
+    assert.equal(K.hp(e, "diaochan"), 2);
+    assert.equal(c.zone, "discard");
+  });
+test("青龍偃月刀：木牛流馬下面的殺可以追殺", () => {
+  const { e, c } = qlDodge("lvmeng", "diaochan", (e) => {
+    K.equip(e, "lvmeng", "muniu");
+    const c = K.find(e, { key: "sha" });
+    e._take(c);
+    c.zone = "muniu";
+    c.owner = "lvmeng";
+    e.heroes.lvmeng.muniu.push(c);
+    return { c };
+  });
+  assert.deepEqual(K.ask(e).data.cards, [c.id]);
+  K.act(e, { cards: [c.id] });
+  e.timeout();
+  assert.equal(K.hp(e, "diaochan"), 2);
+  assert.equal(e.heroes.lvmeng.muniu.length, 0);
+});
+test("青龍偃月刀：激將、勤王用隊友的殺追殺", () => {
+  for (const main of ["liubei", "liuchen"]) {
+    const { e, c } = qlDodge(main, "diaochan", (e) => {
+      if (main === "liuchen") K.give(e, main, "tao");
+      return { c: K.give(e, "guanyu", "sha") };
+    }, { red: [main, "guanyu"] });
+    assert.equal(K.ask(e).data.skill, "eq:qinglong", main);
+    assert.deepEqual(K.ask(e).data.cards, [c.id], main);
+    K.act(e, { cards: [c.id] });
+    for (let i = 0; i < 4 && K.hp(e, "diaochan") === 3; i++) e.timeout();
+    assert.equal(K.hp(e, "diaochan"), 2, main);
+    assert.equal(c.zone, "discard", main);
+  }
+});
+test("青龍偃月刀：不能追殺時只給自己提示原因", () => {
+  const a = qlDodge("lvmeng", "diaochan", () => {}).e;
+  assert.match(a.tips.R.text, /沒有殺可以接/);
+  assert.equal(a.tips.B, undefined);
+  assert.ok(!K.logHas(a, /沒有殺可以接/));
+  const b = qlDodge("lvmeng", "zhugeliang", (e) => void K.give(e, "lvmeng", "sha")).e;
+  assert.match(b.tips.R.text, /空城/);
+  const c = qlDodge("lvmeng", "diaochan", (e) => {
+    K.equip(e, "diaochan", "lianhuan");
+    K.give(e, "lvmeng", "sha");
+  }).e;
+  assert.match(c.tips.R.text, /連環鎧/);
 });
 
 test("貫石斧：殺被閃過，棄兩張牌仍然命中", () => {
@@ -822,13 +890,12 @@ test("無懈連鎖：出無懈的一方下一輪不再被問；牌桌記下錦�
   const w2 = K.give(e, "lvmeng", "wuxie");
   useCard(e, "lvmeng", "juedou", ["diaochan"]);
   assert.equal(e.pending.kind, "wuxie");
-  assert.deepEqual([...e.pending.to].sort(), ["B", "R"]);
+  assert.deepEqual([...e.pending.to], ["B"]); // 自己放的不用問自己（12-22）
   let t = e.tableView();
   assert.equal(t.kind, "wuxie");
   assert.equal(t.base, "juedou");
   assert.equal(t.target, "diaochan");
   e.answer("B", { cardId: w1.id });
-  e.answer("R", { pass: true });
   // 藍方剛出無懈：只問紅方要不要反
   assert.equal(e.pending.kind, "wuxie");
   assert.deepEqual(e.pending.to, ["R"]);

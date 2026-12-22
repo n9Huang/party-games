@@ -186,7 +186,7 @@ test("退到邊界：防禦馬不會超出格子", () => {
   K.finish(e);
 });
 
-test("無懈可擊：第一輪問雙方、之後只問剛出無懈的另一方，不出就結束；可以無懈對無懈；同時出照行動順序、多的退回", () => {
+test("無懈可擊：自己放的錦囊第一輪只問對方，之後只問剛出無懈的另一方，不出就結束；可以無懈對無懈", () => {
   const e = K.battle(B1);
   const wz = K.give(e, "lvmeng", "wuzhong");
   const w1 = K.give(e, "diaochan", "wuxie");
@@ -195,9 +195,7 @@ test("無懈可擊：第一輪問雙方、之後只問剛出無懈的另一方�
   K.play(e, "lvmeng");
   K.act(e, { type: "card", cardId: wz.id, targets: [] });
   assert.equal(e.pending.kind, "wuxie");
-  assert.deepStrictEqual(e.pending.to, ["R", "B"]);
-  // 同一輪：貂蟬（順序 2）、劉備（順序 3）都出 → 貂蟬的生效，劉備的退回
-  e.answer("R", { cardId: w2.id });
+  assert.deepStrictEqual(e.pending.to, ["B"]); // 12-22 使用者：自己放的不用問自己
   e.answer("B", { cardId: w1.id });
   assert.equal(w1.zone, "discard");
   assert.equal(w2.zone, "hand");
@@ -210,6 +208,37 @@ test("無懈可擊：第一輪問雙方、之後只問剛出無懈的另一方�
   assert.equal(w3.zone, "hand");
   assert.equal(e.heroes.lvmeng.hand.length, 2);
   assert.equal(e.pending.kind, "play");
+});
+
+test("無懈可擊：自己的桃園輪到對方回血照樣問雙方；同時出照行動順序、多的退回", () => {
+  const e = K.battle(B1);
+  e.heroes.diaochan.hp = 1;
+  e.heroes.liubei.hp = 1;
+  const ty = K.give(e, "lvmeng", "taoyuan");
+  const w1 = K.give(e, "diaochan", "wuxie");
+  const w2 = K.give(e, "liubei", "wuxie");
+  K.play(e, "lvmeng");
+  K.act(e, { type: "card", cardId: ty.id, targets: [] });
+  assert.deepStrictEqual(e.pending.to, ["R", "B"]); // 貂蟬回血
+  e.answer("R", { cardId: w2.id });
+  e.answer("B", { cardId: w1.id });
+  assert.equal(w1.zone, "discard"); // 貂蟬順序在前，她的生效
+  assert.equal(w2.zone, "hand");
+  assert.deepStrictEqual(e.pending.to, ["R"]);
+  e.answer("R", { pass: true });
+  assert.equal(K.hp(e, "diaochan"), 1);
+  assert.deepStrictEqual(e.pending.to, ["B"]); // 劉備（自己人）回血：只問對方
+});
+
+test("無懈可擊：樂不思蜀判定只問被放的那方；閃電照樣問雙方", () => {
+  for (const [key, to] of [["lebu", ["B"]], ["shandian", ["R", "B"]]]) {
+    const e = K.battle(B1);
+    const c = K.give(e, "lvmeng", key);
+    e.placeDelayed(e.heroes.diaochan, c);
+    K.turn(e, "diaochan");
+    assert.equal(e.pending.kind, "wuxie");
+    assert.deepStrictEqual(e.pending.to, to, key);
+  }
 });
 
 test("瀕死：任何人可以出桃；酒只能救自己；同時出照行動順序，救活後多的牌退回", () => {

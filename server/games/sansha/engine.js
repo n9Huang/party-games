@@ -54,6 +54,8 @@ class Engine {
     this.process = []; // 結算中的牌（用了還沒進棄牌堆）
     this.heroes = {}; // hid → 武將（hid ＝ 武將代號）
     this.order = []; // 行動順序（hid）
+    this.tips = {}; // 玩家 → 最近一則私人提示 { n, text }
+    this.tipSeq = 0;
     this.phase = "toss";
     this.setup = { toss: null, pool: [], dark: [], drafted: {}, picks: [], turnIdx: 0, assigned: {} };
     this.picker = null; // 抽到「選將」的玩家（先選人、後攻）
@@ -81,6 +83,10 @@ class Engine {
     this.logs.push(e);
     if (this.logs.length > 600) this.logs.splice(0, this.logs.length - 600);
     return e;
+  }
+  // 只給某位玩家手機看的小提示（不進公開紀錄）
+  tip(pid, text) {
+    this.tips[pid] = { n: ++this.tipSeq, text };
   }
   heroName(h) {
     return h ? this.heroDefs[h.key].name : "—";

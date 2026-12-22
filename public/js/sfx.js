@@ -163,6 +163,14 @@
       noise(0, 0.07, 0.25, 1800);
       tone(740, 0.06, 0.15, { type: "triangle", vol: 0.12 });
     },
+    sx_tick() { // 倒數最後 5 秒：木魚一聲
+      tone(880, 0, 0.09, { type: "triangle", vol: 0.32 });
+      noise(0, 0.02, 0.12, 2200);
+    },
+    sx_tick_last() { // 倒數最後 1 秒：高一點、長一點
+      tone(1320, 0, 0.28, { type: "triangle", vol: 0.36 });
+      noise(0, 0.02, 0.12, 2600);
+    },
     sx_turn() { // 輪到誰：戰鼓兩聲
       [0, 0.22].forEach((t) => {
         tone(95, t, 0.3, { type: "sine", vol: 0.55, f2: 55 });

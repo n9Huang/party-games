@@ -69,6 +69,51 @@ module.exports = {
     if (need === "shan" && !o.baguaTried && !o.ignoreArmor && this.hasBagua(h)) ways.push({ way: "bagua" });
     return ways;
   },
+  // 青龍偃月刀追殺（12-22）：能當殺「使用」的牌，每張牌一種用法
+  // 手牌的殺、木牛流馬下面的殺、轉化技（武聖、龍膽、雙雄、火計）、激將、勤王；木牛和只限出牌階段的轉化，要在自己的出牌階段
+  chaseWays(h) {
+    const ways = [];
+    const push = (w) => {
+      if (!ways.some((x) => x.cardId === w.cardId)) ways.push(w);
+    };
+    const playing = !!(this.turn && this.turn.hero === h && this.turn.phase === "play");
+    for (const c of playing ? this.usable(h) : h.hand) if (this.isSha(c)) push({ way: "card", cardId: c.id });
+    const when = playing ? "play" : "sha";
+    for (const { skill, rule } of this.viewRules(h, when)) {
+      if ((rule.n || 1) !== 1 || !/^sha/.test(rule.as)) continue;
+      for (const c of this.viewCands(h, rule, when)) if (c !== h.equip.weapon) push({ way: "view", cardId: c.id, skill, as: rule.as });
+    }
+    const j = this.jijiangHelper(h);
+    if (j) for (const c of j.hand) if (this.isSha(c)) push({ way: "jijiang", cardId: c.id });
+    const q = this.qinwangHelper(h);
+    if (q) for (const c of q.hand) if (this.isSha(c)) push({ way: "qinwang", cardId: c.id });
+    return ways;
+  },
+  // 把追殺選的牌放進結算區，回傳要拿去 useSha 的殺（勤王付代價後牌不見了就回傳 null）
+  *playChase(h, w) {
+    const c = this.cards[w.cardId];
+    if (w.way === "card") {
+      yield* this.useCards(h, [c]);
+      return c;
+    }
+    if (w.way === "view") {
+      const v = this.virtualCard(w.as, [c]);
+      v.skill = w.skill;
+      this.log(`${require("./skills").SKILLS[w.skill].name}：${this.heroName(h)} 把 ${this.cardText(c)} 當【${this.cardDefs[w.as].name}】使用`, { type: "skill", hero: h.id, skill: w.skill });
+      yield* this.trigger("skill.view", { hero: h, skill: w.skill, card: v, subs: [c] });
+      yield* this.useCards(h, [c]);
+      return v;
+    }
+    const helper = this.heroes[c.owner];
+    if (w.way === "qinwang") {
+      yield* this.qinwangCost(h);
+      if (c.zone !== "hand" || c.owner !== helper.id) return null;
+    }
+    yield* this.useCards(helper, [c]);
+    this.log(`${w.way === "qinwang" ? "勤王" : "激將"}：${this.heroName(helper)} 替 ${this.heroName(h)} 出殺`, { type: "skill", hero: h.id, skill: w.way });
+    if (w.way === "qinwang" && helper.alive) yield* this.drawCards(helper, 1, "勤王");
+    return this.virtualCard("sha", [c]);
+  },
   respondSpec(h, need, ways, ctxData) {
     return {
       prompt: `需要打出【${NEED_NAME[need]}】`,
@@ -228,14 +273,22 @@ module.exports = {
     return t ? { ...t, items: t.items.map((x) => ({ ...x })) } : null;
   },
 
-  // ---------- 無懈可擊窗口：每次都問雙方；回傳 true＝錦囊對這個目標無效 ----------
+  // ---------- 無懈可擊窗口：先問誰看 wuxieSkip；回傳 true＝錦囊對這個目標無效 ----------
   // o.pre：已經先出好的一張無懈（南蠻萬箭大彈窗裡選的），先打出再開窗口問要不要反無懈
   // o.aoe：大彈窗來的，手機用疊在上面的小窗問
+  // 第一輪不用問的那一方（12-22 使用者：自己放的錦囊，不用問自己要不要無懈）；對方出了無懈，才問自己要不要反
+  // 例外：自己的桃園結義輪到對方回血，可能會想擋，照樣問；閃電會移動、會經鐵鎖傳導，照樣問雙方
+  wuxieSkip(trickKey, target, user) {
+    if (user) return trickKey === "taoyuan" && target && target.owner !== user.owner ? null : user.owner;
+    // 判定區的樂不思蜀、兵糧寸斷…：一定是對自己不利的那方才想擋 → 只問目標那方
+    if (target && trickKey !== "shandian") return this.pids.find((p) => p !== target.owner) || null;
+    return null;
+  },
   *wuxie(trickKey, target, user, o = {}) {
     if (o.aoe) return yield* this.aoeWuxieChain(trickKey, target, o.pre);
     const tb = this.tableOpen("wuxie", trickKey, user, target);
     let cancelled = false;
-    let lastPid = null; // 剛出無懈的那一方：不會反自己的無懈，下一輪只問另一方（12-20 使用者）
+    let lastPid = this.wuxieSkip(trickKey, target, user); // 剛出無懈的那一方：不會反自己的無懈，下一輪只問另一方（12-20 使用者）
     for (let round = 0; round < 50; round++) {
       const askP = lastPid ? this.pids.filter((p) => p !== lastPid) : this.pids;
       if (!askP.length) break;
