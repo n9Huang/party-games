@@ -226,6 +226,7 @@
 .sx-ov { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .sx-ov .pop { position: absolute; transform: translate(-50%, -100%); font: 900 28px var(--sx-serif); text-shadow: 0 2px 0 #000, 0 0 8px rgba(0, 0, 0, .6); white-space: nowrap; }
 .sx-ov .pop.dmg { color: #ff5a5a; } .sx-ov .pop.blk { color: #cfe6ff; } .sx-ov .pop.heal { color: #7dffa6; } .sx-ov .pop.info { color: #ffe9a8; font-size: 20px; }
+.sx-screen .pop.dmg.onfire { color: #fff; text-shadow: 0 0 4px #5a0d00, 0 2px 0 #5a0d00, 2px 0 0 #5a0d00, -2px 0 0 #5a0d00, 0 -2px 0 #5a0d00; }
 .sx-ov .nmtag { position: absolute; transform: translate(-50%, -100%); font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 999px; white-space: nowrap; color: #fff; }
 .sx-ov .nmtag.red { background: rgba(158, 42, 34, .85); } .sx-ov .nmtag.blue { background: rgba(39, 76, 119, .85); }
 .sx-waitbox { position: absolute; left: 10px; bottom: 10px; background: rgba(20, 12, 6, .72); color: var(--sx-paper); border-radius: 8px; padding: 6px 12px; font-weight: 700;

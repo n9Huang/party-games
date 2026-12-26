@@ -604,6 +604,8 @@ module.exports = {
       source: ctx.source ? ctx.source.id : null,
       n,
       element: ctx.element || null,
+      // iPad 放火柱用：火攻直接燒到的人（鐵索傳導的不放）
+      ...(ctx.card && ctx.card.key === "huogong" && !ctx.conducted ? { fx: "huogong" } : {}),
     });
     // 鐵索連環：橫置的人受到屬性傷害就重置，並把同樣的傷害傳給其他橫置的人
     const conduct = !!ctx.element && t.chained && !ctx.conducted;

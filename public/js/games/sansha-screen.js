@@ -656,13 +656,15 @@
   let W3 = null; // { renderer, scene, cam, figs, tiles, ... }
   let BLOCK = null; // 方塊人偶（sansha-block.js）：look.block 的武將用
   let MODEL = null; // Blender 模型人偶（sansha-model.js）：有模型的武將用，沒有就用方塊人
+  let FIRE = null; // 火攻的火柱（sansha-fire.js）
   let lastLogI = 0;
   let animQueue = Promise.resolve();
   const loadThree = () =>
     (threeLoading =
       threeLoading ||
-      Promise.all([import("/vendor/three-0.170.0.module.min.js"), import("/js/games/sansha-block.js"), import("/js/games/sansha-model.js")]).then(([m, b, md]) => {
+      Promise.all([import("/vendor/three-0.170.0.module.min.js"), import("/js/games/sansha-block.js"), import("/js/games/sansha-model.js"), import("/js/games/sansha-fire.js")]).then(([m, b, md, fr]) => {
         THREE = m;
+        FIRE = fr;
         BLOCK = b.create(m);
         MODEL = md.create(m);
       }));
@@ -992,6 +994,10 @@
     mountain(-24, -20, 1.3, "#7b9b86");
 
     W3 = { alive: true, field, renderer, scene, cam, tiles, tileX, STEP, box, add, M, mat, cube, figs: {}, tweens: [], labels: [], actorId: null };
+    // 火攻的火柱：先放進場景編譯好，發動時才不會卡一下
+    W3.fire = FIRE.create(T);
+    scene.add(W3.fire.root);
+    renderer.compile(scene, cam);
     W3.camPos = new T.Vector3(0, 3, 9);
     W3.camLook = new T.Vector3(0, 0.9, 0);
     W3.wantPos = W3.camPos.clone();
@@ -2001,6 +2007,7 @@
     }
     if (l.type === "huashen") return dealCards([{ hero: l.hero, n: l.n || 1 }], "hs"); // 左慈抽化身：武將牌背飛過去
     if (l.type === "damage") {
+      if (l.fx === "huogong") return firePillar(fig, l);
       await hurtAnim(fig, l);
       return wait(0.1);
     }
@@ -2030,6 +2037,36 @@
     if (u.blk) tween(0.75, (t) => (u.P.hurt = t < 0.15 ? ease(t / 0.15) : 1 - ease((t - 0.15) / 0.85)));
     await tween(0.45, (t) => (u.act.position.x = -0.6 * Math.sin(t * Math.PI)));
   }
+  // 火攻成功（12-26 使用者）：目標腳下竄出火柱，竄到最高時扣血；鏡頭稍微看過去
+  async function firePillar(fig, l) {
+    const fire = W3.fire;
+    const cam = W3.cam;
+    const look = W3.wantLook.clone();
+    const mats = fig.userData.mats.filter((m) => m.emissive);
+    fire.root.position.copy(fig.position);
+    fire.root.scale.setScalar(1 + fig.userData.seat * 0.15); // 騎馬的人比較高
+    fire.root.visible = true;
+    W3.wantLook.lerp(fig.position, 0.45);
+    W3.wantLook.y = look.y + 0.35;
+    sfx("sx_fire");
+    let hurt = null;
+    await tween(FIRE.FIRE_SEC, (t) => {
+      const s = t * FIRE.FIRE_SEC;
+      fire.set(s, cam);
+      if (!hurt && s >= 0.42) {
+        hurt = hurtAnim(fig, l);
+        const dmg = W3.labels[W3.labels.length - 1];
+        if (dmg && dmg.el.classList.contains("dmg")) dmg.el.classList.add("onfire"); // 紅字疊在火上看不清楚，改白字
+      }
+      const k = s < 0.65 ? 0 : Math.max(0, 1 - Math.max(0, s - 1.2) / 0.6) * (0.75 + 0.25 * Math.sin(s * 31));
+      if (s >= 0.65) mats.forEach((m) => m.emissive.setRGB(0.42 * k, 0.12 * k, 0)); // 被火光照亮
+    });
+    mats.forEach((m) => m.emissive.setHex(0));
+    fire.root.visible = false;
+    if (W3) W3.wantLook.copy(look);
+    await hurt;
+  }
+
   // 閃開：舉盾、側身往後讓
   async function dodgeAnim(fig) {
     if (!fig) return;
