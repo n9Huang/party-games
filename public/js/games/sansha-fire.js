@@ -7,7 +7,8 @@ const NOISE = `
     return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
   float fbm(vec2 p){ return vn(p) * .55 + vn(p * 2.1 + 7.) * .3 + vn(p * 4.3 + 3.) * .15; }`;
 
-export function create(T, { pixel = 0.09 } = {}) {
+// pixel：0＝卡通火（12-26 使用者選的 B 款），大於 0＝一格幾公尺的方塊火
+export function create(T, { pixel = 0 } = {}) {
   const W = 2.6; // 火柱畫布寬、高（公尺）；火本身約佔寬的一半
   const H = 5.1;
   const root = new T.Group();
@@ -24,7 +25,7 @@ export function create(T, { pixel = 0.09 } = {}) {
       fragmentShader: `varying vec2 vUv; uniform float uT, uUp, uOut, uSeed, uTop, uA, uPx; uniform vec2 uSize; ${NOISE}
         void main(){
           vec2 p = vUv * uSize; p.x -= uSize.x * .5;
-          if (uPx > 0.) p = (floor(p / uPx) + .5) * uPx;           // 方塊火：跟戰場的方塊風格一致
+          if (uPx > 0.) p = (floor(p / uPx) + .5) * uPx;           // 方塊火（試做的 A 款，pixel 給 0.09 就是）
           float top = uSize.y * uTop * uUp;
           float y = p.y / max(top, .01);                            // 0 腳下 → 1 火舌尖
           if (y > 1.25) discard;
