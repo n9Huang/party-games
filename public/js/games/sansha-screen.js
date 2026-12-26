@@ -655,14 +655,16 @@
   let threeLoading = null;
   let W3 = null; // { renderer, scene, cam, figs, tiles, ... }
   let BLOCK = null; // 方塊人偶（sansha-block.js）：look.block 的武將用
+  let MODEL = null; // Blender 模型人偶（sansha-model.js）：有模型的武將用，沒有就用方塊人
   let lastLogI = 0;
   let animQueue = Promise.resolve();
   const loadThree = () =>
     (threeLoading =
       threeLoading ||
-      Promise.all([import("/vendor/three-0.170.0.module.min.js"), import("/js/games/sansha-block.js")]).then(([m, b]) => {
+      Promise.all([import("/vendor/three-0.170.0.module.min.js"), import("/js/games/sansha-block.js"), import("/js/games/sansha-model.js")]).then(([m, b, md]) => {
         THREE = m;
         BLOCK = b.create(m);
+        MODEL = md.create(m);
       }));
 
   function scene3d(g) {
@@ -671,10 +673,22 @@
     if (!W3 || W3.field !== field) {
       disposeScene();
       loadThree()
+        // 模型在開戰展示時就開始讀了（earlyLoad）；這裡最多再等 8 秒，還沒好就先用方塊人，讀完再換上
         .then(() => {
-          if (document.getElementById("sxField") !== field) return;
-          buildScene(field, gRef);
-          syncScene(gRef, true);
+          let ready = false;
+          const all = MODEL.preload((g.heroes || []).map((h) => h.key)).then(() => (ready = true));
+          return Promise.race([all, new Promise((r) => setTimeout(r, 8000))]).then(() => {
+            if (document.getElementById("sxField") !== field) return;
+            if (W3 && W3.field === field) return; // 載入期間又收到更新：戰場已經建好就不再建一次
+            buildScene(field, gRef);
+            syncScene(gRef, true);
+            if (!ready)
+              all.then(() => {
+                if (!W3 || W3.field !== field) return;
+                swapDue = true;
+                animQueue = animQueue.then(swapFigs).catch(() => {});
+              });
+          });
         })
         .catch((e) => {
           const l = document.getElementById("sxLoad");
@@ -683,6 +697,44 @@
       return;
     }
     syncScene(g, false);
+  }
+
+  // 開局流程一開始就在背景讀 3D 程式、武器、坐騎；四位武將公開後（開戰展示）接著讀他們的模型
+  let earlyKey = null;
+  function earlyLoad(g) {
+    const keys = (g.heroes || []).map((h) => h.key);
+    if (earlyKey === keys.join()) return;
+    earlyKey = keys.join();
+    loadThree().then(() => MODEL.preload(keys)).catch(() => {});
+  }
+
+  // 模型比戰場晚到：在兩個動作之間把場上的方塊人換成模型（位置、姿勢、名牌、鏡頭都接著用）；出殺等對方回應時先不換
+  let swapDue = false;
+  function swapFigs() {
+    if (!swapDue || !W3 || pend) return;
+    swapDue = false;
+    const old = W3.figs;
+    const camPos = W3.camPos.clone();
+    const camLook = W3.camLook.clone();
+    W3.figs = {};
+    Object.values(old).forEach((f) => W3.scene.remove(f));
+    layout(gRef, true);
+    W3.camPos.copy(camPos);
+    W3.camLook.copy(camLook);
+    Object.keys(old).forEach((id) => {
+      const a = old[id].userData;
+      const b = W3.figs[id] && W3.figs[id].userData;
+      if (!b) return;
+      Object.assign(b, { P: a.P, phase: a.phase, aimN: a.aimN, lastX: a.lastX, notes: a.notes });
+      if (a.tag && b.tag) {
+        // 名牌沿用舊的（上面可能寫著在等誰），改跟著新模型的頭
+        a.tag.obj = b.tag.obj;
+        a.tag.yOff = b.tag.yOff;
+        b.tag.el.remove();
+        W3.labels.splice(W3.labels.indexOf(b.tag), 1);
+        b.tag = a.tag;
+      }
+    });
   }
 
   function disposeScene() {
@@ -695,6 +747,7 @@
     } catch (e) {}
     W3 = null;
     pend = null;
+    swapDue = false;
     jd = null;
   }
 
@@ -972,6 +1025,7 @@
           w.r();
         }
       }
+      if (MODEL) MODEL.burn.value = still ? 0 : t % 1000; // 火焰鬃毛
       Object.values(W3.figs).forEach((f) => {
         const u = f.userData;
         const ht = still ? 0 : t;
@@ -983,6 +1037,12 @@
         } else if (u.alive) u.rider.position.y = u.seat + (still ? 0 : Math.abs(Math.sin(t * 2 + u.phase)) * 0.05);
         const mounted = u.horse.visible;
         u.pose.position.set(o.lunge, o.hop + (mounted ? o.rear * 0.3 : 0), 0);
+        if (!mounted) u.pose.rotation.z = 0;
+        if (u.cart.visible && u.cart.userData.wheels) {
+          const d = f.position.x - (u.cartX === undefined ? f.position.x : u.cartX); // 木牛的輪子跟著走的距離轉
+          u.cart.userData.wheels.forEach((w) => (w.rotation.z -= (d * (u.side === "blue" ? 1 : -1)) / u.cart.userData.wheelR));
+        }
+        u.cartX = f.position.x;
         if (mounted) {
           // 馬：點頭、甩尾；移動或衝鋒時四腳跑；抬前腳（rear）
           const hu = u.horse.userData;
@@ -994,6 +1054,15 @@
           hu.tail.rotation.z = 0.2 * Math.sin(q * 1.3);
           hu.body.rotation.z = o.rear;
           hu.body.position.y = 0.01 * Math.sin(q * 2);
+          if (hu.wood) {
+            // 木馬的腳沒有關節：移動時整隻（連人）前後搖著一跳一跳
+            hu.run += ((moving && !still ? 1 : 0) - hu.run) * Math.min(1, dt * 10);
+            const hop = Math.sin(ht * 11);
+            u.pose.position.y += Math.abs(hop) * 0.16 * hu.run;
+            u.pose.rotation.z = Math.sin(ht * 11 + 0.8) * 0.09 * hu.run;
+            hu.legs.forEach((l, i) => (l.rotation.z = hop * hu.run * (i < 2 ? 0.28 : -0.28) - (i < 2 ? o.rear * 0.5 : 0)));
+            return;
+          }
           const gallop = moving && !still ? Math.sin(ht * 14) : 0;
           hu.legs.forEach((l, i) => (l.rotation.z = gallop * (i % 2 ? 0.5 : -0.5) - (i < 2 ? o.rear * 0.8 : 0)));
         }
@@ -1205,20 +1274,12 @@
     clearTimeout(u.faceT);
     if (ms && u.alive) u.faceT = setTimeout(() => setFace(fig, "normal"), ms);
   }
-  function makeFig(g, h) {
+  // 坐騎沒載入時用的方塊馬
+  function pixelHorse(def) {
     const T = THREE;
-    const { box, add, M } = W3;
-    const def = heroDef(g, h.key);
-    const root = new T.Group();
-    const act = new T.Group();
-    const rider = new T.Group();
-    const horse = new T.Group();
-    const pose = new T.Group(); // 動作的位移（衝、跳、抬前腳），跟 act（移動、倒下）分開
-    root.add(act);
-    act.add(pose);
-    pose.add(horse, rider);
-    // ---- 12-13 像素馬（照測試頁）：身體、四條腿、脖子、尾巴可動 ----
     const { mat, cube } = W3;
+    const horse = new T.Group();
+    // ---- 12-13 像素馬（照測試頁）：身體、四條腿、脖子、尾巴可動 ----
     const HC = 0.065;
     const coat = (def.look && def.look.horse) || ["#8a5a3a", "#6a4028", "#d8d4cc", "#5a3a2a"][(def.key || "").length % 4];
     const hbody = new T.Group();
@@ -1254,17 +1315,27 @@
     cube(21 * HC, 5 * HC, 9 * HC, mat("#8d99a6", 14, 8), 0, 13.6 * HC, 0, barding);
     cube(21.4 * HC, 1 * HC, 9.4 * HC, mat("#e8b43c", 12, 8), 0, 11.2 * HC, 0, barding);
     cube(4 * HC, 3 * HC, 4.8 * HC, mat("#8d99a6", 14, 8), 5.5 * HC, 8.6 * HC, 0, hneck);
-    const banner = new T.Group(); // 衝鋒旗（進攻馬）
-    hbody.add(banner);
-    cube(0.05, 1.3, 0.05, mat("#5a3d22", 20, 8), -0.5, 1.5, 0, banner);
-    cube(0.04, 0.34, 0.46, mat(h.side === "red" ? "#b4433a" : "#3d6fb6", 18, 8), -0.5, 1.95, 0.24, banner);
-    horse.userData = { body: hbody, neck: hneck, tail: htail, legs };
+    horse.userData = { body: hbody, neck: hneck, tail: htail, legs, seat: 18.4 * HC - 12 * HC + 0.46, dress: (a, d) => (barding.visible = !!d) };
+    return horse;
+  }
+  function makeFig(g, h) {
+    const T = THREE;
+    const { box, add, M } = W3;
+    const def = heroDef(g, h.key);
+    const root = new T.Group();
+    const act = new T.Group();
+    const rider = new T.Group();
+    const horse = (MODEL && MODEL.horse()) || pixelHorse(def);
+    const pose = new T.Group(); // 動作的位移（衝、跳、抬前腳），跟 act（移動、倒下）分開
+    root.add(act);
+    act.add(pose);
+    pose.add(horse, rider);
     const female = def.gender === "f";
     const look = def.look || {};
     let faceMat, wp, held, blk = null;
     if (BLOCK && look.block !== false) {
       // 方塊人偶：共用骨架＋零件（規劃見 sansha-block.js 開頭）
-      blk = BLOCK.build(def, h.side);
+      blk = (MODEL && MODEL.build(def, h.side)) || BLOCK.build(def, h.side);
       rider.add(blk.body);
       faceMat = blk.faceMat;
       wp = new T.Group(); // 方塊人不用 wp 動作（由 blk.animate 帶動），留著讓共用程式不出錯
@@ -1367,6 +1438,7 @@
         if (key && !A[key]) {
           A[key] = blk.makeArmor(key);
           glowEdge(A[key], 0x7fe0ff, 0.06);
+          if (root.userData.mats) A[key].traverse((o) => o.material && root.userData.mats.push(o.material)); // 被打中時跟著閃紅
         }
         for (const k in A) A[k].visible = k === key && shield.visible;
         shield.userData.key = key;
@@ -1407,12 +1479,12 @@
     aim.visible = false;
     root.add(aim);
     // 木牛流馬（寶物）：站在旁邊的方塊木車；糧箱照「下面藏了幾張牌」堆糧袋（12-14）
-    const cart = makeCart();
+    const cart = (MODEL && MODEL.ox()) || makeCart();
     cart.position.set(-0.95, 0, h.side === "blue" ? 0.8 : -0.8); // 兩隊都放在靠鏡頭那邊
     cart.visible = false;
     root.add(cart);
     root.rotation.y = h.side === "blue" ? 0 : Math.PI;
-    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, blk, mood: "normal", side: h.side, act, pose, rider, horse, barding, banner, shield, wp, held, ring, motes, aim, aimN: 0, cart, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true, P: { phase: Math.random() * 6, act: null, a: 0, k: 0, hurt: 0, dodge: 0, win: 0 }, lastX: 0 };
+    root.userData = { id: h.id, key: def.key, look, female, face: faceMat, blk, mood: "normal", side: h.side, act, pose, rider, horse, shield, wp, held, ring, motes, aim, aimN: 0, cart, mats: [], phase: Math.random() * 6, seat: 0, wtype: null, alive: true, P: { phase: Math.random() * 6, act: null, a: 0, k: 0, hurt: 0, dodge: 0, win: 0 }, lastX: 0 };
     W3.scene.add(root);
     W3.figs[h.id] = root;
     root.userData.tag = label("nmtag " + h.side, def.name, root, 2.25, Infinity);
@@ -1495,7 +1567,18 @@
     return g;
   }
 
-  // 裝備螢光外框（12-14）：武器金黃、防具（背上的盾）水藍；每個方塊外面包一層稍大的反面殼，亮度會呼吸
+  function rimMaterial(color) {
+    const T = THREE;
+    const m = new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float rim;\nvarying float vRim;\nvarying float vSide;")
+        .replace("#include <project_vertex>", "#include <project_vertex>\nvRim = rim;\nvSide = abs(dot(normalize(transformedNormal), normalize(mvPosition.xyz)));");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vRim;\nvarying float vSide;")
+        .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.a *= max(vRim * vRim, smoothstep(0.62, 0.2, vSide));");
+    };
+    return m;
+  }
+  // 裝備螢光外框（12-14）：武器金黃、防具（背上的盾）水藍；每個方塊（或穿在身上的模型）外面包一層稍大的反面殼，亮度會呼吸
   function glowEdge(group, color, t = 0.1) {
     const T = THREE;
     W3.glowMats = W3.glowMats || {};
@@ -1503,6 +1586,38 @@
     const list = [];
     group.traverse((o) => {
       if (o.isMesh && !o.userData.glow && o.geometry && o.geometry.type === "BoxGeometry") list.push(o);
+    });
+    // 模型武器：照原本的形狀往外推一層反面殼（同一個位置的點用平均方向推，尖角才不會裂開）；推好的殼只算一次
+    const shells = [];
+    group.traverse((o) => { if (o.userData.shell) shells.push(o); });
+    shells.forEach((o) => {
+      const g = o.geometry;
+      if (!g.userData.shell) {
+        const p = g.attributes.position, n = g.attributes.normal, sum = {}, q = p.clone(), s = (g.userData.shell = new T.BufferGeometry());
+        const id = (i) => [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(4)).join();
+        for (let i = 0; i < p.count; i++) (sum[id(i)] = sum[id(i)] || new T.Vector3()).add(new T.Vector3(n.getX(i), n.getY(i), n.getZ(i)));
+        Object.values(sum).forEach((v) => v.normalize());
+        for (let i = 0; i < p.count; i++) { const v = sum[id(i)]; q.setXYZ(i, p.getX(i) + v.x * t * 0.3, p.getY(i) + v.y * t * 0.3, p.getZ(i) + v.z * t * 0.3); }
+        s.setAttribute("position", q);
+        s.setIndex(g.index);
+      }
+      const e = new T.Mesh(g.userData.shell, m);
+      e.userData.glow = true;
+      e.renderOrder = 1;
+      o.add(e);
+    });
+    // 蒙皮模型（防具）：貼著身體，外殼會被手臂和肩甲擋住，所以改成在表面再疊一層光：領口、下緣、徽章外圈（rim）和轉到側邊的地方最亮
+    const skins = [];
+    group.traverse((o) => { if (o.isSkinnedMesh && !o.userData.glow) skins.push(o); });
+    if (!skins.length && !list.length) return;
+    const sm = skins.length ? (W3.glowMats["rim" + color] = W3.glowMats["rim" + color] || rimMaterial(color)) : null;
+    skins.forEach((o) => {
+      const e = new T.SkinnedMesh(o.geometry, sm);
+      e.bind(o.skeleton, o.bindMatrix);
+      e.userData.glow = true;
+      e.frustumCulled = false;
+      e.renderOrder = 1;
+      o.parent.add(e);
     });
     list.forEach((o) => {
       const p = o.geometry.parameters;
@@ -1524,7 +1639,7 @@
     const h2 = u.blk && u.blk.held2;
     if (h2) while (h2.children.length) h2.remove(h2.children[0]);
     // 方塊人的專屬武器（青龍偃月刀、雌雄雙股劍兩手各一把）
-    const sp = u.blk && BLOCK.weapon ? BLOCK.weapon(key, h, h2) : null;
+    const sp = u.blk ? (MODEL && MODEL.weapon(key, h, h2)) || BLOCK.weapon(key, h, h2) : null;
     if (u.blk && u.blk.setDual) u.blk.setDual(!!(sp && sp.dual));
     if (sp) {
       glowEdge(h, 0xffd84a);
@@ -1610,10 +1725,9 @@
       if ((off || defH) && u.hadHorse === false && !instant) horseSfx(); // 剛裝上馬
       u.hadHorse = off || defH;
       u.horse.visible = off || defH;
-      u.barding.visible = defH;
-      u.banner.visible = off;
-      // 像素馬鞍面高 18.4 格：方塊人坐下時身體降 0.46；Q 版腳插進馬背 0.22
-      u.seat = off || defH ? (u.blk ? 18.4 * 0.065 - 12 * 0.065 + 0.46 : 0.98) : 0;
+      u.horse.userData.dress(off && h.equip.offHorse.key, defH && h.equip.defHorse.key);
+      // 馬鞍高度看是哪一種馬；Q 版沒有坐姿，腳插進馬背，多抬 0.1
+      u.seat = off || defH ? u.horse.userData.seat + (u.blk ? 0 : 0.1) : 0;
       if (u.blk) u.blk.setSit(off || defH);
       u.winning = g.phase === "final" && !!g.winner && sideOf(g, g.winner) === h.side && h.alive;
       u.shield.visible = !!h.equip.armor;
@@ -1622,6 +1736,11 @@
       if (mu && !u.cart.userData.glow) {
         glowEdge(u.cart, 0x4f9a3a, 0.05);
         u.cart.userData.glow = true;
+      }
+      if (u.cart.userData.wheels) {
+        // 兩人同一格時，靠後面那位的木牛改拖在馬後面，才不會跟隔壁的馬疊在一起
+        if (z < 0) u.cart.position.set(-1.6, 0, 0);
+        else u.cart.position.set(-0.55, 0, h.side === "blue" ? 0.8 : -0.8);
       }
       u.cart.visible = mu;
       u.cart.userData.sacks.forEach((sk, i) => (sk.visible = i < (h.muniuCount || 0)));
@@ -1696,7 +1815,7 @@
     if (start.length) animQueue = animQueue.then(() => dealCards(start.map((l) => ({ hero: l.hero, n: l.n || 5 })))).catch(() => {});
     fresh.forEach((l) => {
       if (start.includes(l)) return;
-      animQueue = animQueue.then(() => playLog(g, l)).catch(() => {});
+      animQueue = animQueue.then(() => playLog(g, l)).then(swapFigs).catch(() => {});
     });
   }
 
@@ -2274,6 +2393,7 @@
     transition(g, root, !!rv);
     if (g.phase !== "battle" && g.phase !== "final") {
       disposeScene();
+      earlyLoad(g);
       sndTurn = null;
       sndWin = false;
     }
