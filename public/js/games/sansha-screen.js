@@ -2547,7 +2547,7 @@
     const st = t.result ? TB_STAMP[t.result] : null;
     const loser = t.loser ? heroById(g, t.loser) : null;
     const stTxt = st ? (t.result === "lose" ? `${loser ? esc(heroName(g, loser.key)) + " " : ""}輸` : st[0]) : "";
-    const cards = (wbig ? "" : tbCard(g, t.base, t.by, null, 0, true, null, t.kind === "rescue")) + t.items.map((x, i) => tbCard(g, x.key, x.by, x.via, i, false, x.face)).join("");
+    const cards = (wbig ? "" : tbCard(g, t.base, t.by, null, 0, true, t.face, t.kind === "rescue")) + t.items.map((x, i) => tbCard(g, x.key, x.by, x.via, i, false, x.face)).join("");
     el.innerHTML = `<div class="stk">${cards}${st ? `<div class="stamp ${st[1]}">${stTxt}</div>` : ""}</div>${wbig ? "" : `<div class="tx">${tbText(g, t)}</div>`}`;
     if (!wbig) placeTable(el, battle);
     const ons = el.querySelectorAll(".tc.on");

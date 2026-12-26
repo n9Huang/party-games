@@ -347,8 +347,9 @@ module.exports = {
       targets = ok;
     }
     const uc = yield* this.trigger("card.use", { hero: h, card: c, key: k, targets });
+    if (uc.tb) this.tableDrop(uc.tb);
     const def = this.cardDefs[k];
-    if (this.isSha(c)) return yield* this.useSha(h, c, targets, { counted: this.qiangwuOf(h, c) !== "free" && !uc.noCount, fire: !!ans.fire });
+    if (this.isSha(c)) return yield* this.useSha(h, c, targets, { counted: this.qiangwuOf(h, c) !== "free" && !uc.noCount, fire: !!ans.fire, shown: uc.tb });
     if (["weapon", "armor", "offHorse", "defHorse", "treasure"].includes(def.type)) return yield* this.equipCard(h, c);
     this.log(`${this.heroName(h)} 使用 ${this.cardText(c)}${targets.length && targets[0] !== h ? ` → ${targets.map((x) => this.heroName(x)).join("、")}` : ""}`, { type: "use", hero: h.id, key: k, targets: targets.map((x) => x.id) });
     if (k === "tao") {

@@ -229,10 +229,75 @@ test("關平・龍吟：棄一張牌讓隊友的殺不算次數，紅殺再摸�
   const d = K.give(e, "guanping", "shan");
   K.play(e, "diaochan");
   K.act(e, { type: "card", cardId: s.id, targets: ["xuchu"] });
-  assert.match(K.ask(e).prompt, /龍吟/);
+  assert.match(K.ask(e).prompt, /^龍吟：貂蟬 對 許褚 用了 ♥\S+【殺】（紅色）.*你再摸一張/);
+  const t = e.tableView();
+  assert.equal(t.kind, "sha");
+  assert.match(t.face, /^♥/);
+  assert.equal(t.target, "xuchu");
   K.act(e, { cards: [d.id] });
   assert.equal(e.turn.shaCount, 0);
   assert.equal(e.heroes.guanping.hand.length, 1);
+  // 接著問閃（或直接命中）：同一疊，不重開
+  assert.equal(e.tableView().id, t.id);
+  assert.equal(e.tableView().face, t.face);
+  K.finish(e);
+  assert.equal(e.tables.length, 0);
+});
+
+test("關平・龍吟：黑殺不寫多摸；沒有要出閃的殺，亮過的牌桌也會收掉", () => {
+  const e = K.battle({ red: ["liubei", "diaochan"], blue: ["guanping", "xuchu"] });
+  const s = K.give(e, "diaochan", "sha", { suit: "spade" });
+  K.give(e, "guanping", "shan");
+  K.equip(e, "xuchu", "renwang");
+  K.play(e, "diaochan");
+  K.act(e, { type: "card", cardId: s.id, targets: ["xuchu"] });
+  assert.match(K.ask(e).prompt, /♠\S+【殺】（黑色）/);
+  assert.doesNotMatch(K.ask(e).prompt, /你再摸/);
+  K.act(e, { cards: [] });
+  assert.equal(e.tableView(), null);
+  assert.equal(e.turn.shaCount, 1);
+});
+
+test("殺的牌面：一張轉化寫原牌花色，兩張當殺寫紅／黑／無色", () => {
+  const e = K.battle({ red: ["liubei", "diaochan"], blue: ["lvmeng", "xuchu"] });
+  const r = K.give(e, "liubei", "shan", { suit: "heart" });
+  const r2 = K.give(e, "liubei", "tao", { suit: "diamond" });
+  const b = K.give(e, "liubei", "sha", { suit: "club" });
+  const h = e.heroes.liubei;
+  assert.match(e.shaFace(e.virtualCard("sha", [r]), h), /^♥/);
+  assert.equal(e.shaFace(e.virtualCard("sha", [r, r2]), h), "紅色");
+  assert.equal(e.shaFace(e.virtualCard("sha", [r, b]), h), "無色");
+});
+
+test("黃月英・集智：出無懈可擊馬上摸一張；沒出就不摸", () => {
+  for (const use of [true, false]) {
+    const e = K.battle({ red: ["liubei", "huangyueying"], blue: ["lvmeng", "xuchu"] });
+    const s = K.give(e, "xuchu", "wuzhong");
+    const w = K.give(e, "huangyueying", "wuxie");
+    K.play(e, "xuchu");
+    K.act(e, { type: "card", cardId: s.id, targets: [] });
+    K.act(e, use ? { cardId: w.id } : { pass: true });
+    assert.equal(e.heroes.huangyueying.hand.length, 1);
+    assert.equal(e.heroes.huangyueying.hand[0] === w, !use);
+  }
+});
+
+test("黃月英・集智：轉化的無懈也摸，隊友出的不摸", () => {
+  const e = K.battle({ red: ["wolong", "huangyueying"], blue: ["lvmeng", "xuchu"] });
+  e.heroes.huangyueying.skills.push("kanpo");
+  const s = K.give(e, "xuchu", "wuzhong");
+  const b = K.give(e, "huangyueying", "sha", { suit: "club" });
+  K.play(e, "xuchu");
+  K.act(e, { type: "card", cardId: s.id, targets: [] });
+  K.act(e, { cardId: b.id });
+  assert.equal(e.heroes.huangyueying.hand.length, 1);
+  const e2 = K.battle({ red: ["liubei", "huangyueying"], blue: ["lvmeng", "xuchu"] });
+  const s2 = K.give(e2, "xuchu", "wuzhong");
+  const w2 = K.give(e2, "liubei", "wuxie");
+  K.play(e2, "xuchu");
+  K.act(e2, { type: "card", cardId: s2.id, targets: [] });
+  K.act(e2, { cardId: w2.id });
+  assert.equal(e2.heroes.huangyueying.hand.length, 0);
 });
 
 test("滿寵・峻刑：對方沒有類型不同的手牌就翻面摸牌", () => {

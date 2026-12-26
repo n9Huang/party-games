@@ -672,7 +672,7 @@
         const z = d.ways.find((w) => w.way === "zhangba");
         return { ok: !!z && z.cards.includes(c.id), on: sel.cards.includes(c.id) };
       }
-      return { ok: d.ways.some((w) => w.cardId === c.id), on: sel.cards[0] === c.id };
+      return { ok: d.ways.some((w) => w.cardId === c.id), on: sel.cards.includes(c.id) };
     }
     if (t === "wuxie" || t === "rescue") return { ok: d.options.some((o) => o.cardId === c.id), on: sel.cards[0] === c.id };
     if (t === "pickCards" || t === "cardAndTarget") return { ok: d.cards.includes(c.id), on: sel.cards.includes(c.id) };
@@ -810,7 +810,7 @@
       const ctxTxt = src ? `${esc(heroName(g, src.key))}${d.card ? ` 的【${esc(d.card)}】` : ""}` : d.card ? `【${esc(d.card)}】` : "";
       const bagua = d.ways.some((w) => w.way === "bagua");
       const zb = d.ways.some((w) => w.way === "zhangba");
-      return `<div class="sx-ask"><div class="q sx-red">需要打出【${need}】${ctxTxt ? `<small>${ctxTxt}・${esc(heroName(g, heroById(g, d.hero).key))} 回應</small>` : ""}</div>
+      return `<div class="sx-ask"><div class="q sx-red">${d.total > 1 ? (d.left > 1 ? `需要打出 ${d.left} 張【${need}】` : `還要再打出 ${d.left} 張【${need}】`) : `需要打出【${need}】`}${d.left > 1 && !sel.gh && !sel.zhangba ? `<small>已選 ${sel.cards.length}／${d.left}</small>` : ""}${ctxTxt ? `<small>${ctxTxt}・${esc(heroName(g, heroById(g, d.hero).key))} 回應</small>` : ""}</div>
         ${bagua ? btn("bagua", "八卦陣判定", "jade") : ""}${zb ? `<button class="sx-tg ${sel.zhangba ? "on" : ""}" data-sx="zhangba" type="button">丈八：兩張當殺</button>` : ""}${ghToggles(g, d)}
         ${d.ways.length ? "" : `<span class="sx-waitmsg">沒有能出的牌</span>`}</div>`;
     }
@@ -868,7 +868,8 @@
         else btns = b("end", "結束出牌", "") + b("confirm", "確認出牌", "main", !ok);
       } else if (t === "respond") {
         const ok = sel.zhangba ? sel.cards.length === 2 : !!sel.cards[0];
-        btns = b("pass", "不出", "") + b("confirm", "打出", "main", !ok);
+        const many = d.left > 1 && !sel.gh && !sel.zhangba && sel.cards.length;
+        btns = b("pass", "不出", "") + b("confirm", many ? (many < d.left ? `先出 ${many} 張` : `打出 ${many} 張`) : "打出", "main", !ok);
       } else if (t === "wuxie" || t === "rescue") btns = b("pass", "不出", "") + b("confirm", "打出", "main", !sel.cards[0]);
       else if (t === "pickCards") btns = (d.min === 0 ? b("none", d.ff ? "取消，不殺了" : "不用", "") : "") + b("confirm", "確認", "main", sel.cards.length < d.min || sel.cards.length > d.max);
       else if (t === "pickTargets") btns = (d.min === 0 ? b("none", "不發動", "") : "") + b("confirm", "確認", "main", sel.targets.length < d.min || sel.targets.length > d.max);
@@ -1056,7 +1057,7 @@
     const st = t.result ? TB_STAMP[t.result] : null;
     const loser = t.loser ? heroById(g, t.loser) : null;
     const stTxt = st ? (t.result === "lose" ? `${loser ? esc(heroName(g, loser.key)) + " " : ""}輸` : st[0]) : "";
-    const cards = (wbig ? "" : tbCard(g, t.base, t.by, null, 0, true, null, t.kind === "rescue")) + t.items.map((x, i) => tbCard(g, x.key, x.by, x.via, i, false, x.face)).join("");
+    const cards = (wbig ? "" : tbCard(g, t.base, t.by, null, 0, true, t.face, t.kind === "rescue")) + t.items.map((x, i) => tbCard(g, x.key, x.by, x.via, i, false, x.face)).join("");
     el.innerHTML = `<div class="stk">${cards}${st ? `<div class="stamp ${st[1]}">${stTxt}</div>` : ""}</div>${wbig ? "" : `<div class="tx">${tbText(g, t)}</div>`}`;
     const ons = el.querySelectorAll(".tc.on");
     if (added > 0) for (let i = ons.length - added; i < ons.length; i++) ons[i] && ons[i].classList.add("drop");
@@ -1375,6 +1376,7 @@
       }
     } else if (t === "respond") {
       if (sel.zhangba) toggleCard(id, 2);
+      else if (d.left > 1 && !sel.gh) toggleCard(id, d.left); // 無雙：一次選兩張
       else sel.cards = sel.cards[0] === id ? [] : [id];
     } else if (t === "wuxie" || t === "rescue" || t === "cardAndTarget") sel.cards = sel.cards[0] === id ? [] : [id];
     else if (t === "pickCards") toggleCard(id, d.max);
@@ -1442,8 +1444,8 @@
         if (sel.gh) send({ way: "guhuo", cardId: sel.cards[0] });
         else if (sel.zhangba) send({ way: "zhangba", cards: sel.cards });
         else {
-          const w = d.ways.find((x) => x.cardId === sel.cards[0]);
-          if (w) send({ way: w.way, cardId: w.cardId });
+          const ws = sel.cards.map((id) => d.ways.find((x) => x.cardId === id)).filter(Boolean).map((w) => ({ way: w.way, cardId: w.cardId }));
+          if (ws.length) send(ws.length > 1 ? { ...ws[0], more: ws.slice(1) } : ws[0]);
         }
       } else if (t === "wuxie" || t === "rescue") send(sel.gh ? { cardId: sel.cards[0], guhuo: sel.gh } : { cardId: sel.cards[0] });
       else if (t === "pickCards") send({ cards: sel.cards });
