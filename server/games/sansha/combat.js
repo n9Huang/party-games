@@ -116,14 +116,22 @@ module.exports = {
     return this.virtualCard("sha", [c]);
   },
   respondSpec(h, need, ways, ctxData) {
+    const data = Object.assign({ type: "respond", hero: h.id, need, ways }, ctxData || {});
     return {
-      prompt: `需要打出【${NEED_NAME[need]}】`,
-      data: Object.assign({ type: "respond", hero: h.id, need, ways }, ctxData || {}),
+      prompt: `需要打出${data.left > 1 ? ` ${data.left} 張` : ""}【${NEED_NAME[need]}】`,
+      data,
       def: { way: "pass" },
       timeout: A.RESPOND_MS,
       validate: (a) => {
         const w = a && a.way;
         if (!w || w === "pass") return { way: "pass" };
+        // 要出兩張（無雙、肉林）：一次選好，後面幾張放在 more（12-27 使用者）
+        if (Array.isArray(a.more) && a.more.length) {
+          const all = [a, ...a.more].map((x) => ({ way: x && x.way, cardId: String(x && x.cardId) }));
+          if (all.length > (data.left || 1) || new Set(all.map((x) => x.cardId)).size !== all.length) throw bad("選的張數不對");
+          for (const y of all) if (!["card", "jijiang", "view"].includes(y.way) || !ways.some((x) => x.way === y.way && x.cardId === y.cardId)) throw bad("不能出這張牌");
+          return { ...all[0], more: all.slice(1) };
+        }
         if (w === "bagua") {
           if (!ways.some((x) => x.way === "bagua")) throw bad("不能用八卦陣");
           return { way: "bagua" };
@@ -150,9 +158,22 @@ module.exports = {
         const w = ways[Math.floor(rng() * ways.length)];
         if (w.way === "guhuo") return { way: "guhuo", cardId: A.pickN(w.cards, 1, rng)[0] };
         if (w.way === "zhangba") return { way: "zhangba", cards: A.pickN(w.cards, 2, rng) };
+        if (w.cardId && data.left > 1 && rng() < 0.8) {
+          const rest = ways.filter((x) => x.cardId && x.cardId !== w.cardId);
+          if (rest.length) {
+            const y = rest[Math.floor(rng() * rest.length)];
+            return { way: w.way, cardId: w.cardId, more: [{ way: y.way, cardId: y.cardId }] };
+          }
+        }
         return w.cardId ? { way: w.way, cardId: w.cardId } : { way: w.way };
       },
     };
+  },
+  // 要連出 n 張閃／殺（無雙、肉林）：可以一次選好，也可以先出一張（八卦陣、丈八、蠱惑一次算一張），不夠再問剩下的
+  *needCards(h, need, n, ctx = {}) {
+    const queue = []; // 已經選好、還沒打出去的
+    for (let left = n; left > 0; left--) if (!(yield* this.needCard(h, need, { ...ctx, left, total: n, queue })).ok) return false;
+    return true;
   },
 
   // 需要某位武將打出閃／殺（回應殺、決鬥、南蠻、萬箭）；回傳 { ok, card }
@@ -161,7 +182,17 @@ module.exports = {
     for (;;) {
       if (!h.alive) return { ok: false };
       const ways = this.respondWays(h, need, { baguaTried, ignoreArmor: ctx.ignoreArmor });
-      const ans = yield this.ask(h.owner, "respond", this.respondSpec(h, need, ways, { source: ctx.source ? ctx.source.id : null, card: ctx.card ? this.cardName(ctx.card) : null }));
+      let ans = null;
+      // 上一次一起選好的：還能出就直接打出，不再問
+      while (!ans && ctx.queue && ctx.queue.length) {
+        const y = ctx.queue.shift();
+        if (ways.some((x) => x.way === y.way && x.cardId === y.cardId)) ans = y;
+      }
+      if (!ans) {
+        const many = ctx.total > 1 ? { left: ctx.left, total: ctx.total } : null;
+        ans = yield this.ask(h.owner, "respond", this.respondSpec(h, need, ways, { source: ctx.source ? ctx.source.id : null, card: ctx.card ? this.cardName(ctx.card) : null, ...many }));
+        if (ans.more && ctx.queue) ctx.queue.push(...ans.more);
+      }
       if (ans.way === "pass") {
         this.log(`${this.heroName(h)} 不出${NEED_NAME[need]}`, { type: "pass", hero: h.id, need });
         return { ok: false };
@@ -925,17 +956,10 @@ module.exports = {
         this.log(`藤甲：普通【殺】對 ${this.heroName(tg)} 無效`, { type: "info", hero: tg.id });
         continue;
       }
-      let dodged = !ctx.noDodge;
       if (ctx.noDodge) this.log(`這張【殺】不能被【閃】抵消`, { type: "info", hero: tg.id });
       const tb = ctx.noDodge ? null : this.tableOpen("sha", k, user, tg, { need: ctx.dodgeNeeded, ...(shown ? { id: shown.id, face: shown.face } : {}) });
       shown = null;
-      for (let i = 0; i < ctx.dodgeNeeded && !ctx.noDodge; i++) {
-        const r = yield* this.needCard(tg, "shan", { source: user, card, ignoreArmor: ctx.ignoreArmor, table: tb });
-        if (!r.ok) {
-          dodged = false;
-          break;
-        }
-      }
+      const dodged = !ctx.noDodge && (yield* this.needCards(tg, "shan", ctx.dodgeNeeded, { source: user, card, ignoreArmor: ctx.ignoreArmor, table: tb }));
       this.tableClose(tb, dodged ? "dodge" : "hit");
       if (dodged) {
         this.log(`${this.heroName(tg)} 閃過了這張殺`, { type: "dodged", hero: tg.id, timing: "card.dodged" });
@@ -974,8 +998,7 @@ module.exports = {
       if (!cur.alive || !other.alive) return this.tableClose(tb, "end");
       // 無雙：跟呂布決鬥的人每次要出兩張殺
       const need = this.hasSkill(other, "wushuang") ? 2 : 1;
-      let ok = true;
-      for (let i = 0; i < need && ok; i++) ok = (yield* this.needCard(cur, "sha", { source: other, card, table: tb })).ok;
+      const ok = yield* this.needCards(cur, "sha", need, { source: other, card, table: tb });
       if (!ok) {
         this.tableClose(tb, "lose", { loser: cur.id });
         yield* this.damage({ source: other, target: cur, n: 1, element: null, card });

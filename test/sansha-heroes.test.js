@@ -74,15 +74,59 @@ test("陸遜・謙遜：不能成為順手牽羊的目標", () => {
 });
 
 test("呂布・無雙：殺要兩張閃", () => {
-  const e = K.battle({ red: ["liubei", "lvbu"], blue: ["lvmeng", "daqiao"] });
-  const sh = K.give(e, "daqiao", "shan");
+  const e = K.battle({ red: ["liubei", "lvbu"], blue: ["xuchu", "lvmeng"] });
+  const sh = K.give(e, "lvmeng", "shan");
   const c = K.give(e, "lvbu", "sha");
+  const full = K.hp(e, "lvmeng");
   K.play(e, "lvbu");
-  K.act(e, { type: "card", cardId: c.id, targets: ["daqiao"] });
+  K.act(e, { type: "card", cardId: c.id, targets: ["lvmeng"] });
   K.act(e, { way: "card", cardId: sh.id });
   assert.equal(K.ask(e).data.type, "respond"); // 還要第二張
   e.timeout();
-  assert.equal(K.hp(e, "daqiao"), 2);
+  assert.equal(K.hp(e, "lvmeng"), full - 1);
+});
+
+test("呂布・無雙：兩張閃一次選好，不再問第二次；同一張不能選兩次", () => {
+  const e = K.battle({ red: ["liubei", "lvbu"], blue: ["xuchu", "lvmeng"] });
+  const a = K.give(e, "lvmeng", "shan");
+  const b = K.give(e, "lvmeng", "shan");
+  const c = K.give(e, "lvbu", "sha");
+  const full = K.hp(e, "lvmeng");
+  K.play(e, "lvbu");
+  K.act(e, { type: "card", cardId: c.id, targets: ["lvmeng"] });
+  assert.equal(K.ask(e).data.left, 2);
+  assert.match(K.ask(e).prompt, /2 張【閃】/);
+  assert.throws(() => K.act(e, { way: "card", cardId: a.id, more: [{ way: "card", cardId: a.id }] }));
+  K.act(e, { way: "card", cardId: a.id, more: [{ way: "card", cardId: b.id }] });
+  assert.equal(K.ask(e).data.type, "play");
+  assert.equal(K.hp(e, "lvmeng"), full);
+  assert.equal(e.heroes.lvmeng.hand.length, 0);
+  assert.equal(e.tableView().result, "dodge");
+  assert.equal(e.tableView().items.length, 2);
+});
+
+test("呂布・無雙：先出一張再問剩下的一張；決鬥的兩張殺也能一次選", () => {
+  const e = K.battle({ red: ["liubei", "lvbu"], blue: ["xuchu", "lvmeng"] });
+  const a = K.give(e, "lvmeng", "shan");
+  const b = K.give(e, "lvmeng", "shan");
+  const s1 = K.give(e, "lvmeng", "sha");
+  const s2 = K.give(e, "lvmeng", "sha");
+  const c = K.give(e, "lvbu", "sha");
+  const j = K.give(e, "lvbu", "juedou");
+  const full = K.hp(e, "lvmeng");
+  K.play(e, "lvbu");
+  K.act(e, { type: "card", cardId: c.id, targets: ["lvmeng"] });
+  K.act(e, { way: "card", cardId: a.id });
+  assert.equal(K.ask(e).data.left, 1);
+  K.act(e, { way: "card", cardId: b.id });
+  assert.equal(K.hp(e, "lvmeng"), full);
+  K.act(e, { type: "card", cardId: j.id, targets: ["lvmeng"] });
+  while (K.ask(e).data.type === "wuxie") K.act(e, { pass: true });
+  assert.equal(K.ask(e).data.left, 2);
+  K.act(e, { way: "card", cardId: s1.id, more: [{ way: "card", cardId: s2.id }] });
+  // 輪到呂布出殺：對手沒有無雙，只要一張
+  assert.equal(K.ask(e).data.hero, "lvbu");
+  assert.equal(K.ask(e).data.left, undefined);
 });
 
 test("許褚・裸衣：少抽一張，殺的傷害 +1", () => {
