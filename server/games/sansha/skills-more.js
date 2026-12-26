@@ -150,6 +150,12 @@ const SKILLS = {
         yield* this.drawCards(h, 1, "集智");
         return true;
       },
+      // 出無懈可擊不走 card.use，另外觸發
+      *"wuxie.use"(h, ctx) {
+        if (ctx.hero !== h) return false;
+        yield* this.drawCards(h, 1, "集智");
+        return true;
+      },
     },
   },
   qicai: { name: "奇才" }, // 錦囊沒有距離限制（engine.trickReach）
@@ -1510,7 +1516,15 @@ const SKILLS = {
         const t = this.turn;
         if (!t || t.hero !== ctx.hero || t.phase !== "play" || !this.isSha(ctx.card) || ctx.noCount || !this.cardsOf(h).length) return false;
         const red = colorOf(this, ctx.card, ctx.hero) === "red";
-        const a = yield this.ask(h.owner, "skill", A.pickCards(`龍吟：棄一張牌，讓 ${this.heroName(ctx.hero)} 這張殺不算次數${red ? "（紅色殺：你再摸一張）" : ""}？`, this.cardsOf(h), { min: 0, max: 1, def: [], data: sk(h, "longyin") }));
+        // 先把這張殺亮在牌桌上（花色點數、誰對誰），關平才知道要不要棄（12-27 使用者）
+        const c = ctx.card;
+        const face = this.shaFace(c, ctx.hero);
+        if (!ctx.tb) ctx.tb = this.tableOpen("sha", c.as || c.key, ctx.hero, ctx.targets[0], { need: 1, face });
+        const color = red ? "紅色" : colorOf(this, c, ctx.hero) === "black" ? "黑色" : "無色";
+        const one = c.virtual && c.subs.length === 1 ? c.subs[0] : null;
+        const what = !c.virtual ? `${face}【${this.cardName(c)}】` : one ? `${face}【${this.cardName(one)}】當【${this.cardName(c)}】` : `${c.subs.length > 1 ? `${c.subs.length} 張牌當` : ""}【${this.cardName(c)}】`;
+        const who = `${this.heroName(ctx.hero)} 對 ${ctx.targets.map((x) => this.heroName(x)).join("、")}`;
+        const a = yield this.ask(h.owner, "skill", A.pickCards(`龍吟：${who} 用了 ${what}（${color}），要棄一張牌讓這張殺不算次數${red ? "、你再摸一張" : ""}嗎？`, this.cardsOf(h), { min: 0, max: 1, def: [], data: sk(h, "longyin") }));
         if (!a.cards.length) return false;
         yield* this.discardFrom(h, [this.cards[a.cards[0]]], "龍吟");
         ctx.noCount = true;

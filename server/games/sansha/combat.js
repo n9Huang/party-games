@@ -274,6 +274,17 @@ module.exports = {
     const R = { 1: "A", 11: "J", 12: "Q", 13: "K" };
     return (S[this.suitOf(c, owner)] || "") + (R[c.rank] || c.rank);
   },
+  // 殺的牌面：單張（含一張轉化）寫花色點數；兩張當殺寫紅色／黑色／無色
+  shaFace(c, owner) {
+    if (!c.virtual) return this.tableFace(c, owner);
+    if (c.subs && c.subs.length === 1) return this.tableFace(c.subs[0], owner);
+    return c.color === "red" ? "紅色" : c.color === "black" ? "黑色" : "無色";
+  },
+  // 還沒有結果就收起來（龍吟先亮的殺，之後 useSha 用同一個 id 接著開）
+  tableDrop(t) {
+    this.tables = this.tables.filter((x) => x !== t);
+    this.tableLast = null;
+  },
   tableClose(t, result, extra = {}) {
     if (!t) return;
     Object.assign(t, { result }, extra);
@@ -391,6 +402,8 @@ module.exports = {
     const now = !cancelled;
     yield* this.yinyue(by, gh ? this.virtualCard("wuxie", [c]) : c);
     this.log(`${this.heroName(by)} 打出【無懈可擊】${now ? `，【${this.cardDefs[trickKey].name}】${target ? `對 ${this.heroName(target)} ` : ""}無效` : "，抵消了無懈可擊"}`, { type: "wuxie", hero: by.id, cancelled: now });
+    // 無懈可擊也是普通錦囊：集智照樣摸（12-27 使用者）；轉化、蠱惑當無懈也算
+    yield* this.trigger("wuxie.use", { hero: by });
     return now;
   },
   // 無懈、救人時的蠱惑選項：{ hero, as:[可以聲明的牌], cards:[能蓋的手牌] }
@@ -875,6 +888,7 @@ module.exports = {
       key: "sha",
       targets: targets.map((x) => x.id),
     });
+    let shown = opts.shown || null; // 龍吟已經先亮在牌桌上的那一疊：第一個目標接著用，不重播
     for (const target of targets) {
       if (!target.alive || !user.alive) continue;
       const ctx = {
@@ -913,7 +927,8 @@ module.exports = {
       }
       let dodged = !ctx.noDodge;
       if (ctx.noDodge) this.log(`這張【殺】不能被【閃】抵消`, { type: "info", hero: tg.id });
-      const tb = ctx.noDodge ? null : this.tableOpen("sha", k, user, tg, { need: ctx.dodgeNeeded });
+      const tb = ctx.noDodge ? null : this.tableOpen("sha", k, user, tg, { need: ctx.dodgeNeeded, ...(shown ? { id: shown.id, face: shown.face } : {}) });
+      shown = null;
       for (let i = 0; i < ctx.dodgeNeeded && !ctx.noDodge; i++) {
         const r = yield* this.needCard(tg, "shan", { source: user, card, ignoreArmor: ctx.ignoreArmor, table: tb });
         if (!r.ok) {
